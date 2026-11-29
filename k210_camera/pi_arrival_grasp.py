@@ -10,8 +10,8 @@ from grasp_controller import Coordinator, load_config
 
 
 def handle_arrival(event, config_path):
-    if not isinstance(event, dict) or event.get("target_id") != "med_003":
-        raise ValueError("target_id 必须明确指定为 med_003")
+    if not isinstance(event, dict) or not {"target_id", "medicine_name"} & event.keys():
+        raise ValueError("需要明确提供 target_id 或 medicine_name")
     request_id = event.get("request_id")
     if not isinstance(request_id, str) or not request_id.strip():
         raise ValueError("需要小车提供稳定的 request_id")

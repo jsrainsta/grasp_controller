@@ -1,21 +1,38 @@
 """Known detector classes and measured packages used by the grasp controller."""
 from medicine_match import normalise_text
 
+ACYCLOVIR_ID = 'acyclovir'
+LEGACY_ACYCLOVIR_ID = 'med_003'
+
 MEDICINES = (
-    ('med_003', '阿昔洛韦乳膏', (10.5, 3.4, 2.5), 520),
+    (LEGACY_ACYCLOVIR_ID, '阿昔洛韦乳膏', (10.5, 3.4, 2.5), 520),
     ('erythromycin', '红霉素软膏', (10.5, 3.4, 2.5), 520),
     ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4), 515),
 )
 
 
+def _profile(index, entry):
+    target_id, label, dimensions, close_target = entry
+    return {'id':target_id, 'name':label, 'class_id':index,
+            'dimensions_cm':dimensions, 'close_target':close_target}
+
+
 def medicine(name):
     if not isinstance(name,str):
         raise ValueError('药名必须是字符串')
-    for index, (target_id, label, dimensions, close_target) in enumerate(MEDICINES):
-        if normalise_text(name) == normalise_text(label):
-            return {'id':target_id, 'name':label, 'class_id':index,
-                    'dimensions_cm':dimensions, 'close_target':close_target}
+    for index, entry in enumerate(MEDICINES):
+        if normalise_text(name) == normalise_text(entry[1]):
+            return _profile(index, entry)
     raise ValueError(f'未知药名 {name!r}，缺少已验证的类别和尺寸')
+
+
+def medicine_by_id(target_id):
+    if target_id == ACYCLOVIR_ID:
+        target_id = LEGACY_ACYCLOVIR_ID
+    for index, entry in enumerate(MEDICINES):
+        if entry[0] == target_id:
+            return _profile(index, entry)
+    raise ValueError(f'未知药品编号 {target_id!r}，缺少已验证的类别和尺寸')
 
 
 def loaded_jaw_band(close_target):

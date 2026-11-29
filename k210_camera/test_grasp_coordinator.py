@@ -1,8 +1,10 @@
 """Coordinator behavior tests: no camera, HTTP, serial or hardware writes."""
 import json,tempfile,unittest
 from pathlib import Path
+from unittest.mock import patch
 from grasp_controller import Coordinator,ControllerLock,prepare_empty_gripper
 from grasp_start_state import start_state_error
+from pi_arrival_grasp import handle_arrival
 
 class CoordinatorTests(unittest.TestCase):
     def setUp(self):
@@ -27,6 +29,45 @@ class CoordinatorTests(unittest.TestCase):
     def test_other_target_rejected_before_runner(self):
         def forbidden(e,r):raise AssertionError('wrong target must never dispatch')
         with self.assertRaises(ValueError):Coordinator(self.config,forbidden).handle({**self.event,'target_id':'bottle-01'})
+    def test_explicit_target_controls_yolo_without_changing_legacy_default(self):
+        coordinator=Coordinator(self.config)
+        self.assertIsNone(coordinator.event_target({}))
+        self.assertEqual(coordinator.event_target(self.event),
+                         coordinator.event_target({**self.event,'target_id':'acyclovir'}))
+        self.assertEqual(coordinator.event_target({**self.event,'target_id':'erythromycin'})['name'],'红霉素软膏')
+        self.assertEqual(coordinator.event_target({'medicine_name':'阿昔洛韦乳膏'})['id'],'med_003')
+        with self.assertRaises(ValueError):
+            coordinator.event_target({**self.event,'medicine_name':'红霉素软膏'})
+    def test_acyclovir_id_and_legacy_alias_do_not_replay_a_grasp(self):
+        calls=[]
+        coordinator=Coordinator(self.config,lambda e,r:calls.append(e) or {'grasp_confirmed':True})
+        named={**self.event,'target_id':'acyclovir','medicine_name':'阿昔洛韦乳膏'}
+        self.assertEqual(coordinator.event_target({**self.event,'target_id':'acyclovir'})['name'],
+                         '阿昔洛韦乳膏')
+        self.assertEqual(coordinator.handle(self.event)['target_id'],'med_003')
+        repeated=coordinator.handle(named)
+        self.assertEqual(repeated['target_id'],'acyclovir')
+        self.assertTrue(repeated['deduplicated'])
+        self.assertEqual(len(calls),1)
+        fresh=coordinator.handle({**named,'request_id':'station-02'})
+        self.assertEqual(fresh['target_id'],'acyclovir')
+        self.assertFalse(fresh['deduplicated'])
+    def test_pi_arrival_accepts_another_medicine_with_existing_stow_verifier(self):
+        event={**self.event,'target_id':'hydrocortisone_butyrate'}
+        config={**self.config,'camera_port':'/dev/mock-k210','close_only':True,
+                'auto_stow':{'unit':'grasp-arm.service'}}
+        pipeline={'closure_confirmed':True,'jaw_target':510}
+        with patch('pi_arrival_grasp.load_config',return_value=config), \
+             patch('pi_arrival_grasp.Path') as device_path, \
+             patch.object(Coordinator,'run_pipeline',return_value=pipeline), \
+             patch('verify_stowed_grasp.StowedGraspVerifier') as verifier:
+            device_path.return_value.exists.return_value=True
+            verifier.return_value.verify.return_value={'photo':'mock.jpg'}
+            result=handle_arrival(event,'mock-config.json')
+        self.assertEqual(result['status'],'stowed_verified')
+        self.assertEqual(result['target_id'],'hydrocortisone_butyrate')
+        self.assertEqual(result['jaw_target'],510)
+        verifier.return_value.verify.assert_called_once_with(result['run_id'])
     def test_parallel_controller_rejected(self):
         p=Path(self.tmp.name)/'controller.lock'
         with ControllerLock(p):

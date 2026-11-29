@@ -1,7 +1,7 @@
 """Arrival-triggered local coordinator. No GPT/API model dependency.
 
 Runs on the host to which K210 is attached. On Pi, use the Pi-local arm URL.
-Only the current empirical box profile is implemented. A process lock and
+Supported medicine profiles are defined in grasp_medicine. A process lock and
 persistent event journal prevent concurrent execution or duplicate arrivals.
 """
 import argparse,hashlib,importlib.util,json,os,subprocess,sys,time,uuid
@@ -10,7 +10,7 @@ from pathlib import Path
 from datetime import datetime,timezone
 from grasp_start_state import start_state_error,OPEN_JAW_POSITION,WRIST_POSITION,WRIST_TOLERANCE
 from grasp_motion_profile import load_motion_profile
-from grasp_medicine import medicine
+from grasp_medicine import ACYCLOVIR_ID, LEGACY_ACYCLOVIR_ID, medicine, medicine_by_id
 
 ROOT=Path(__file__).resolve().parent
 
@@ -39,7 +39,7 @@ def load_config(path):
     profile=c.get('object_profile',{})
     if (profile.get('id')!='med_003' or profile.get('dimensions_cm')!=[10.5,3.4,2.5]
             or profile.get('close_target')!=520):
-        raise ValueError('本版只实现med_003、10.5×3.4×2.5cm和520；不能仅改配置就声称支持新药瓶')
+        raise ValueError('object_profile 须保留旧版默认值 med_003、10.5×3.4×2.5cm 和 520；新药盒由抓取目录定义')
     for name in ('calibration','results_dir'):
         c[name]=str((path.parent/c[name]).resolve())
     if c.get('board_profile'):
@@ -172,13 +172,15 @@ class Coordinator:
         if result.get('grasp_confirmed') is not True:raise RuntimeError('流程未提供持物验收通过证据')
         return result
     def event_target(self,event):
-        if self.config.get('yolo'):
-            target=medicine(event.get('medicine_name',self.config['yolo']))
-            if event.get('target_id',target['id'])!=target['id']:
+        if 'medicine_name' in event:
+            target=medicine(event['medicine_name'])
+            if 'target_id' in event and medicine_by_id(event['target_id'])['id']!=target['id']:
                 raise ValueError('target_id 与药名不一致')
             return target
-        if 'medicine_name' in event or event.get('target_id','med_003')!='med_003':
-            raise ValueError('按药名指定目标需要 --yolo')
+        if 'target_id' in event:
+            return medicine_by_id(event['target_id'])
+        if self.config.get('yolo'):
+            return medicine(self.config['yolo'])
         return None
 
     def handle(self,event):
@@ -187,15 +189,19 @@ class Coordinator:
         key=event.get('request_id')
         if not isinstance(key,str) or not 1<=len(key)<=128:raise ValueError('必须提供1..128字符的唯一到站request_id')
         target=self.event_target(event)
+        profile_id=target['id'] if target else LEGACY_ACYCLOVIR_ID
+        target_id=event.get('target_id',profile_id)
+        if target and profile_id==LEGACY_ACYCLOVIR_ID and 'target_id' not in event:
+            target_id=ACYCLOVIR_ID
         with ControllerLock(self.directory/'controller.lock'):
             path=self.directory/(hashlib.sha256(key.encode()).hexdigest()+'.json')
             if path.exists():
                 old=json.loads(path.read_text(encoding='utf-8'))
-                if old.get('target_id','med_003') != (target['id'] if target else 'med_003'):
+                if medicine_by_id(old.get('target_id',LEGACY_ACYCLOVIR_ID))['id']!=profile_id:
                     raise ValueError('request_id 已用于另一种药盒')
-                return {**old,'deduplicated':True}
+                return {**old,'target_id':target_id,'deduplicated':True}
             r={'type':'autonomous_grasp_result','version':1,'request_id':key,'run_id':uuid.uuid4().hex,
-               'target_id':target['id'] if target else 'med_003','started_at':now(),'status':'running','grasp_confirmed':False,
+               'target_id':target_id,'started_at':now(),'status':'running','grasp_confirmed':False,
                'grasp_quality_validated':False,
                'motion_profile':self.config.get('motion_profile'),
                'deduplicated':False,'gpt_runtime_required':False}
