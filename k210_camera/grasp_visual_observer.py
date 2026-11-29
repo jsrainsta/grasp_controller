@@ -12,6 +12,7 @@ from fit_grasp_handeye import transform,discrepancy,robot_frame
 from jpeg_integrity import check_jpeg
 from sample_grasp_handeye import nominal_model
 from box_rim_geometry import RimEvidence,face_corners,lift_rim_pose,refine_grounded_rim
+from box_segmentation import match_region, optional_image_masks, polygon_mask
 from board_marker_pose import marker_plane_candidates_with_contrast
 
 # Frozen commissioning image-consistency policy. These pixel residuals are not
@@ -256,8 +257,18 @@ class GraspVisualObserver:
         else:
             prior_world=(self.last_camera@self.last_object
                          if self.last_camera is not None and self.last_object is not None else self.template)
-            fit=refine_grounded_rim(evidence,inverse(camera)@self.template,allow_cropped=True,
-                                    prior_pose=inverse(camera)@prior_world)
+            nominal=inverse(camera)@self.template
+            prior=inverse(camera)@prior_world
+            fit=refine_grounded_rim(evidence,nominal,allow_cropped=True,prior_pose=prior)
+            retried=False
+            if fit is None and 'detection' not in self.observation:
+                masks=optional_image_masks(path)
+                if masks:
+                    def confirmed(corners):
+                        return match_region(masks,polygon_mask(gray.shape,corners),.85) is not None
+                    fit=refine_grounded_rim(evidence,nominal,allow_cropped=True,prior_pose=prior,
+                                            accept_face=confirmed)
+                    retried=fit is not None
             if fit is None:
                 raise ValueError('近图可见盒边证据不足或存在多个相近候选，无法可靠定位药盒')
             C,rim=fit
@@ -268,6 +279,9 @@ class GraspVisualObserver:
                      'prior_translation_delta_cm':rim.get('prior_translation_delta_cm'),
                      'near_tied_candidate_count':rim.get('near_tied_candidate_count',0)}
             pose_estimator='independent_camera_and_visible_box_rim'
+            if retried:
+                tracked['segmentation']='expv4s_assisted_rim'
+                tracked['segmentation_candidate_retry']=True
         world=camera@C;obj_board=inverse(self.Y)@world
         tcp_camera=np.array(self.tcp['center_camera_cm']);tcp_base=camera[:3,:3]@tcp_camera+camera[:3,3]
         tcp_board=inverse(self.Y)@np.r_[tcp_base,1]

@@ -57,13 +57,14 @@ class RimEvidence:
                 'distances':distances,'edge_points':measured}
 
 
-def overview_rim(gray, K, D, camera_board, dimensions, identity_polygons):
+def overview_rim(gray, K, D, camera_board, dimensions, identity_polygons, *,
+                 accept_face=None, resolve_tie=None, diagnostics=None):
     """Propose boxes from measured line pairs and associate identity afterwards."""
     corners=face_corners(dimensions)
     evidence=RimEvidence(gray,K,D,corners)
     enhanced=cv2.createCLAHE(clipLimit=2.,tileGridSize=(8,8)).apply(gray)
     lines=cv2.createLineSegmentDetector().detect(enhanced)[0]
-    if lines is None or not identity_polygons:
+    if lines is None or (not identity_polygons and accept_face is None):
         return None
     plane=camera_board.copy()
     plane[:3,3]-=dimensions[2]*plane[:3,2]
@@ -95,7 +96,9 @@ def overview_rim(gray, K, D, camera_board, dimensions, identity_polygons):
                and abs(pose[:3,0]@prior[:3,0])>.999 for _,prior in seeds):
             return
         rim=evidence.measure(pose)
-        if rim is None or not associated(rim['corners_pixel'],identity_polygons):
+        if rim is None or (identity_polygons and not associated(rim['corners_pixel'],identity_polygons)):
+            return
+        if not identity_polygons and not accept_face(rim['corners_pixel']):
             return
         score=np.mean([4 if d is None else d for d in rim['distances']])
         seeds.append((score,pose))
@@ -145,15 +148,29 @@ def overview_rim(gray, K, D, camera_board, dimensions, identity_polygons):
     candidates=[]
     for _,pose in sorted(seeds,key=lambda item:item[0])[:12]:
         fitted=refine_grounded_rim(evidence,pose,allow_cropped=True)
-        if fitted and associated(fitted[1]['corners_pixel'],identity_polygons):
+        if (fitted and (not identity_polygons or associated(fitted[1]['corners_pixel'],identity_polygons))
+                and (accept_face is None or accept_face(fitted[1]['corners_pixel']))):
             candidates.append(fitted)
     if not candidates:
         return None
     candidates.sort(key=lambda item:item[1]['mean_edge_distance_px'])
     pose,rim=candidates[0]
-    if any(other_rim['mean_edge_distance_px']<=rim['mean_edge_distance_px']+.12
-           and (np.linalg.norm(other[:3,3]-pose[:3,3])>.4 or abs(other[:3,0]@pose[:3,0])<.995)
-           for other,other_rim in candidates[1:]):
+    def distinct(a,b):
+        return np.linalg.norm(a[:3,3]-b[:3,3])>.4 or abs(a[:3,0]@b[:3,0])<.995
+    close=[]
+    for candidate in candidates:
+        if candidate[1]['mean_edge_distance_px']>rim['mean_edge_distance_px']+.12:
+            break
+        if all(distinct(candidate[0],other[0]) for other in close):
+            close.append(candidate)
+    if len(close)>1:
+        if diagnostics is not None:
+            diagnostics.update(reason='ambiguous_rim_candidates', candidates=[
+                {'corners_pixel':item['corners_pixel'].tolist(),
+                 'mean_edge_distance_px':item['mean_edge_distance_px']}
+                for _,item in close])
+        if resolve_tie is not None:
+            return resolve_tie(close)
         return None
     return pose,rim
 
@@ -189,7 +206,7 @@ def associated(corners, identity_polygons):
                for polygon in identity_polygons)
 
 
-def refine_grounded_rim(evidence, nominal, *, allow_cropped=False, prior_pose=None):
+def refine_grounded_rim(evidence, nominal, *, allow_cropped=False, prior_pose=None, accept_face=None):
     """Use the previous pose only to bound the search for current edge evidence."""
     accepted=[]
     for along in (-.6,-.4,-.2,0.,.2,.4,.6):
@@ -213,6 +230,12 @@ def refine_grounded_rim(evidence, nominal, *, allow_cropped=False, prior_pose=No
                 accepted.append((score,along,across,angle,pose,rim))
     if not accepted:
         return None
+    if accept_face is not None:
+        # A mask may disambiguate strong edge fits, but cannot rescue a poor fit.
+        ceiling=min(row[0] for row in accepted)+.12
+        accepted=[row for row in accepted if row[0]<=ceiling and accept_face(row[-1]['corners_pixel'])]
+        if not accepted:
+            return None
     score,along,across,angle,pose,rim=min(accepted,key=lambda row:row[0])
     if any(other<=score+.12 and (math.hypot(a-along,b-across)>=.28 or abs(yaw-angle)>=5)
            for other,a,b,yaw,*_ in accepted):

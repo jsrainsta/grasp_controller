@@ -18,10 +18,19 @@ class TwoRims:
             score = self.second_score
         else:
             return None
-        return {'coverage': [1., 1., 1., 1.], 'distances': [score] * 4}
+        return {'coverage': [1., 1., 1., 1.], 'distances': [score] * 4,
+                'corners_pixel': np.array([[x,0.]])}
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_mask_can_select_near_tie_but_cannot_rescue_weak_edges(self):
+        def positive(corners):
+            return corners[0,0]>0
+        pose,_=refine_grounded_rim(TwoRims(),np.eye(4),accept_face=positive)
+        self.assertAlmostEqual(pose[0,3],.2)
+        self.assertIsNone(refine_grounded_rim(TwoRims(second_score=3.),np.eye(4),accept_face=positive))
+        self.assertIsNone(refine_grounded_rim(TwoRims(),np.eye(4),accept_face=lambda corners:False))
+
     def test_without_prior_ambiguity_remains(self):
         self.assertIsNone(refine_grounded_rim(TwoRims(), np.eye(4)))
 

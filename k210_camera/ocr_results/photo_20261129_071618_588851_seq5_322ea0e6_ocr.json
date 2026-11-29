@@ -1,0 +1,254 @@
+{
+  "type": "ocr_result",
+  "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_071618_588851_seq5_322ea0e6.jpg",
+  "image_width": 640,
+  "image_height": 480,
+  "created_at": "2026-11-29T07:16:20.849408+00:00",
+  "engine": "RapidOCR / ONNX Runtime CPU",
+  "versions": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.31.0"
+  },
+  "status": "text_found",
+  "elapsed_s": 0.7356795999221504,
+  "model_prepare_s": 3.100023604929447e-06,
+  "lines": [
+    {
+      "text": "元药业",
+      "confidence": 0.96258,
+      "polygon": [
+        [
+          340.0,
+          67.0
+        ],
+        [
+          359.0,
+          66.0
+        ],
+        [
+          361.0,
+          109.0
+        ],
+        [
+          342.0,
+          110.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "日",
+      "confidence": 0.51596,
+      "polygon": [
+        [
+          496.0,
+          90.0
+        ],
+        [
+          525.0,
+          85.0
+        ],
+        [
+          530.0,
+          110.0
+        ],
+        [
+          501.0,
+          116.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "阿昔洛韦乳膏",
+      "confidence": 0.99946,
+      "polygon": [
+        [
+          387.0,
+          110.0
+        ],
+        [
+          423.0,
+          106.0
+        ],
+        [
+          436.0,
+          246.0
+        ],
+        [
+          400.0,
+          250.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "B",
+      "confidence": 0.52983,
+      "polygon": [
+        [
+          153.0,
+          143.0
+        ],
+        [
+          179.0,
+          143.0
+        ],
+        [
+          179.0,
+          166.0
+        ],
+        [
+          153.0,
+          166.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "Ir",
+      "confidence": 0.62045,
+      "polygon": [
+        [
+          271.0,
+          168.0
+        ],
+        [
+          300.0,
+          171.0
+        ],
+        [
+          299.0,
+          195.0
+        ],
+        [
+          270.0,
+          193.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "口",
+      "confidence": 0.8744,
+      "polygon": [
+        [
+          452.0,
+          229.0
+        ],
+        [
+          478.0,
+          225.0
+        ],
+        [
+          483.0,
+          259.0
+        ],
+        [
+          457.0,
+          263.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "A",
+      "confidence": 0.97454,
+      "polygon": [
+        [
+          281.0,
+          328.0
+        ],
+        [
+          309.0,
+          328.0
+        ],
+        [
+          309.0,
+          357.0
+        ],
+        [
+          281.0,
+          357.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "自",
+      "confidence": 0.84876,
+      "polygon": [
+        [
+          445.0,
+          323.0
+        ],
+        [
+          466.0,
+          323.0
+        ],
+        [
+          466.0,
+          359.0
+        ],
+        [
+          445.0,
+          359.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    }
+  ],
+  "orientation_attempts": [
+    {
+      "rotation_ccw_deg": 0,
+      "line_count": 8,
+      "match_status": "matched",
+      "medicine_id": "med_003"
+    }
+  ],
+  "known_box_focus": null,
+  "polygon_coordinate_frame": "original_exif_transposed_image_pixels",
+  "orientation_fallback_policy": "retry_unconfirmed_names_at_right_angles_keep_all_evidence",
+  "catalog_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\medicines.json",
+  "min_name_score": 0.8,
+  "medicine_match": {
+    "status": "matched",
+    "medicine_id": "med_003",
+    "name": "阿昔洛韦乳膏",
+    "ocr_confidence": 0.99946,
+    "source_line_index": 2,
+    "source_line_indices": [
+      2
+    ],
+    "min_score": 0.8,
+    "candidates": [
+      {
+        "medicine_id": "med_003",
+        "name": "阿昔洛韦乳膏",
+        "ocr_confidence": 0.99946,
+        "source_line_indices": [
+          2
+        ],
+        "evidence": [
+          {
+            "line_index": 2,
+            "text": "阿昔洛韦乳膏",
+            "ocr_confidence": 0.99946,
+            "meets_threshold": true
+          }
+        ],
+        "meets_threshold": true
+      }
+    ],
+    "reason": "药名完整或容错匹配目录，OCR 置信度达到阈值。"
+  },
+  "target_selection": {
+    "status": "target_found",
+    "target_id": "med_003",
+    "target_name": "阿昔洛韦乳膏",
+    "recognized_id": "med_003",
+    "recognized_name": "阿昔洛韦乳膏",
+    "name_match_status": "matched",
+    "reason": "本张照片唯一完整匹配且达到阈值的药名与指定目标一致。"
+  }
+}
