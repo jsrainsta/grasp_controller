@@ -1,0 +1,138 @@
+{
+  "type": "commissioning_pregrasp_clearance",
+  "source": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261129_073206_592200_seq27_391c68e1_b10e0543_commissioning_registered.json",
+  "nominal_hover_cm": [
+    18.487022528248144,
+    1.0041429381517786,
+    1.128739055863638
+  ],
+  "nominal_minimum_margin_cm": 2.8457609033824265,
+  "waypoints": [
+    {
+      "3": 155,
+      "4": 191,
+      "5": 462,
+      "6": 510
+    },
+    {
+      "3": 148,
+      "4": 237,
+      "5": 504,
+      "6": 515
+    },
+    {
+      "3": 142,
+      "4": 283,
+      "5": 546,
+      "6": 520
+    },
+    {
+      "3": 136,
+      "4": 329,
+      "5": 589,
+      "6": 526
+    }
+  ],
+  "commands": [
+    {
+      "request": {
+        "request_id": "hover_164e67a772d4414ba821c749f288270e",
+        "targets": [
+          {
+            "id": 3,
+            "position": 155
+          },
+          {
+            "id": 4,
+            "position": 191
+          },
+          {
+            "id": 5,
+            "position": 462
+          },
+          {
+            "id": 6,
+            "position": 510
+          }
+        ],
+        "duration_ms": 20
+      },
+      "response": {
+        "status": "sent",
+        "task": {
+          "task_id": "526c3b54a8b140fcb4a7d880dab93df9",
+          "request_id": "hover_164e67a772d4414ba821c749f288270e",
+          "type": "move",
+          "status": "sent",
+          "created_at": "2026-11-29T07:32:19.512+00:00",
+          "updated_at": "2026-11-29T07:32:19.512+00:00",
+          "targets": {
+            "3": 155,
+            "4": 191,
+            "5": 462,
+            "6": 510
+          },
+          "feedback_confirmed": false,
+          "physically_stopped": null,
+          "consecutive_samples": 0,
+          "message": "命令已发送，尚未确认到位",
+          "acceptance": {
+            "position_tolerance": 10,
+            "required_samples": 2
+          },
+          "feedback_delay_s": 0.5
+        },
+        "duration_ms": 20,
+        "duration_guaranteed": false,
+        "request_id": "hover_164e67a772d4414ba821c749f288270e",
+        "deduplicated": false
+      },
+      "task": {
+        "task_id": "526c3b54a8b140fcb4a7d880dab93df9",
+        "request_id": "hover_164e67a772d4414ba821c749f288270e",
+        "type": "move",
+        "status": "outcome_unknown",
+        "created_at": "2026-11-29T07:32:19.512+00:00",
+        "updated_at": "2026-11-29T07:32:24.217+00:00",
+        "targets": {
+          "3": 155,
+          "4": 191,
+          "5": 462,
+          "6": 510
+        },
+        "feedback_confirmed": false,
+        "physically_stopped": null,
+        "consecutive_samples": 0,
+        "message": "通信失败，无法确认此前运动结果",
+        "acceptance": {
+          "position_tolerance": 10,
+          "required_samples": 2
+        },
+        "feedback_delay_s": 0.5
+      }
+    }
+  ],
+  "completed": false,
+  "physical_grasp_tcp_validated": false,
+  "contact_motion_allowed": false,
+  "tcp_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\calibration_boards\\grasp_tcp_hover_candidate_20261105.json",
+  "nominal_tcp_height_above_support_cm": 5.375,
+  "split_descent_precheck": true,
+  "grasp_offset_base_cm": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "wrist_alignment_preview": {
+    "for_motion": false,
+    "requires_wrist_calibration": true,
+    "status": "nominal_roll_preview",
+    "relative_roll_deg": 5.942645735694015,
+    "closing_axis_slope_to_support_deg": 5.529133522344323
+  },
+  "motion_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\grasp_motion_fixed_placement_trial.json",
+  "motion_profile_selection": {
+    "mode": "primary"
+  },
+  "error": "运动未确认：{'task_id': '526c3b54a8b140fcb4a7d880dab93df9', 'request_id': 'hover_164e67a772d4414ba821c749f288270e', 'type': 'move', 'status': 'outcome_unknown', 'created_at': '2026-11-29T07:32:19.512+00:00', 'updated_at': '2026-11-29T07:32:24.217+00:00', 'targets': {'3': 155, '4': 191, '5': 462, '6': 510}, 'feedback_confirmed': False, 'physically_stopped': None, 'consecutive_samples': 0, 'message': '通信失败，无法确认此前运动结果', 'acceptance': {'position_tolerance': 10, 'required_samples': 2}, 'feedback_delay_s': 0.5}"
+}

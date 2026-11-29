@@ -1,0 +1,95 @@
+{
+  "stages": [
+    {
+      "script": "observe_grasp_target.py",
+      "started_at": 1795937224.0720444,
+      "returncode": 0,
+      "completed_at": 1795937241.7017493
+    },
+    {
+      "script": "register_current_scene.py",
+      "started_at": 1795937241.7384646,
+      "returncode": 1,
+      "error": "ValueError: 真实编码标记和角点均未提供可靠板位姿：{\"marker_ids\": [93, 89, 86, 81, 77, 80, 74, 69, 65, 68, 57, 62, 53, 50], \"marker_count\": 14, \"pose_support\": \"decoded_marker_centers_with_outer_corner_check\", \"layout_inlier_count\": 10, \"layout_inlier_ratio\": 0.7142857142857143, \"layout_hull_area_cm2\": 20.735999416351376, \"rejected_marker_ids\": [89, 77, 65, 53], \"rejection\": \"insufficient_spatial_marker_support\", \"remeasured_board_rejection\": {\"marker_ids\": [93, 89, 86, 77, 80, 69, 65, 62, 57, 53, 50], \"marker_count\": 11, \"pose_support\": \"decoded_marker_centers_with_outer_corner_check\", \"layout_inlier_count\": 9, \"layout_inlier_ratio\": 0.8181818181818182, \"layout_hull_area_cm2\": 80.8703911491395, \"rejected_marker_ids\": [80, 57], \"rejection\": \"insufficient_spatial_marker_support\"}, \"charuco_fallback_rejection\": \"板位姿有效角点比例不足\"}",
+      "completed_at": 1795937242.2989266
+    }
+  ],
+  "grasp_confirmed": false,
+  "trial_conditions": {
+    "mode": "execute",
+    "camera_port": "COM14",
+    "camera_baudrate": 230400,
+    "box_segmentation": "expv4s",
+    "first_frame_detector": "exp_v5_detect",
+    "target": {
+      "id": "erythromycin",
+      "name": "红霉素软膏",
+      "class_id": 1,
+      "dimensions_cm": [
+        10.5,
+        3.4,
+        2.5
+      ],
+      "close_target": 500
+    },
+    "motion_profile": {
+      "version": "same-box-adaptive-placement-trial",
+      "commissioning_only": true,
+      "object_id": "med_003",
+      "enabled_for_execution": true,
+      "grasp_region": {
+        "version": "same-box-lower-contact-v03",
+        "along_length_cm": 1.5,
+        "across_width_cm": 0.45,
+        "closure_across_width_cm": 0.5,
+        "tcp_height_range_cm": [
+          1.0,
+          2.25
+        ],
+        "tcp_height_target_cm": 2.0,
+        "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+      },
+      "preferred_nominal_pitch_deg": -80,
+      "nominal_pitch_range_deg": [
+        -90,
+        -60
+      ],
+      "adaptive_pitch_search": true,
+      "maximum_fixed_wrist_alignment_deg": 25,
+      "verify_hold_with_joint_feedback": true,
+      "reuse_preclosure_lift_baseline": true,
+      "open_jaw_minimum": 370,
+      "pregrasp_height_cm": 6.0,
+      "pregrasp_min_top_clearance_cm": 2.5,
+      "minimum_nominal_pad_height_cm": 1.0,
+      "maximum_near_corrections": 8,
+      "maximum_coarse_joint_delta": 60,
+      "whole_path_precheck": true,
+      "maximum_near_step_cm": 3.2,
+      "reuse_fresh_stationary_frame_s": 30,
+      "grasp_quality_validated": false,
+      "note": "Opt-in adaptive same-box trial with higher initial hover and a broad nominal pitch search. Physical contact and grasp quality are unverified."
+    },
+    "calibration_sha256": "39d7eaad1596a16af9f209fe710fe000a09fe99a724bc55fbee6fa179d194fed",
+    "core_source_sha256": {
+      "observe_grasp_target.py": "cfe2e77852491070f5500c9f8feb6f3db5c8a70d91e3ef51b0728b8338ac2f57",
+      "approach_grasp_candidate.py": "c56362bf4bce4308698989d29a10abce5d893cc29b8a8d30816f49c3b2197563",
+      "guarded_visual_approach.py": "82929085c24557bbba573a9d951452272171c872de2a44a14f4ba8e35145ee3a",
+      "verify_same_box_grasp.py": "178272c1ad2c775e3fb4834112088e02358e9747a4a86c42299550a107bb904e",
+      "run_current_box_trial.py": "3601f9cc29f9d8436321c0a5e72d9c1981cc416e33418d6209fdd4239f96a913",
+      "grasp_controller.py": "6ff1901977f2c2eb1301f3e6bc5d6ad462bc9afff2b6d9541803d0c166a10b69",
+      "register_current_scene.py": "b211a6fd921a187a38065349960eb76b9c0bfcc60036ec4faf638fc3284d4759",
+      "box_segmentation.py": "c19a6c76ed5efb5b5bd8028b5c838fe8f12dd2205e2684138cec72207755214b",
+      "check_grasp_board.py": "df391a11913bd927f8ba936ef5cdf1adf5ca39031282b09064ad4ba9cc64a9c3",
+      "board_marker_pose.py": "1cb7f69f1b0a040c8ff79e693942e64fd6f914f1626a9f8e0dc564cb74e0b83e",
+      "detect_box_outline.py": "76343a8a0d3d6e9b0caffa324f7d052c7801e3f0261227068774bcaaee829986",
+      "fit_grasp_handeye.py": "01dcac116a0634c661525bcad549cdf491b6b6ffd9c76b123a540bc2b0d87aa7",
+      "grasp_visual_observer.py": "010261b2ba74d3cf62c48d38467e486724a27f1a481cc0777e32173fc6485786",
+      "box_rim_geometry.py": "a38a1350f3ba4a7f3e8fb2f0ab5ab37df6a1d01b81390055181769e47d3fa714",
+      "tcp_pose_planner.py": "436320b5af6e646c3399dee7fda795fde518a589b02bb8399bd49f39fa904da4",
+      "grasp_approach_policy.py": "d8bf961dc9f53795b3c72589d9c6c79336c45e5a18b8c894f76dce16c873f0c8",
+      "grasp_medicine.py": "8ff360f50542ca17f2b4253b8d48b0c0bb25bb364bfac461c7058b92b06ac200"
+    }
+  },
+  "initial_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261129_072711_360336_seq21_bb79afc9_a4e0e7a1_commissioning.json"
+}

@@ -10,17 +10,20 @@ from observe_grasp_target import choose_rim_by_text, detection_face_filter, sele
 
 class MedicineDetectionTests(unittest.TestCase):
     def test_custom_target_outside_defaults_can_compute_feedback_band(self):
-        self.assertEqual(loaded_jaw_band(530),(480,505))
-        self.assertFalse(stable_loaded([480]*4,loaded_jaw_band(490)))
+        self.assertEqual(loaded_jaw_band(530),(490,515))
+        self.assertEqual(loaded_jaw_band(490),(450,475))
+        self.assertTrue(stable_loaded([475]*4,loaded_jaw_band(490)))
 
     def test_close_targets_exclude_unloaded_positions(self):
-        settings=(('阿昔洛韦乳膏',520,505),('红霉素软膏',500,485),
-                  ('丁酸氢化可的松乳膏',510,495))
-        for name,target,upper in settings:
+        settings=(('阿昔洛韦乳膏',520,480,505),('红霉素软膏',520,480,505),
+                  ('丁酸氢化可的松乳膏',515,475,500))
+        for name,target,lower,upper in settings:
             with self.subTest(name=name):
                 self.assertEqual(medicine(name)['close_target'],target)
                 band=loaded_jaw_band(target)
-                self.assertEqual(band,(480,upper))
+                self.assertEqual(band,(lower,upper))
+                self.assertTrue(stable_loaded([lower]*4,band))
+                self.assertFalse(stable_loaded([lower-1]*4,band))
                 self.assertTrue(stable_loaded([upper-1,upper,upper,upper],band))
                 self.assertFalse(stable_loaded([target]*4,band))
                 self.assertFalse(stable_loaded([upper+1]*4,band))

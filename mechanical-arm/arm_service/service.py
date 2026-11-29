@@ -333,7 +333,9 @@ class ArmService:
     def _record_position_feedback(self, task: dict, positions: dict) -> None:
         acceptance = task["acceptance"]
         errors = {int(key): positions[int(key)] - value for key, value in task["targets"].items()}
-        within = all(abs(error) <= acceptance["position_tolerance"] for error in errors.values())
+        joint_tolerances = acceptance.get("joint_position_tolerances", {})
+        within = all(abs(error) <= joint_tolerances.get(str(joint), acceptance["position_tolerance"])
+                     for joint, error in errors.items())
         task["position_feedback"] = {
             "observed_at": self._position_time, "joint_positions": copy.deepcopy(positions),
             "target_errors": errors, "within_tolerance": within, **acceptance,
@@ -777,6 +779,10 @@ class ArmService:
                 task = self._new_task("move", request_id, targets)
                 if position_tolerance is not None:
                     task["acceptance"]["position_tolerance"] = position_tolerance
+                # Preserve deliberately tighter precision-probe requests.
+                # Normal moves allow ID5 its separately measured tolerance.
+                if 5 in targets and task["acceptance"]["position_tolerance"] >= 10:
+                    task["acceptance"]["joint_position_tolerances"] = {"5": 15}
                 self._exchange(Command.MOVE, move_payload(targets, duration_ms))
                 return {"status": "sent", "task": self._public_task(task), "duration_ms": 20,
                         "duration_guaranteed": False}

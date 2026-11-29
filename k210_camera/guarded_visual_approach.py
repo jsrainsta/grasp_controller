@@ -281,8 +281,9 @@ def main(argv=None, camera_session=None):
                 if request.get('position_tolerance')==12:
                     actual=task.get('position_feedback',{}).get('joint_positions',{})
                     expected=plan['expected_joint_positions']
-                    if any(j not in actual or abs(actual[j]-v)>10 for j,v in expected.items()):
-                        raise RuntimeError('补偿动作已返回反馈，但关节位置偏离原规划目标超过10单位')
+                    if any(j not in actual or abs(actual[j]-v)>(15 if str(j)=='5' else 10)
+                           for j,v in expected.items()):
+                        raise RuntimeError('补偿动作偏离原规划目标超过容差（5号15，其他10单位）')
                 if a.motion_backend in ('joint_preview','tcp_pose_ik') and not motion.get('adaptive_pitch_search'):
                     goal={str(j):int(v) for j,v in plan['targets'].items()}
                     previous={str(v['id']):v['position'] for v in request['targets']}

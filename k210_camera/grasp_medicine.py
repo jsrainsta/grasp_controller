@@ -3,8 +3,8 @@ from medicine_match import normalise_text
 
 MEDICINES = (
     ('med_003', '阿昔洛韦乳膏', (10.5, 3.4, 2.5), 520),
-    ('erythromycin', '红霉素软膏', (10.5, 3.4, 2.5), 500),
-    ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4), 510),
+    ('erythromycin', '红霉素软膏', (10.5, 3.4, 2.5), 520),
+    ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4), 515),
 )
 
 
@@ -19,8 +19,7 @@ def medicine(name):
 
 
 def loaded_jaw_band(close_target):
-    # Keep the established 15-unit margin from the unloaded command target.
-    return 480,min(505,close_target-15)
+    return close_target-40,close_target-15
 
 
 def confirmed_target(observation):

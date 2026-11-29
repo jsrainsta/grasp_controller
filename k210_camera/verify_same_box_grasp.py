@@ -25,7 +25,7 @@ from fit_grasp_handeye import robot_frame,preview_wrist_alignment
 from register_current_scene import undirected_angle_deg
 from grasp_medicine import loaded_jaw_band, medicine, motion_for_box
 
-def stable_loaded(samples, band=(480,505)):
+def stable_loaded(samples, band=loaded_jaw_band(520)):
     # Same physical box only. This is not contact/force/grasp detection.
     lo,hi=band
     return len(samples)>=4 and all(lo<=v<=hi for v in samples) and max(samples)-min(samples)<=3
@@ -40,7 +40,7 @@ def can_reuse_lift_baseline(before, after, visual):
                     for j in positioning_joints))
 
 
-def stable_hold_feedback(lifted,held,band=(480,505)):
+def stable_hold_feedback(lifted,held,band=loaded_jaw_band(520)):
     first,second=lifted['joint_median'],held['joint_median']
     lo,hi=band
     return (lo<=first['1']<=hi and lo<=second['1']<=hi
@@ -283,8 +283,6 @@ def main(argv=None, camera_session=None):
                     if readings.get('fresh') is not True or readings.get('source')!='serial':raise RuntimeError('夹爪反馈不是新串口读数')
                     jaw.append(next(v['position'] for v in readings['positions'] if v['id']==1));time.sleep(.25)
             result['jaw_samples']=jaw;save()
-            if jaw_band[0]>jaw_band[1]:
-                raise RuntimeError(f'夹爪目标 {jaw_target} 已执行，回读 {jaw}。现有规则无法确认持物，停止试提。')
             print(f'夹爪位置回读 {jaw}，稳定持物观察区间 {jaw_band[0]}–{jaw_band[1]}。',flush=True)
             if not stable_loaded(jaw,jaw_band):
                 raise RuntimeError(f'夹爪目标 {jaw_target}，回读 {jaw}，未通过稳定持物区间 {jaw_band} 检查')
