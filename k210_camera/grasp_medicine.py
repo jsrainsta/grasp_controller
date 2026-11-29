@@ -2,19 +2,25 @@
 from medicine_match import normalise_text
 
 MEDICINES = (
-    ('med_003', '阿昔洛韦乳膏', (10.5, 3.4, 2.5)),
-    ('erythromycin', '红霉素软膏', (10.5, 3.4, 2.5)),
-    ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4)),
+    ('med_003', '阿昔洛韦乳膏', (10.5, 3.4, 2.5), 520),
+    ('erythromycin', '红霉素软膏', (10.5, 3.4, 2.5), 500),
+    ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4), 510),
 )
 
 
 def medicine(name):
     if not isinstance(name,str):
         raise ValueError('药名必须是字符串')
-    for index, (target_id, label, dimensions) in enumerate(MEDICINES):
+    for index, (target_id, label, dimensions, close_target) in enumerate(MEDICINES):
         if normalise_text(name) == normalise_text(label):
-            return {'id':target_id, 'name':label, 'class_id':index, 'dimensions_cm':dimensions}
+            return {'id':target_id, 'name':label, 'class_id':index,
+                    'dimensions_cm':dimensions, 'close_target':close_target}
     raise ValueError(f'未知药名 {name!r}，缺少已验证的类别和尺寸')
+
+
+def loaded_jaw_band(close_target):
+    # Keep the established 15-unit margin from the unloaded command target.
+    return 480,min(505,close_target-15)
 
 
 def confirmed_target(observation):

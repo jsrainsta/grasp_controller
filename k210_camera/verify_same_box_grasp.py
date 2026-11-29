@@ -23,10 +23,12 @@ from grasp_approach_policy import in_grasp_region,GRASP_REGION
 from grasp_motion_profile import load_motion_profile,pitch_in_profile
 from fit_grasp_handeye import robot_frame,preview_wrist_alignment
 from register_current_scene import undirected_angle_deg
+from grasp_medicine import loaded_jaw_band, medicine, motion_for_box
 
-def stable_loaded(samples):
+def stable_loaded(samples, band=(480,505)):
     # Same physical box only. This is not contact/force/grasp detection.
-    return len(samples)>=4 and all(480<=v<=505 for v in samples) and max(samples)-min(samples)<=3
+    lo,hi=band
+    return len(samples)>=4 and all(lo<=v<=hi for v in samples) and max(samples)-min(samples)<=3
 
 
 def can_reuse_lift_baseline(before, after, visual):
@@ -38,9 +40,10 @@ def can_reuse_lift_baseline(before, after, visual):
                     for j in positioning_joints))
 
 
-def stable_hold_feedback(lifted,held):
+def stable_hold_feedback(lifted,held,band=(480,505)):
     first,second=lifted['joint_median'],held['joint_median']
-    return (480<=first['1']<=505 and 480<=second['1']<=505
+    lo,hi=band
+    return (lo<=first['1']<=hi and lo<=second['1']<=hi
             and all(abs(first[j]-second[j])<=3 for j in first)
             and all(span<=6 for span in held['joint_span'].values())
             and all(mad<=2 for mad in held['joint_mad'].values()))
@@ -53,13 +56,14 @@ def bottom_lift_metrics(baseline, observation):
 
 def held_recheck_reference(trial):
     commands=trial['commands']
+    lo,hi=band=loaded_jaw_band(trial.get('jaw_target',520))
     if (trial.get('grasp_confirmed') or len(commands) not in (2,3)
             or (len(commands)==3 and commands[-1].get('purpose')!='试提关节反馈补偿')
             or any(c.get('task',{}).get('status')!='reached' for c in commands)
-            or not stable_loaded(trial.get('jaw_samples',[]))):
+            or not stable_loaded(trial.get('jaw_samples',[]),band)):
         raise ValueError('此记录缺少已确认的闭爪和试提，不能只补拍验收')
     reference=commands[-1]['task'].get('position_feedback',{}).get('joint_positions',{})
-    if set(reference)!=set('123456') or not 480<=reference['1']<=505:
+    if set(reference)!=set('123456') or not lo<=reference['1']<=hi:
         raise ValueError('此记录缺少试提后的持物关节反馈')
     baseline_index=0 if trial.get('lift_baseline_source')=='preclosure_accepted_support_observation' else 1
     baseline=trial['observations'][baseline_index]['visual']
@@ -72,11 +76,14 @@ def main(argv=None, camera_session=None):
     p.add_argument('approach',type=Path);p.add_argument('--port',required=True,help='实际 COM 号，补验时也可用 auto')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
     p.add_argument('--camera-baudrate',type=int,default=115200)
+    p.add_argument('--strength',type=int,metavar='闭合目标')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--execute',action='store_true')
     p.add_argument('--close-only',action='store_true',help='闭爪反馈稳定后等待现场收臂')
     mode.add_argument('--recheck-held',action='store_true',help='输入已试提记录，只补拍和读反馈，不发送动作')
     a=p.parse_args(argv)
+    if a.strength is not None and not (a.execute or a.close_only):
+        p.error('--strength 仅用于闭爪执行')
     prior=json.loads(a.approach.read_text(encoding='utf-8')) if a.recheck_held else None
     approach_path=Path(prior['source']) if prior is not None else a.approach
     journal=json.loads(approach_path.read_text(encoding='utf-8'))
@@ -88,15 +95,21 @@ def main(argv=None, camera_session=None):
     if a.recheck_held:
         reference,baseline=held_recheck_reference(prior)
     observer=GraspVisualObserver(Path(journal['source']),Path(journal['tcp_profile']))
-    from grasp_medicine import motion_for_box
     motion=motion_for_box(motion,observer.observation)
     observer.restore_grounded_journal(journal)
-    capture_target=observer.observation.get('detection',{}).get('target',{'id':'med_003','name':'阿昔洛韦乳膏'})
+    observed_target=observer.observation.get('detection',{}).get('target')
+    capture_target=medicine(observed_target['name'] if observed_target else '阿昔洛韦乳膏')
+    if observed_target and observed_target['id']!=capture_target['id']:
+        raise ValueError('闭爪前药名与目标编号不一致')
+    jaw_target=prior.get('jaw_target',520) if prior is not None else capture_target['close_target']
+    if a.strength is not None:
+        jaw_target=a.strength
+    jaw_band=loaded_jaw_band(jaw_target)
     output=ROOT/'vision_grasp_results'/('grasp_trial_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:6]+'.json')
     result={'type':'same_box_commissioning_grasp_trial','source':str(a.approach.resolve()),
         'production_ready':False,'grasp_confirmed':False,'force_measured':False,
         'grasp_quality_validated':False,
-        'target_id':capture_target['id'],'jaw_target':520,'coarse_position_tolerance':40,'loaded_observation_band':[480,505],
+        'target_id':capture_target['id'],'jaw_target':jaw_target,'coarse_position_tolerance':40,'loaded_observation_band':list(jaw_band),
         'commands':[],'observations':[],'phase':'starting'}
     if prior is not None:
         result.update(prior)
@@ -165,7 +178,7 @@ def main(argv=None, camera_session=None):
                     checks={
                         'lift_bottom_clearance':lift_bottom['passed'],
                         'positive_object_rise':rise>0,
-                        'stable_loaded_joint_feedback':stable_hold_feedback(lift_state,state),
+                        'stable_loaded_joint_feedback':stable_hold_feedback(lift_state,state,jaw_band),
                     }
                     result.update(verification_method='visual_lift_and_stable_joint_feedback',hold_feedback=state)
                 else:
@@ -199,7 +212,7 @@ def main(argv=None, camera_session=None):
 
             if a.recheck_held:
                 state=read_arm(a.arm_url)
-                if not stable_hold_feedback({'joint_median':reference},state):
+                if not stable_hold_feedback({'joint_median':reference},state,jaw_band):
                     raise RuntimeError('当前关节反馈与试提结束位置不符，无法补验')
                 verify_lift(baseline)
                 return
@@ -253,7 +266,11 @@ def main(argv=None, camera_session=None):
             if motion.get('adaptive_pitch_search') and not a.close_only:
                 result['preclosure_lift_preview']=plan_lift(state,-tcp[2]);save()
             if not a.execute:result['phase']='preview_only';return
-            move({'1':520},'single authorized empirical closure; coarse position completion is not grasp confirmation',40)
+            jaw_limit=next((limit for limit in state['status']['data']['servo_limits'] if limit['id']==1),None)
+            if jaw_limit is None or not jaw_limit['min']<=jaw_target<=jaw_limit['max']:
+                raise ValueError(f'夹爪闭合目标 {jaw_target} 超出当前舵机限位或缺少限位反馈')
+            move({'1':jaw_target},'single authorized empirical closure; coarse position completion is not grasp confirmation',40)
+            print(f"闭爪动作已返回。药盒 {capture_target['name']}，本次夹爪闭合目标 {jaw_target}（舵机位置单位）。",flush=True)
             after_close=None
             if motion.get('reuse_preclosure_lift_baseline'):
                 after_close=read_arm(a.arm_url)
@@ -266,7 +283,11 @@ def main(argv=None, camera_session=None):
                     if readings.get('fresh') is not True or readings.get('source')!='serial':raise RuntimeError('夹爪反馈不是新串口读数')
                     jaw.append(next(v['position'] for v in readings['positions'] if v['id']==1));time.sleep(.25)
             result['jaw_samples']=jaw;save()
-            if not stable_loaded(jaw):raise RuntimeError('闭合位置不在当前药盒的稳定观察区；不试提或追加收紧')
+            if jaw_band[0]>jaw_band[1]:
+                raise RuntimeError(f'夹爪目标 {jaw_target} 已执行，回读 {jaw}。现有规则无法确认持物，停止试提。')
+            print(f'夹爪位置回读 {jaw}，稳定持物观察区间 {jaw_band[0]}–{jaw_band[1]}。',flush=True)
+            if not stable_loaded(jaw,jaw_band):
+                raise RuntimeError(f'夹爪目标 {jaw_target}，回读 {jaw}，未通过稳定持物区间 {jaw_band} 检查')
             if a.close_only:
                 result.update(phase='awaiting_stow_confirmation',closure_confirmed=True)
                 print('闭爪反馈稳定，请现场收臂并确认药盒夹稳。',flush=True)
@@ -306,7 +327,7 @@ def main(argv=None, camera_session=None):
             rise=report_lift(plan,lifted_state)
             joints=lifted_state['joint_median']
             if (motion.get('adaptive_pitch_search') and .3<2.-rise<=1.2
-                    and stable_hold_feedback(lifted_state,lifted_state)):
+                    and stable_hold_feedback(lifted_state,lifted_state,jaw_band)):
                 limits={r['id']:(r['min'],r['max']) for r in lifted_state['status']['data']['servo_limits']}
                 bias={j:joints[j]-target for j,target in plan['targets'].items()}
                 bias={j:max(-8,min(8,value)) for j,value in bias.items()}

@@ -19,6 +19,7 @@ from tcp_pose_planner import plan_step
 from fit_grasp_handeye import robot_frame
 from grasp_start_state import require_start_state
 from grasp_motion_profile import load_motion_profile
+from grasp_medicine import loaded_jaw_band
 
 def supported_bottom_range(visual):
     T=np.array(visual['T_board_object'])
@@ -31,7 +32,8 @@ def placement_targets(trial,actual,limits):
     if len(trial['commands'])!=2 or any(c.get('task',{}).get('status')!='reached' for c in trial['commands']):
         raise ValueError('持物记录存在未知或额外动作')
     expected=trial['observations'][-1]['after']['joint_median']
-    if not 480<=actual['1']<=505 or any(abs(actual[j]-expected[j])>5 for j in ('2','3','4','5','6')):
+    lo,hi=loaded_jaw_band(trial.get('jaw_target',520))
+    if not lo<=actual['1']<=hi or any(abs(actual[j]-expected[j])>5 for j in ('2','3','4','5','6')):
         raise ValueError('当前持物姿态已改变，不重放放置路径')
     if trial.get('lift_baseline_source')=='preclosure_accepted_support_observation':
         base=trial['postclosure_feedback']['joint_median']

@@ -128,6 +128,8 @@ class Coordinator:
                  '--preview' if preview else '--execute']
         if target:
             command.extend(['--yolo',target['name']])
+        if self.config.get('strength') is not None:
+            command.extend(['--strength',str(self.config['strength'])])
         if self.config.get('resume_hover'):
             command.extend(['--resume-hover',self.config['resume_hover']])
         if self.config.get('resume_approach'):
@@ -203,6 +205,8 @@ class Coordinator:
             save()
             try:
                 result=self.runner(event,r)
+                if isinstance(result,dict) and 'jaw_target' in result:
+                    r['jaw_target']=result['jaw_target']
                 if (self.config.get('close_only') is True and isinstance(result,dict)
                         and result.get('closure_confirmed') is True and result.get('status')=='awaiting_stow_confirmation'):
                     r.update(status='awaiting_stow_confirmation',closure_confirmed=True,pipeline=result)
@@ -279,7 +283,14 @@ def main():
     resume.add_argument('--resume-approach',type=Path,help='接续已确认运动的视觉阶段，不重复先前动作')
     p.add_argument('--execute',action='store_true')
     p.add_argument('--yolo',metavar='药名',help='首图使用三类药盒检测模型')
-    a=p.parse_args();c=load_config(a.config)
+    p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
+    a=p.parse_args()
+    if a.strength is not None:
+        if not (a.once and a.execute):
+            p.error('--strength 需要与 --once 和 --execute 一起使用')
+    c=load_config(a.config)
+    if a.strength is not None:
+        c['strength']=a.strength
     if a.yolo is not None:
         c['yolo']=medicine(a.yolo)['name']
     if a.check:print(json.dumps(check_environment(c),ensure_ascii=False,indent=2));return

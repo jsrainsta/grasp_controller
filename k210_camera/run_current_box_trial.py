@@ -42,10 +42,11 @@ def main():
     p.add_argument('--port',required=True)
     p.add_argument('--camera-baudrate',type=int,default=115200)
     p.add_argument('--yolo',metavar='药名')
+    p.add_argument('--strength',type=int,metavar='闭合目标')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
     p.add_argument('--calibration',type=Path,required=True)
     mode=p.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--execute',action='store_true',help='允许本盒一次接近、520闭合及试提')
+    mode.add_argument('--execute',action='store_true',help='允许本盒一次接近、按药盒配置闭合及试提')
     mode.add_argument('--preview',action='store_true',help='仅拍照、定位和预览抓取路径')
     mode.add_argument('--hover-only',action='store_true',help='执行预接近并拍摄悬停近图')
     p.add_argument('--saved-plane',action='store_true',help='复用 --calibration 中的台面，仅用于预览')
@@ -58,6 +59,8 @@ def main():
     resume.add_argument('--resume-hover',type=Path,help='只接续同场景已完成的预接近，不重发旧动作')
     resume.add_argument('--resume-approach',type=Path,help='只接续同场景、所有运动结果已确认的视觉阶段')
     a=p.parse_args()
+    if a.strength is not None and not a.execute:
+        p.error('--strength 需要 --execute')
     if a.saved_plane and not (a.preview or a.hover_only):
         p.error('--saved-plane 仅支持 --preview 或 --hover-only')
     if (a.preview or a.hover_only) and (a.resume_hover or a.resume_approach):
@@ -269,10 +272,14 @@ def run_trial(a,camera):
     run('guarded_visual_approach.py',*common,'--observation',registered,'--hover-report',hover,*seed_args,*motion_args,'--execute')
     approach_report=newest('visual_approach_*.json',start,lambda d:Path(d.get('source','')).resolve()==registered.resolve() and d.get('completed'))
     close_args=['--close-only'] if a.close_only else []
+    if getattr(a,'strength',None) is not None:
+        close_args.extend(['--strength',str(a.strength)])
     run('verify_same_box_grasp.py',approach_report,*common,'--execute',*close_args)
     trial=newest('grasp_trial_*.json',start,lambda d:Path(d.get('source','')).resolve()==approach_report.resolve())
     result=json.loads(trial.read_text(encoding='utf-8'))
     report.update(verification=str(trial),grasp_confirmed=result.get('grasp_confirmed',False))
+    if 'jaw_target' in result:
+        report['jaw_target']=result['jaw_target']
     if a.close_only and result.get('closure_confirmed') is True:
         report.update(status='awaiting_stow_confirmation',closure_confirmed=True)
     save()

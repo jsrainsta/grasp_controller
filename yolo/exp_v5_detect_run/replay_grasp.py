@@ -79,7 +79,7 @@ def main():
                 raw = load(path)
                 if not Path(raw['image']).is_file():
                     continue
-                for _,name,_ in MEDICINES:
+                for _,name,_,_ in MEDICINES:
                     if args.medicine and args.medicine!=name:
                         continue
                     with redirect_stdout(io.StringIO()):

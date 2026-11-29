@@ -2,12 +2,29 @@
 import unittest
 from unittest.mock import patch
 
-from grasp_medicine import medicine, motion_for_box
+from grasp_medicine import loaded_jaw_band, medicine, motion_for_box
+from verify_same_box_grasp import stable_loaded
 import numpy as np
 from observe_grasp_target import choose_rim_by_text, detection_face_filter, select_detection
 
 
 class MedicineDetectionTests(unittest.TestCase):
+    def test_custom_target_outside_defaults_can_compute_feedback_band(self):
+        self.assertEqual(loaded_jaw_band(530),(480,505))
+        self.assertFalse(stable_loaded([480]*4,loaded_jaw_band(490)))
+
+    def test_close_targets_exclude_unloaded_positions(self):
+        settings=(('阿昔洛韦乳膏',520,505),('红霉素软膏',500,485),
+                  ('丁酸氢化可的松乳膏',510,495))
+        for name,target,upper in settings:
+            with self.subTest(name=name):
+                self.assertEqual(medicine(name)['close_target'],target)
+                band=loaded_jaw_band(target)
+                self.assertEqual(band,(480,upper))
+                self.assertTrue(stable_loaded([upper-1,upper,upper,upper],band))
+                self.assertFalse(stable_loaded([target]*4,band))
+                self.assertFalse(stable_loaded([upper+1]*4,band))
+
     def test_ocr_resolves_only_unique_full_name_location(self):
         left=(None,{'corners_pixel':np.array([[0,0],[80,0],[80,60],[0,60]],np.float32)})
         right=(None,{'corners_pixel':np.array([[30,0],[110,0],[110,60],[30,60]],np.float32)})
