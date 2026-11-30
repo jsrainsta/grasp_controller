@@ -110,7 +110,7 @@ class Coordinator:
     def __init__(self,config,runner=None):
         self.config=config;self.directory=Path(config['results_dir']);self.directory.mkdir(parents=True,exist_ok=True)
         self.runner=runner or self.run_pipeline
-    def run_pipeline(self,event,record,*,preview=False):
+    def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
         target=self.event_target(event)
         port=resolve_port(self.config['camera_port'])
         # Fresh status before opening serial or dispatching motion. A held box
@@ -143,6 +143,9 @@ class Coordinator:
         close_only=self.config.get('close_only') is True
         if close_only and not preview:
             command.append('--close-only')
+        if auto_stow:
+            command.extend(['--stow-service',self.config['auto_stow']['unit'],
+                            '--stow-run-id',record['run_id']])
         tail=deque(maxlen=80)
         with log.open('w',encoding='utf-8') as stream:
             process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
@@ -167,6 +170,11 @@ class Coordinator:
         if result.get('selected_motion_profile'):
             record['motion_profile']=result['selected_motion_profile']
         if preview:return result
+        if auto_stow:
+            if (result.get('status')!='stowed_verified' or result.get('closure_confirmed') is not True
+                    or result.get('grasp_confirmed') is not True or not result.get('stow_verification')):
+                raise RuntimeError('流程未提供收臂验收通过证据')
+            return result
         if close_only and result.get('closure_confirmed') is True and result.get('status')=='awaiting_stow_confirmation':
             return result
         if result.get('grasp_confirmed') is not True:raise RuntimeError('流程未提供持物验收通过证据')

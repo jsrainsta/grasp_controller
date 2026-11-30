@@ -1,4 +1,4 @@
-# Transmission pacing trial: 5 ms per chunk; stable command_photo stays at 80 ms.
+# Grasp firmware: capture a fresh photo for every request at 921600 baud.
 # Standalone K210 main.py: keep K1 and add one USB capture command.
 # k210_send_photo.py remains the verified K1-only fallback.
 
@@ -26,12 +26,12 @@ IMAGE_WIDTH = 640
 IMAGE_HEIGHT = 480
 JPEG_QUALITY = 80
 CHUNK_SIZE = 384
-CHUNK_DELAY_MS = 5
+CHUNK_DELAY_MS = 12
 MAX_PHOTO_BYTES = 512 * 1024
 MAX_COMMAND_BYTES = 256
 READ_CHUNK_BYTES = 64
 COMMAND_PREFIX = b"@K210:"
-TEST_BUILD = "command_photo_921600_gap5_exposure_2"
+TEST_BUILD = "command_photo_921600_gap12_exposure_2"
 TRANSFER_BAUDRATE = 921600
 ID_CHARACTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
 
