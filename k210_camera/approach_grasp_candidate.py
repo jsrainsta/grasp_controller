@@ -597,7 +597,7 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
         for attempt in range(2):
             before=read_arm(args.arm_url)
             if camera is None:
-                image=receive_photos(args.port,115200,ROOT/'vision_grasp_images'/datetime.now().strftime('%Y%m%d'),once=True,request_capture=True)
+                image=receive_photos(args.port,921600,ROOT/'vision_grasp_images'/datetime.now().strftime('%Y%m%d'),once=True,request_capture=True)
             else:
                 capture=camera.capture('hover_'+uuid.uuid4().hex)
                 if capture['status']!='captured':raise RuntimeError('预接近拍照失败：'+str(capture))

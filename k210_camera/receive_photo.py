@@ -639,7 +639,7 @@ def receive_photos(port, baudrate, output, show=False, once=False, on_photo=None
 def main():
     parser = argparse.ArgumentParser(description="接收 K210 单张 JPEG 照片")
     parser.add_argument("--port", help="例如 COM5；省略时列出串口供选择")
-    parser.add_argument("--baudrate", type=int, default=115200)
+    parser.add_argument("--baudrate", type=int, default=921600)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "images")
     parser.add_argument("--show", action="store_true", help="保存后请求桌面图片查看器打开")
     parser.add_argument("--once", action="store_true", help="成功保存一张照片后退出")

@@ -25,7 +25,7 @@ def utc_now():
 
 class VisionTaskSession:
     def __init__(self, port, target_id, images=None, results=None, catalog=None,
-                 baudrate=115200, boot_wait=5.0, min_name_score=0.8,
+                 baudrate=921600, boot_wait=5.0, min_name_score=0.8,
                  receiver=None, runner=None):
         if not isinstance(port, str) or not port.strip():
             raise ValueError("port 必须是已确定的K210端口。")

@@ -1,0 +1,6987 @@
+{
+  "type": "commissioning_guarded_visual_approach",
+  "phase": "ready_for_separate_closure_check",
+  "completed": true,
+  "production_ready": false,
+  "tcp_estimate_not_accuracy_certificate": true,
+  "source": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261129_085312_231435_seq85_a3885944_b55bb88f_commissioning_registered.json",
+  "tcp_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\calibration_boards\\grasp_tcp_hover_candidate_20261105.json",
+  "observations": [
+    {
+      "capture": {
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085335_535535_seq86_ce07c2ef.jpg",
+        "reused_from_hover": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\hover_20261129_165322_d283b0.json"
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.77106813143865,
+            "y_cm": -4.4150268242323705,
+            "z_cm": 0.2802009171966269,
+            "pitch_deg": -62.39999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:31.787+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 130
+              },
+              {
+                "id": 4,
+                "position": 356
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.866621623671442,
+              "y_cm": -4.435337345996936,
+              "z_cm": 0.41609459959583894,
+              "pitch_deg": -61.919999999999995,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:30.910+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 358
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.789379474538556,
+              "y_cm": -4.327982699040353,
+              "z_cm": 0.2802009171966269,
+              "pitch_deg": -62.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:31.124+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 356
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.81898407552901,
+              "y_cm": -4.42521167255739,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:31.342+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.789379474538556,
+              "y_cm": -4.327982699040353,
+              "z_cm": 0.2802009171966269,
+              "pitch_deg": -62.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:31.572+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 356
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.77106813143865,
+              "y_cm": -4.4150268242323705,
+              "z_cm": 0.2802009171966269,
+              "pitch_deg": -62.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:31.787+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 356
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 497,
+          "3": 130,
+          "4": 356,
+          "5": 621,
+          "6": 450
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 2,
+          "5": 0,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:31.162849+00:00"
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.77106813143865,
+            "y_cm": -4.4150268242323705,
+            "z_cm": 0.2802009171966269,
+            "pitch_deg": -62.39999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:37.293+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 130
+              },
+              {
+                "id": 4,
+                "position": 356
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:36.405+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 496
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.789379474538556,
+              "y_cm": -4.327982699040353,
+              "z_cm": 0.2802009171966269,
+              "pitch_deg": -62.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:36.632+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 356
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:36.858+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:37.078+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.77106813143865,
+              "y_cm": -4.4150268242323705,
+              "z_cm": 0.2802009171966269,
+              "pitch_deg": -62.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:37.293+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 356
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 497,
+          "3": 130,
+          "4": 357,
+          "5": 621,
+          "6": 451
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 2,
+          "3": 0,
+          "4": 1,
+          "5": 0,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:36.666485+00:00"
+      },
+      "visual": {
+        "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085335_535535_seq86_ce07c2ef.jpg",
+        "jpeg_integrity": {
+          "valid": true,
+          "reason": "decoded_without_reported_warning",
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "board": {
+          "marker_ids": [
+            73,
+            58,
+            67,
+            59,
+            52,
+            55
+          ],
+          "marker_count": 6,
+          "pose_support": "decoded_marker_centers_with_outer_corner_check",
+          "layout_inlier_count": 5,
+          "layout_inlier_ratio": 0.8333333333333334,
+          "layout_hull_area_cm2": 22.8095973495482,
+          "rejected_marker_ids": [
+            58
+          ],
+          "layout_acceptance": "one_outlier_with_wide_inlier_support",
+          "candidate_errors": [
+            {
+              "center_rmse_px": 0.37539565008294634,
+              "outer_corner_max_px": 1.2888805996911454
+            },
+            {
+              "center_rmse_px": 0.3753956500852299,
+              "outer_corner_max_px": 1.2888824953003197
+            }
+          ],
+          "decoded_pose_accepted": true,
+          "measured_points_board_cm": [
+            [
+              15.120000839233398,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              9.360000610351562,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              0.7200000286102295,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              0.7200000286102295,
+              0.0
+            ]
+          ],
+          "measured_points_pixel": [
+            [
+              436.779296875,
+              406.214599609375
+            ],
+            [
+              465.21905517578125,
+              346.205810546875
+            ],
+            [
+              223.9355926513672,
+              362.3777770996094
+            ],
+            [
+              169.89443969726562,
+              328.94775390625
+            ],
+            [
+              434.7326965332031,
+              262.0483093261719
+            ]
+          ],
+          "measurement_weight": 16,
+          "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+        },
+        "board_rmse_px": 0.37539565008294634,
+        "object_rmse_px": 1.3227124214172363,
+        "tracking": {
+          "status": "visible_rim_measured",
+          "edge_coverage": [
+            1.0,
+            0.9444444444444444,
+            0.9411764705882353,
+            null
+          ],
+          "edge_mean_distance_px": [
+            1.125,
+            1.6666666269302368,
+            1.1764706373214722,
+            null
+          ],
+          "candidate_selection": "lowest_edge_distance",
+          "prior_translation_delta_cm": null,
+          "near_tied_candidate_count": 0
+        },
+        "reference_used": null,
+        "T_base_camera": [
+          [
+            -0.22303351186088127,
+            -0.9027927223449707,
+            0.36772456141514126,
+            18.96605281352475
+          ],
+          [
+            -0.974738545945476,
+            0.20194858733260324,
+            -0.09540196603038804,
+            -4.595277099947775
+          ],
+          [
+            0.011866744924347443,
+            -0.37971313982442323,
+            -0.9250281681168302,
+            12.110183426564221
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_camera_object": [
+          [
+            -0.08764142463923492,
+            0.9960758810541843,
+            0.012321520577336856,
+            0.7999842292675838
+          ],
+          [
+            -0.9213198190770919,
+            -0.08575499231842099,
+            0.37923063202782403,
+            5.490040958857929
+          ],
+          [
+            0.3787991178223107,
+            0.02188425174868927,
+            0.9252201402166079,
+            12.790826480759282
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_board_object": [
+          [
+            0.16954443601495897,
+            0.9855225437382806,
+            9.48293517971147e-18,
+            11.994353185205513
+          ],
+          [
+            -0.9855225437382801,
+            0.1695444360149589,
+            -2.283671006910069e-17,
+            6.580907425231061
+          ],
+          [
+            3.2408354084071025e-17,
+            -8.749232831247247e-17,
+            1.0,
+            -2.4000000000000012
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "tcp_base_cm": [
+          19.469631890737713,
+          -5.1052031250751435,
+          0.8992344232717784
+        ],
+        "tcp_board_cm": [
+          11.70773482013556,
+          5.649227223878004,
+          -5.1088912325284594
+        ],
+        "top_center_base_cm": [
+          18.53476155617952,
+          -5.486616541741867,
+          -1.796838843093191
+        ],
+        "top_height_cm": 2.4000000000000012,
+        "minimum_box_bottom_height_cm": 8.881784197001252e-16,
+        "tcp_estimate_is_approximate": true,
+        "for_accuracy_claim": false,
+        "quality_policy": {
+          "version": "independent_box_rim_v1",
+          "board_refined_rmse_px": 1.0
+        },
+        "pose_estimator": "independent_camera_and_visible_box_rim",
+        "object_error_metric": "mean_visible_rim_pixel_distance",
+        "final_board_fit_rmse_px": 0.3753956500829742,
+        "object_pose_basis": "known_stationary_support_plane"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "reuse_validation_read": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 21.026375648455286,
+            "y_cm": -4.377321128872113,
+            "z_cm": 0.6214576506336531,
+            "pitch_deg": -61.199999999999996,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:40.847+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 499
+              },
+              {
+                "id": 3,
+                "position": 130
+              },
+              {
+                "id": 4,
+                "position": 361
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 451
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:39.975+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:40.199+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.837337660331972,
+              "y_cm": -4.337966748763697,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:40.415+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.81898407552901,
+              "y_cm": -4.42521167255739,
+              "z_cm": 0.3480454593880751,
+              "pitch_deg": -62.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:40.634+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 357
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 21.026375648455286,
+              "y_cm": -4.377321128872113,
+              "z_cm": 0.6214576506336531,
+              "pitch_deg": -61.199999999999996,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:40.847+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 499
+                },
+                {
+                  "id": 3,
+                  "position": 130
+                },
+                {
+                  "id": 4,
+                  "position": 361
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 498,
+          "3": 130,
+          "4": 357,
+          "5": 621,
+          "6": 451
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 2,
+          "3": 0,
+          "4": 4,
+          "5": 0,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:40.221000+00:00"
+      }
+    },
+    {
+      "capture": {
+        "type": "vision_capture_result",
+        "version": 1,
+        "task_id": "guarded_obs_e248e8ebdf7243cd827cafe269391e5b",
+        "location_id": null,
+        "target_id": "hydrocortisone_butyrate",
+        "target_name": "丁酸氢化可的松乳膏",
+        "status": "captured",
+        "recognized_id": null,
+        "recognized_name": null,
+        "capture": {
+          "request_id": "71cad068864e43e0",
+          "seq": 87,
+          "size": 38965,
+          "image_width": 640,
+          "image_height": 480,
+          "exposure_scale": 1.0
+        },
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085348_378157_seq87_4c4c7d0f.jpg",
+        "ocr_result_path": null,
+        "started_at": "2026-11-29T08:53:43.559705+00:00",
+        "completed_at": "2026-11-29T08:53:48.383225+00:00",
+        "elapsed_s": 4.8235359999816865,
+        "error": null,
+        "identity_checked": false
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.50480664284592,
+            "y_cm": -4.145874636041936,
+            "z_cm": -0.7539012501623077,
+            "pitch_deg": -66.23999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:44.183+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 138
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 606
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.57111983695203,
+              "y_cm": -4.159969940574487,
+              "z_cm": -0.7238870950461056,
+              "pitch_deg": -66.0,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:43.309+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 606
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.7207444790758,
+              "y_cm": -4.105511711985819,
+              "z_cm": -0.6630081758964934,
+              "pitch_deg": -65.51999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:43.523+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 141
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 606
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.58575511411706,
+              "y_cm": -4.1630807647677734,
+              "z_cm": -0.6400448538820722,
+              "pitch_deg": -65.75999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:43.738+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 605
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.57111983695203,
+              "y_cm": -4.159969940574487,
+              "z_cm": -0.7238870950461056,
+              "pitch_deg": -66.0,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:43.966+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 606
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.50480664284592,
+              "y_cm": -4.145874636041936,
+              "z_cm": -0.7539012501623077,
+              "pitch_deg": -66.23999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:44.183+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 138
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 606
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 497,
+          "3": 139,
+          "4": 317,
+          "5": 606,
+          "6": 450
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 3,
+          "4": 0,
+          "5": 1,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:43.557564+00:00"
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.58575511411706,
+            "y_cm": -4.1630807647677734,
+            "z_cm": -0.6400448538820722,
+            "pitch_deg": -65.75999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:50.079+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 139
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 605
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.39974206204333,
+              "y_cm": -4.123542469993235,
+              "z_cm": -0.76494651968558,
+              "pitch_deg": -66.47999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:49.229+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 137
+                },
+                {
+                  "id": 4,
+                  "position": 316
+                },
+                {
+                  "id": 5,
+                  "position": 605
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.66914466993348,
+              "y_cm": -4.094769540411374,
+              "z_cm": -0.6094638033559061,
+              "pitch_deg": -65.51999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:49.444+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 140
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 605
+                },
+                {
+                  "id": 6,
+                  "position": 451
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.532490843782114,
+              "y_cm": -4.151759094605516,
+              "z_cm": -0.7052024495869098,
+              "pitch_deg": -66.0,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:49.656+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 316
+                },
+                {
+                  "id": 5,
+                  "position": 605
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.57111983695203,
+              "y_cm": -4.159969940574487,
+              "z_cm": -0.7238870950461056,
+              "pitch_deg": -66.0,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:49.867+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 606
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.58575511411706,
+              "y_cm": -4.1630807647677734,
+              "z_cm": -0.6400448538820722,
+              "pitch_deg": -65.75999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:50.079+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 139
+                },
+                {
+                  "id": 4,
+                  "position": 317
+                },
+                {
+                  "id": 5,
+                  "position": 605
+                },
+                {
+                  "id": 6,
+                  "position": 450
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 498,
+          "3": 139,
+          "4": 317,
+          "5": 605,
+          "6": 450
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 3,
+          "4": 1,
+          "5": 1,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:49.453168+00:00"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "visual": {
+        "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085348_378157_seq87_4c4c7d0f.jpg",
+        "jpeg_integrity": {
+          "valid": true,
+          "reason": "decoded_without_reported_warning",
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "board": {
+          "marker_ids": [
+            70,
+            71,
+            79,
+            73,
+            64,
+            59,
+            58,
+            67,
+            52,
+            55
+          ],
+          "marker_count": 10,
+          "pose_support": "decoded_marker_centers_with_outer_corner_check",
+          "layout_inlier_count": 10,
+          "layout_inlier_ratio": 1.0,
+          "layout_hull_area_cm2": 49.76639914855912,
+          "rejected_marker_ids": [],
+          "candidate_errors": [
+            {
+              "center_rmse_px": 0.4824779426088024,
+              "outer_corner_max_px": 1.6863400155982098
+            },
+            {
+              "center_rmse_px": 0.4824779424702668,
+              "outer_corner_max_px": 1.6863516700151464
+            }
+          ],
+          "decoded_pose_accepted": true,
+          "measured_points_board_cm": [
+            [
+              6.4800004959106445,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              9.360000610351562,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              6.4800004959106445,
+              0.0
+            ],
+            [
+              15.120000839233398,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              9.360000610351562,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              6.4800004959106445,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              0.7200000286102295,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              0.7200000286102295,
+              0.0
+            ]
+          ],
+          "measured_points_pixel": [
+            [
+              134.0019989013672,
+              419.6646728515625
+            ],
+            [
+              238.6358642578125,
+              392.2401428222656
+            ],
+            [
+              505.3668518066406,
+              374.9537353515625
+            ],
+            [
+              439.3169250488281,
+              338.3365783691406
+            ],
+            [
+              177.73983764648438,
+              354.27197265625
+            ],
+            [
+              217.94927978515625,
+              293.5157165527344
+            ],
+            [
+              119.96258544921875,
+              318.2452697753906
+            ],
+            [
+              470.0877685546875,
+              277.28009033203125
+            ],
+            [
+              160.7024688720703,
+              259.9732360839844
+            ],
+            [
+              438.9482116699219,
+              190.7213134765625
+            ]
+          ],
+          "measurement_weight": 16,
+          "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+        },
+        "board_rmse_px": 0.4824779426088024,
+        "object_rmse_px": 1.492183784643809,
+        "tracking": {
+          "status": "visible_rim_measured",
+          "edge_coverage": [
+            0.9047619047619048,
+            0.8333333333333334,
+            0.9545454545454546,
+            null
+          ],
+          "edge_mean_distance_px": [
+            1.0952380895614624,
+            2.472222328186035,
+            0.9090909361839294,
+            null
+          ],
+          "candidate_selection": "lowest_edge_distance",
+          "prior_translation_delta_cm": null,
+          "near_tied_candidate_count": 0
+        },
+        "reference_used": null,
+        "T_base_camera": [
+          [
+            -0.22187582450548377,
+            -0.9245576675026799,
+            0.30978095158033053,
+            18.23336554423181
+          ],
+          [
+            -0.9750205945155336,
+            0.20701514907561,
+            -0.08049576587484014,
+            -4.53846164035454
+          ],
+          [
+            0.010293627668897477,
+            -0.3199028720021225,
+            -0.9473944235186357,
+            10.94592450869568
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_camera_object": [
+          [
+            -0.08645352086679088,
+            0.9961589793460818,
+            0.013895200535082475,
+            0.7264288055737411
+          ],
+          [
+            -0.9436690144624685,
+            -0.08635365870923456,
+            0.31942422696308287,
+            3.601506171422205
+          ],
+          [
+            0.31939721331465837,
+            0.01450287887641177,
+            0.9475099401225967,
+            12.242112138041247
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_board_object": [
+          [
+            0.16954443601495897,
+            0.9855225437382809,
+            1.5563375668063516e-17,
+            11.994353185205515
+          ],
+          [
+            -0.9855225437382801,
+            0.16954443601495894,
+            -9.196559965820462e-18,
+            6.580907425231068
+          ],
+          [
+            -1.360273528538008e-16,
+            -8.402186595426144e-17,
+            1.0,
+            -2.3999999999999977
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "tcp_base_cm": [
+          18.042270426242407,
+          -4.871646358539235,
+          -0.28133983271810337
+        ],
+        "tcp_board_cm": [
+          11.39916467229939,
+          7.061352846789397,
+          -3.927218360533662
+        ],
+        "top_center_base_cm": [
+          18.534761556179514,
+          -5.486616541741868,
+          -1.7968388430931945
+        ],
+        "top_height_cm": 2.3999999999999977,
+        "minimum_box_bottom_height_cm": -3.1086244689504383e-15,
+        "tcp_estimate_is_approximate": true,
+        "for_accuracy_claim": false,
+        "quality_policy": {
+          "version": "independent_box_rim_v1",
+          "board_refined_rmse_px": 1.0
+        },
+        "pose_estimator": "independent_camera_and_visible_box_rim",
+        "object_error_metric": "mean_visible_rim_pixel_distance",
+        "final_board_fit_rmse_px": 0.48247794260879595,
+        "object_pose_basis": "known_stationary_support_plane"
+      }
+    },
+    {
+      "capture": {
+        "type": "vision_capture_result",
+        "version": 1,
+        "task_id": "guarded_obs_447bb348b5f04a8790c296e1ea479255",
+        "location_id": null,
+        "target_id": "hydrocortisone_butyrate",
+        "target_name": "丁酸氢化可的松乳膏",
+        "status": "captured",
+        "recognized_id": null,
+        "recognized_name": null,
+        "capture": {
+          "request_id": "8c4c974ca29a4781",
+          "seq": 88,
+          "size": 36565,
+          "image_width": 640,
+          "image_height": 480,
+          "exposure_scale": 1.0
+        },
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085358_155456_seq88_0f7fa5ff.jpg",
+        "ocr_result_path": null,
+        "started_at": "2026-11-29T08:53:53.564676+00:00",
+        "completed_at": "2026-11-29T08:53:58.158459+00:00",
+        "elapsed_s": 4.593798899906687,
+        "error": null,
+        "identity_checked": false
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.09138752815997,
+            "y_cm": -4.8903229878784495,
+            "z_cm": -0.6038715028015993,
+            "pitch_deg": -62.87999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:54.185+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 597
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.070726789916353,
+              "y_cm": -4.974438446398582,
+              "z_cm": -0.6038715028015993,
+              "pitch_deg": -62.87999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:53.327+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 597
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.056345452031735,
+              "y_cm": -4.970874097143435,
+              "z_cm": -0.6904563437749065,
+              "pitch_deg": -63.11999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:53.545+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 598
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.056345452031735,
+              "y_cm": -4.970874097143435,
+              "z_cm": -0.6904563437749065,
+              "pitch_deg": -63.11999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:53.757+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 598
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.023355555595796,
+              "y_cm": -4.873763737360037,
+              "z_cm": -0.7594595479753075,
+              "pitch_deg": -63.359999999999985,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:53.970+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 495
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 294
+                },
+                {
+                  "id": 5,
+                  "position": 598
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.09138752815997,
+              "y_cm": -4.8903229878784495,
+              "z_cm": -0.6038715028015993,
+              "pitch_deg": -62.87999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:54.185+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 597
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 497,
+          "3": 165,
+          "4": 295,
+          "5": 598,
+          "6": 442
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 3,
+          "3": 0,
+          "4": 1,
+          "5": 1,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:53.561615+00:00"
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.076991386174793,
+            "y_cm": -4.886818910124327,
+            "z_cm": -0.6904563437749065,
+            "pitch_deg": -63.11999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:59.896+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 598
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.070726789916353,
+              "y_cm": -4.974438446398582,
+              "z_cm": -0.6038715028015993,
+              "pitch_deg": -62.87999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:58.951+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 597
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.070726789916353,
+              "y_cm": -4.974438446398582,
+              "z_cm": -0.6038715028015993,
+              "pitch_deg": -62.87999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:59.166+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 597
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.219346866339112,
+              "y_cm": -4.921468795609951,
+              "z_cm": -0.5357237419938681,
+              "pitch_deg": -62.399999999999984,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:59.399+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 167
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 597
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.076991386174793,
+              "y_cm": -4.886818910124327,
+              "z_cm": -0.6904563437749065,
+              "pitch_deg": -63.11999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:59.667+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 495
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 598
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 20.076991386174793,
+              "y_cm": -4.886818910124327,
+              "z_cm": -0.6904563437749065,
+              "pitch_deg": -63.11999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:53:59.896+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 295
+                },
+                {
+                  "id": 5,
+                  "position": 598
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 498,
+          "3": 165,
+          "4": 295,
+          "5": 597,
+          "6": 443
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 3,
+          "3": 2,
+          "4": 0,
+          "5": 1,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:53:59.273321+00:00"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "visual": {
+        "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085358_155456_seq88_0f7fa5ff.jpg",
+        "jpeg_integrity": {
+          "valid": true,
+          "reason": "decoded_without_reported_warning",
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "board": {
+          "marker_ids": [
+            79,
+            64,
+            73,
+            58,
+            59,
+            67,
+            52,
+            55
+          ],
+          "marker_count": 8,
+          "pose_support": "decoded_marker_centers_with_outer_corner_check",
+          "layout_inlier_count": 8,
+          "layout_inlier_ratio": 1.0,
+          "layout_hull_area_cm2": 39.39839677963238,
+          "rejected_marker_ids": [],
+          "candidate_errors": [
+            {
+              "center_rmse_px": 0.18097586428758639,
+              "outer_corner_max_px": 2.488103808683467
+            },
+            {
+              "center_rmse_px": 0.18097586426458304,
+              "outer_corner_max_px": 2.4881050583643485
+            }
+          ],
+          "decoded_pose_accepted": true,
+          "measured_points_board_cm": [
+            [
+              16.559999465942383,
+              6.4800004959106445,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              15.120000839233398,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              6.4800004959106445,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              9.360000610351562,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              0.7200000286102295,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              0.7200000286102295,
+              0.0
+            ]
+          ],
+          "measured_points_pixel": [
+            [
+              482.824951171875,
+              397.57440185546875
+            ],
+            [
+              151.3732452392578,
+              387.5136413574219
+            ],
+            [
+              415.1667785644531,
+              363.0056457519531
+            ],
+            [
+              92.74311065673828,
+              352.7019348144531
+            ],
+            [
+              191.36341857910156,
+              324.3844909667969
+            ],
+            [
+              445.00921630859375,
+              300.7632751464844
+            ],
+            [
+              133.84848022460938,
+              292.1548156738281
+            ],
+            [
+              411.3169860839844,
+              214.49327087402344
+            ]
+          ],
+          "measurement_weight": 16,
+          "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+        },
+        "board_rmse_px": 0.18097586428758639,
+        "object_rmse_px": 1.531383991241455,
+        "tracking": {
+          "status": "visible_rim_measured",
+          "edge_coverage": [
+            0.9473684210526315,
+            0.9166666666666666,
+            0.85,
+            null
+          ],
+          "edge_mean_distance_px": [
+            1.105263113975525,
+            2.1388888359069824,
+            1.350000023841858,
+            null
+          ],
+          "candidate_selection": "lowest_edge_distance",
+          "prior_translation_delta_cm": null,
+          "near_tied_candidate_count": 0
+        },
+        "reference_used": null,
+        "T_base_camera": [
+          [
+            -0.2531010714751391,
+            -0.9052052201229641,
+            0.3413844710590565,
+            18.280254315977412
+          ],
+          [
+            -0.9673874086341733,
+            0.23313260959210963,
+            -0.09904942180967369,
+            -5.177203192861076
+          ],
+          [
+            0.01007220106005797,
+            -0.3553205535947904,
+            -0.9346902454604402,
+            10.985058870471779
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_camera_object": [
+          [
+            -0.11842893418086303,
+            0.9928625815020039,
+            0.014088356964653933,
+            0.10616467887715614
+          ],
+          [
+            -0.928013772321396,
+            -0.1157185564307649,
+            0.35411813576741974,
+            4.239155347718647
+          ],
+          [
+            0.35322093076514827,
+            0.028863644100470723,
+            0.9350945749594762,
+            12.064647144226207
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_board_object": [
+          [
+            0.16954443601495897,
+            0.9855225437382807,
+            -1.7838590917045558e-18,
+            11.994353185205515
+          ],
+          [
+            -0.9855225437382801,
+            0.16954443601495897,
+            -1.6135453869727688e-17,
+            6.5809074252310715
+          ],
+          [
+            -9.050418881653815e-17,
+            -7.014915517773404e-17,
+            1.0,
+            -2.3999999999999995
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "tcp_base_cm": [
+          18.48802355258395,
+          -5.608597353503452,
+          -0.2385646538191306
+        ],
+        "tcp_board_cm": [
+          12.151326450666424,
+          6.640496840880104,
+          -3.954699554206212
+        ],
+        "top_center_base_cm": [
+          18.53476155617951,
+          -5.486616541741869,
+          -1.7968388430931928
+        ],
+        "top_height_cm": 2.3999999999999995,
+        "minimum_box_bottom_height_cm": -8.881784197001252e-16,
+        "tcp_estimate_is_approximate": true,
+        "for_accuracy_claim": false,
+        "quality_policy": {
+          "version": "independent_box_rim_v1",
+          "board_refined_rmse_px": 1.0
+        },
+        "pose_estimator": "independent_camera_and_visible_box_rim",
+        "object_error_metric": "mean_visible_rim_pixel_distance",
+        "final_board_fit_rmse_px": 0.1809758642876073,
+        "object_pose_basis": "known_stationary_support_plane"
+      }
+    },
+    {
+      "capture": {
+        "type": "vision_capture_result",
+        "version": 1,
+        "task_id": "guarded_obs_e5cd3ffcdd774d73b8352b97ab565128",
+        "location_id": null,
+        "target_id": "hydrocortisone_butyrate",
+        "target_name": "丁酸氢化可的松乳膏",
+        "status": "captured",
+        "recognized_id": null,
+        "recognized_name": null,
+        "capture": {
+          "request_id": "78ab67ab01c94b6b",
+          "seq": 89,
+          "size": 38433,
+          "image_width": 640,
+          "image_height": 480,
+          "exposure_scale": 1.0
+        },
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085407_622285_seq89_009af59c.jpg",
+        "ocr_result_path": null,
+        "started_at": "2026-11-29T08:54:02.977389+00:00",
+        "completed_at": "2026-11-29T08:54:07.625971+00:00",
+        "elapsed_s": 4.6486001999583095,
+        "error": null,
+        "identity_checked": false
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.76038579264488,
+            "y_cm": -4.809755859602796,
+            "z_cm": -2.497575588100041,
+            "pitch_deg": -68.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:03.599+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 164
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.740065436080034,
+              "y_cm": -4.892485532162911,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:02.728+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.827197332955578,
+              "y_cm": -4.826018052095925,
+              "z_cm": -2.469849679523641,
+              "pitch_deg": -67.91999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:02.946+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.827197332955578,
+              "y_cm": -4.826018052095925,
+              "z_cm": -2.469849679523641,
+              "pitch_deg": -67.91999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:03.159+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 499
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.76038579264488,
+              "y_cm": -4.809755859602796,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:03.387+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.76038579264488,
+              "y_cm": -4.809755859602796,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:03.599+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 498,
+          "3": 164,
+          "4": 298,
+          "5": 621,
+          "6": 443
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 2,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:54:02.973529+00:00"
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "target_feedback_reached",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.76038579264488,
+            "y_cm": -4.809755859602796,
+            "z_cm": -2.497575588100041,
+            "pitch_deg": -68.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:09.312+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 164
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.708820872247397,
+              "y_cm": -4.797204754546738,
+              "z_cm": -2.5978785771007225,
+              "pitch_deg": -68.39999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:08.434+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 496
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 296
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.740065436080034,
+              "y_cm": -4.892485532162911,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:08.655+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.740065436080034,
+              "y_cm": -4.892485532162911,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:08.883+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 442
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.827197332955578,
+              "y_cm": -4.826018052095925,
+              "z_cm": -2.469849679523641,
+              "pitch_deg": -67.91999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:09.098+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 165
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 19.76038579264488,
+              "y_cm": -4.809755859602796,
+              "z_cm": -2.497575588100041,
+              "pitch_deg": -68.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-11-29T08:54:09.312+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 385
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 164
+                },
+                {
+                  "id": 4,
+                  "position": 298
+                },
+                {
+                  "id": 5,
+                  "position": 621
+                },
+                {
+                  "id": 6,
+                  "position": 443
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 385,
+          "2": 497,
+          "3": 164,
+          "4": 298,
+          "5": 621,
+          "6": 443
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 2,
+          "3": 1,
+          "4": 2,
+          "5": 0,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-11-29T08:54:08.686564+00:00"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "visual": {
+        "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085407_622285_seq89_009af59c.jpg",
+        "jpeg_integrity": {
+          "valid": true,
+          "reason": "decoded_without_reported_warning",
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "board": {
+          "marker_ids": [
+            71,
+            79,
+            73,
+            64,
+            59,
+            67,
+            52,
+            55
+          ],
+          "marker_count": 8,
+          "pose_support": "decoded_marker_centers_with_outer_corner_check",
+          "layout_inlier_count": 8,
+          "layout_inlier_ratio": 1.0,
+          "layout_hull_area_cm2": 41.47199780273388,
+          "rejected_marker_ids": [],
+          "candidate_errors": [
+            {
+              "center_rmse_px": 0.29409195061528853,
+              "outer_corner_max_px": 2.068690806278411
+            },
+            {
+              "center_rmse_px": 0.2940919507303872,
+              "outer_corner_max_px": 2.068687349538336
+            }
+          ],
+          "decoded_pose_accepted": true,
+          "measured_points_board_cm": [
+            [
+              9.360000610351562,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              6.4800004959106445,
+              0.0
+            ],
+            [
+              15.120000839233398,
+              5.0400004386901855,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              9.360000610351562,
+              2.1600000858306885,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              3.5999999046325684,
+              0.0
+            ],
+            [
+              7.9200005531311035,
+              0.7200000286102295,
+              0.0
+            ],
+            [
+              16.559999465942383,
+              0.7200000286102295,
+              0.0
+            ]
+          ],
+          "measured_points_pixel": [
+            [
+              198.97235107421875,
+              400.9902038574219
+            ],
+            [
+              502.97552490234375,
+              371.7622985839844
+            ],
+            [
+              427.4006652832031,
+              332.47412109375
+            ],
+            [
+              129.26466369628906,
+              359.6050720214844
+            ],
+            [
+              173.86825561523438,
+              288.7649841308594
+            ],
+            [
+              461.3065490722656,
+              261.8429870605469
+            ],
+            [
+              108.95067596435547,
+              252.06033325195312
+            ],
+            [
+              423.1888427734375,
+              163.13525390625
+            ]
+          ],
+          "measurement_weight": 16,
+          "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+        },
+        "board_rmse_px": 0.29409195061528853,
+        "object_rmse_px": 2.0806878407796225,
+        "tracking": {
+          "status": "visible_rim_measured",
+          "edge_coverage": [
+            0.75,
+            0.75,
+            0.9523809523809523,
+            null
+          ],
+          "edge_mean_distance_px": [
+            2.0,
+            2.8611111640930176,
+            1.3809523582458496,
+            null
+          ],
+          "candidate_selection": "lowest_edge_distance",
+          "prior_translation_delta_cm": null,
+          "near_tied_candidate_count": 0
+        },
+        "reference_used": null,
+        "T_base_camera": [
+          [
+            -0.25121630012744156,
+            -0.9293106191542502,
+            0.2706882776874953,
+            18.874635915249037
+          ],
+          [
+            -0.9679279418254517,
+            0.24049203602449418,
+            -0.07265727797225183,
+            -5.492553095147033
+          ],
+          [
+            0.002422804949426249,
+            -0.2802594400478542,
+            -0.9599212344146995,
+            9.16230851327497
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_camera_object": [
+          [
+            -0.11647568892403884,
+            0.9929556007719058,
+            0.0217391072810245,
+            0.05308394661813165
+          ],
+          [
+            -0.9530194613733773,
+            -0.11789983110483555,
+            0.2790224651691148,
+            3.388681046374593
+          ],
+          [
+            0.279619956607659,
+            0.011781541544156185,
+            0.9600384758672823,
+            10.42748691975989
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "T_board_object": [
+          [
+            0.169544436014959,
+            0.9855225437382807,
+            -5.25330604365817e-18,
+            11.994353185205515
+          ],
+          [
+            -0.9855225437382801,
+            0.16954443601495892,
+            4.718195300342577e-17,
+            6.5809074252310715
+          ],
+          [
+            -9.744086151925729e-17,
+            -9.442817599760746e-17,
+            1.0,
+            -2.3999999999999995
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "tcp_base_cm": [
+          18.244023988810046,
+          -5.616988877711891,
+          -2.053120070902409
+        ],
+        "tcp_board_cm": [
+          12.10892672038866,
+          6.874344291449525,
+          -2.13928356903884
+        ],
+        "top_center_base_cm": [
+          18.53476155617951,
+          -5.486616541741869,
+          -1.7968388430931928
+        ],
+        "top_height_cm": 2.3999999999999995,
+        "minimum_box_bottom_height_cm": -1.3322676295501878e-15,
+        "tcp_estimate_is_approximate": true,
+        "for_accuracy_claim": false,
+        "quality_policy": {
+          "version": "independent_box_rim_v1",
+          "board_refined_rmse_px": 1.0
+        },
+        "pose_estimator": "independent_camera_and_visible_box_rim",
+        "object_error_metric": "mean_visible_rim_pixel_distance",
+        "final_board_fit_rmse_px": 0.29409195061527715,
+        "object_pose_basis": "known_stationary_support_plane"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "request": {
+        "request_id": "guarded_joint_157119598d0d4cb59716066707455d9b",
+        "targets": [
+          {
+            "id": 3,
+            "position": 145
+          },
+          {
+            "id": 4,
+            "position": 317
+          },
+          {
+            "id": 5,
+            "position": 595
+          },
+          {
+            "id": 6,
+            "position": 445
+          }
+        ],
+        "duration_ms": 20
+      },
+      "endpoint": "move",
+      "preview": {
+        "status": "client_preview",
+        "coordinate_plan": {
+          "planner": "client_nominal_tcp_and_fixed_pitch",
+          "targets": {
+            "3": 145,
+            "4": 317,
+            "5": 595,
+            "6": 445
+          },
+          "expected_joint_positions": {
+            "3": 145,
+            "4": 317,
+            "5": 595,
+            "6": 445
+          },
+          "observed_joint_bias_used": {},
+          "max_joint_delta": 40,
+          "feedback_detectable": true,
+          "predicted_delta_cm": [
+            -0.8453346251297269,
+            -0.29746601188664457,
+            0.04917390286431447
+          ],
+          "rounding_error_cm": 0.07357171350712848,
+          "pitch_goal_deg": -62.16,
+          "nominal_minimum_tcp_height_cm": 5.09666570888051,
+          "joint_limit_margin": 20,
+          "physical_accuracy_verified": false,
+          "pitch_selection": "joint_limit_reserve_then_motion_cost",
+          "requested_step_scale": 1.0
+        }
+      },
+      "start_tcp_height_cm": 5.1088912325284594,
+      "planned_vertical_change_cm": 0.0379791517221129,
+      "acceptance_note": "Joint feedback only; subsequent external visual observation decides actual approach progress.",
+      "start_joint_positions": {
+        "1": 385,
+        "2": 498,
+        "3": 130,
+        "4": 357,
+        "5": 621,
+        "6": 451
+      },
+      "response": {
+        "status": "sent",
+        "task": {
+          "task_id": "95e2abe8fcb2499b8a30f239b9f17b88",
+          "request_id": "guarded_joint_157119598d0d4cb59716066707455d9b",
+          "type": "move",
+          "status": "sent",
+          "created_at": "2026-11-29T08:53:40.939+00:00",
+          "updated_at": "2026-11-29T08:53:40.939+00:00",
+          "targets": {
+            "3": 145,
+            "4": 317,
+            "5": 595,
+            "6": 445
+          },
+          "feedback_confirmed": false,
+          "physically_stopped": null,
+          "consecutive_samples": 0,
+          "message": "命令已发送，尚未确认到位",
+          "acceptance": {
+            "position_tolerance": 10,
+            "required_samples": 2,
+            "joint_position_tolerances": {
+              "5": 15
+            }
+          },
+          "feedback_delay_s": 0.5
+        },
+        "duration_ms": 20,
+        "duration_guaranteed": false,
+        "request_id": "guarded_joint_157119598d0d4cb59716066707455d9b",
+        "deduplicated": false
+      },
+      "task": {
+        "task_id": "95e2abe8fcb2499b8a30f239b9f17b88",
+        "request_id": "guarded_joint_157119598d0d4cb59716066707455d9b",
+        "type": "move",
+        "status": "reached",
+        "created_at": "2026-11-29T08:53:40.939+00:00",
+        "updated_at": "2026-11-29T08:53:42.249+00:00",
+        "targets": {
+          "3": 145,
+          "4": 317,
+          "5": 595,
+          "6": 445
+        },
+        "feedback_confirmed": true,
+        "physically_stopped": null,
+        "consecutive_samples": 2,
+        "message": "连续位置反馈处于目标容差内；不代表夹持成功或末端 XYZ 精度保证",
+        "acceptance": {
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        },
+        "feedback_delay_s": 0.5,
+        "position_feedback": {
+          "observed_at": "2026-11-29T08:53:42.249+00:00",
+          "joint_positions": {
+            "1": 385,
+            "2": 497,
+            "3": 138,
+            "4": 317,
+            "5": 605,
+            "6": 451
+          },
+          "target_errors": {
+            "3": -7,
+            "4": 0,
+            "5": 10,
+            "6": 6
+          },
+          "within_tolerance": true,
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "request_id": "guarded_joint_5a73b90ae7d94e449f70193dd4a283e1",
+        "targets": [
+          {
+            "id": 3,
+            "position": 170
+          },
+          {
+            "id": 4,
+            "position": 295
+          },
+          {
+            "id": 5,
+            "position": 586
+          },
+          {
+            "id": 6,
+            "position": 439
+          }
+        ],
+        "duration_ms": 20,
+        "position_tolerance": 12
+      },
+      "endpoint": "move",
+      "preview": {
+        "status": "client_preview",
+        "coordinate_plan": {
+          "planner": "client_nominal_tcp_and_fixed_pitch",
+          "targets": {
+            "3": 170,
+            "4": 295,
+            "5": 586,
+            "6": 439
+          },
+          "expected_joint_positions": {
+            "3": 164,
+            "4": 295,
+            "5": 596,
+            "6": 444
+          },
+          "observed_joint_bias_used": {
+            "3": -6,
+            "5": 10,
+            "6": 5
+          },
+          "max_joint_delta": 31,
+          "feedback_detectable": true,
+          "predicted_delta_cm": [
+            0.4654468805935039,
+            -0.5747391402124205,
+            -0.016459231466634527
+          ],
+          "rounding_error_cm": 0.04585777358746894,
+          "pitch_goal_deg": -62.76,
+          "nominal_minimum_tcp_height_cm": 3.863946039505693,
+          "joint_limit_margin": 39,
+          "physical_accuracy_verified": false,
+          "pitch_selection": "joint_limit_reserve_then_motion_cost",
+          "requested_step_scale": 1.0
+        }
+      },
+      "start_tcp_height_cm": 3.927218360533662,
+      "planned_vertical_change_cm": -0.027796321667536084,
+      "acceptance_note": "Joint feedback only; subsequent external visual observation decides actual approach progress.",
+      "start_joint_positions": {
+        "1": 385,
+        "2": 498,
+        "3": 139,
+        "4": 317,
+        "5": 605,
+        "6": 450
+      },
+      "response": {
+        "status": "sent",
+        "task": {
+          "task_id": "d936baefa85f4ea49529c55718731450",
+          "request_id": "guarded_joint_5a73b90ae7d94e449f70193dd4a283e1",
+          "type": "move",
+          "status": "sent",
+          "created_at": "2026-11-29T08:53:50.936+00:00",
+          "updated_at": "2026-11-29T08:53:50.936+00:00",
+          "targets": {
+            "3": 170,
+            "4": 295,
+            "5": 586,
+            "6": 439
+          },
+          "feedback_confirmed": false,
+          "physically_stopped": null,
+          "consecutive_samples": 0,
+          "message": "命令已发送，尚未确认到位",
+          "acceptance": {
+            "position_tolerance": 12,
+            "required_samples": 2,
+            "joint_position_tolerances": {
+              "5": 15
+            }
+          },
+          "feedback_delay_s": 0.5
+        },
+        "duration_ms": 20,
+        "duration_guaranteed": false,
+        "request_id": "guarded_joint_5a73b90ae7d94e449f70193dd4a283e1",
+        "deduplicated": false
+      },
+      "task": {
+        "task_id": "d936baefa85f4ea49529c55718731450",
+        "request_id": "guarded_joint_5a73b90ae7d94e449f70193dd4a283e1",
+        "type": "move",
+        "status": "reached",
+        "created_at": "2026-11-29T08:53:50.936+00:00",
+        "updated_at": "2026-11-29T08:53:52.245+00:00",
+        "targets": {
+          "3": 170,
+          "4": 295,
+          "5": 586,
+          "6": 439
+        },
+        "feedback_confirmed": true,
+        "physically_stopped": null,
+        "consecutive_samples": 2,
+        "message": "连续位置反馈处于目标容差内；不代表夹持成功或末端 XYZ 精度保证",
+        "acceptance": {
+          "position_tolerance": 12,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        },
+        "feedback_delay_s": 0.5,
+        "position_feedback": {
+          "observed_at": "2026-11-29T08:53:52.245+00:00",
+          "joint_positions": {
+            "1": 385,
+            "2": 497,
+            "3": 165,
+            "4": 295,
+            "5": 598,
+            "6": 443
+          },
+          "target_errors": {
+            "3": -5,
+            "4": 0,
+            "5": 12,
+            "6": 4
+          },
+          "within_tolerance": true,
+          "position_tolerance": 12,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "request_id": "guarded_joint_3c37b326304945fea0b8af55deb7df73",
+        "targets": [
+          {
+            "id": 3,
+            "position": 163
+          },
+          {
+            "id": 4,
+            "position": 304
+          },
+          {
+            "id": 5,
+            "position": 616
+          },
+          {
+            "id": 6,
+            "position": 443
+          }
+        ],
+        "duration_ms": 20
+      },
+      "endpoint": "move",
+      "preview": {
+        "status": "client_preview",
+        "coordinate_plan": {
+          "planner": "client_nominal_tcp_and_fixed_pitch",
+          "targets": {
+            "3": 163,
+            "4": 304,
+            "5": 616,
+            "6": 443
+          },
+          "expected_joint_positions": {
+            "3": 163,
+            "4": 304,
+            "5": 616,
+            "6": 443
+          },
+          "observed_joint_bias_used": {},
+          "max_joint_delta": 19,
+          "feedback_detectable": true,
+          "predicted_delta_cm": [
+            0.04654223211236186,
+            -0.011328562912204632,
+            -0.9959717425747319
+          ],
+          "rounding_error_cm": 0.04807018374773466,
+          "pitch_goal_deg": -65.88,
+          "nominal_minimum_tcp_height_cm": 2.9589784222548823,
+          "joint_limit_margin": 38,
+          "physical_accuracy_verified": false,
+          "pitch_selection": "joint_limit_reserve_then_motion_cost",
+          "requested_step_scale": 1.0
+        }
+      },
+      "start_tcp_height_cm": 3.954699554206212,
+      "planned_vertical_change_cm": -0.9957211319513299,
+      "acceptance_note": "Joint feedback only; subsequent external visual observation decides actual approach progress.",
+      "start_joint_positions": {
+        "1": 385,
+        "2": 498,
+        "3": 165,
+        "4": 295,
+        "5": 597,
+        "6": 443
+      },
+      "response": {
+        "status": "sent",
+        "task": {
+          "task_id": "19f26ac87fc4453d93ed0515107a08e8",
+          "request_id": "guarded_joint_3c37b326304945fea0b8af55deb7df73",
+          "type": "move",
+          "status": "sent",
+          "created_at": "2026-11-29T08:54:00.774+00:00",
+          "updated_at": "2026-11-29T08:54:00.774+00:00",
+          "targets": {
+            "3": 163,
+            "4": 304,
+            "5": 616,
+            "6": 443
+          },
+          "feedback_confirmed": false,
+          "physically_stopped": null,
+          "consecutive_samples": 0,
+          "message": "命令已发送，尚未确认到位",
+          "acceptance": {
+            "position_tolerance": 10,
+            "required_samples": 2,
+            "joint_position_tolerances": {
+              "5": 15
+            }
+          },
+          "feedback_delay_s": 0.5
+        },
+        "duration_ms": 20,
+        "duration_guaranteed": false,
+        "request_id": "guarded_joint_3c37b326304945fea0b8af55deb7df73",
+        "deduplicated": false
+      },
+      "task": {
+        "task_id": "19f26ac87fc4453d93ed0515107a08e8",
+        "request_id": "guarded_joint_3c37b326304945fea0b8af55deb7df73",
+        "type": "move",
+        "status": "reached",
+        "created_at": "2026-11-29T08:54:00.774+00:00",
+        "updated_at": "2026-11-29T08:54:01.731+00:00",
+        "targets": {
+          "3": 163,
+          "4": 304,
+          "5": 616,
+          "6": 443
+        },
+        "feedback_confirmed": true,
+        "physically_stopped": null,
+        "consecutive_samples": 2,
+        "message": "连续位置反馈处于目标容差内；不代表夹持成功或末端 XYZ 精度保证",
+        "acceptance": {
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        },
+        "feedback_delay_s": 0.5,
+        "position_feedback": {
+          "observed_at": "2026-11-29T08:54:01.731+00:00",
+          "joint_positions": {
+            "1": 385,
+            "2": 497,
+            "3": 165,
+            "4": 298,
+            "5": 621,
+            "6": 443
+          },
+          "target_errors": {
+            "3": 2,
+            "4": -6,
+            "5": 5,
+            "6": 0
+          },
+          "within_tolerance": true,
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        }
+      }
+    }
+  ],
+  "gripper_close_sent": false,
+  "max_steps": 8,
+  "grasp_region": {
+    "version": "same-box-lower-contact-v03",
+    "along_length_cm": 1.5,
+    "across_width_cm": 0.45,
+    "closure_across_width_cm": 0.5,
+    "tcp_height_range_cm": [
+      1.0,
+      2.15
+    ],
+    "tcp_height_target_cm": 1.9,
+    "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+  },
+  "motion_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\grasp_motion_fixed_placement_trial.json",
+  "grasp_offset_board_cm": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hover_handoff": {
+    "report": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\hover_20261129_165322_d283b0.json",
+    "visual": {
+      "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085335_535535_seq86_ce07c2ef.jpg",
+      "jpeg_integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "board": {
+        "marker_ids": [
+          73,
+          58,
+          67,
+          59,
+          52,
+          55
+        ],
+        "marker_count": 6,
+        "pose_support": "decoded_marker_centers_with_outer_corner_check",
+        "layout_inlier_count": 5,
+        "layout_inlier_ratio": 0.8333333333333334,
+        "layout_hull_area_cm2": 22.8095973495482,
+        "rejected_marker_ids": [
+          58
+        ],
+        "layout_acceptance": "one_outlier_with_wide_inlier_support",
+        "candidate_errors": [
+          {
+            "center_rmse_px": 0.37539565008294634,
+            "outer_corner_max_px": 1.2888805996911454
+          },
+          {
+            "center_rmse_px": 0.3753956500852299,
+            "outer_corner_max_px": 1.2888824953003197
+          }
+        ],
+        "decoded_pose_accepted": true,
+        "measured_points_board_cm": [
+          [
+            15.120000839233398,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            16.559999465942383,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            9.360000610351562,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            7.9200005531311035,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            16.559999465942383,
+            0.7200000286102295,
+            0.0
+          ]
+        ],
+        "measured_points_pixel": [
+          [
+            436.779296875,
+            406.214599609375
+          ],
+          [
+            465.21905517578125,
+            346.205810546875
+          ],
+          [
+            223.9355926513672,
+            362.3777770996094
+          ],
+          [
+            169.89443969726562,
+            328.94775390625
+          ],
+          [
+            434.7326965332031,
+            262.0483093261719
+          ]
+        ],
+        "measurement_weight": 16,
+        "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+      },
+      "board_rmse_px": 0.37539565008294634,
+      "object_rmse_px": 1.3227124214172363,
+      "tracking": {
+        "status": "visible_rim_measured",
+        "edge_coverage": [
+          1.0,
+          0.9444444444444444,
+          0.9411764705882353,
+          null
+        ],
+        "edge_mean_distance_px": [
+          1.125,
+          1.6666666269302368,
+          1.1764706373214722,
+          null
+        ],
+        "candidate_selection": "lowest_edge_distance",
+        "prior_translation_delta_cm": null,
+        "near_tied_candidate_count": 0
+      },
+      "reference_used": null,
+      "T_base_camera": [
+        [
+          -0.22303351186088127,
+          -0.9027927223449707,
+          0.36772456141514126,
+          18.96605281352475
+        ],
+        [
+          -0.974738545945476,
+          0.20194858733260324,
+          -0.09540196603038804,
+          -4.595277099947775
+        ],
+        [
+          0.011866744924347443,
+          -0.37971313982442323,
+          -0.9250281681168302,
+          12.110183426564221
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_camera_object": [
+        [
+          -0.08764142463923492,
+          0.9960758810541843,
+          0.012321520577336856,
+          0.7999842292675838
+        ],
+        [
+          -0.9213198190770919,
+          -0.08575499231842099,
+          0.37923063202782403,
+          5.490040958857929
+        ],
+        [
+          0.3787991178223107,
+          0.02188425174868927,
+          0.9252201402166079,
+          12.790826480759282
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_board_object": [
+        [
+          0.16954443601495897,
+          0.9855225437382806,
+          9.48293517971147e-18,
+          11.994353185205513
+        ],
+        [
+          -0.9855225437382801,
+          0.1695444360149589,
+          -2.283671006910069e-17,
+          6.580907425231061
+        ],
+        [
+          3.2408354084071025e-17,
+          -8.749232831247247e-17,
+          1.0,
+          -2.4000000000000012
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "tcp_base_cm": [
+        19.469631890737713,
+        -5.1052031250751435,
+        0.8992344232717784
+      ],
+      "tcp_board_cm": [
+        11.70773482013556,
+        5.649227223878004,
+        -5.1088912325284594
+      ],
+      "top_center_base_cm": [
+        18.53476155617952,
+        -5.486616541741867,
+        -1.796838843093191
+      ],
+      "top_height_cm": 2.4000000000000012,
+      "minimum_box_bottom_height_cm": 8.881784197001252e-16,
+      "tcp_estimate_is_approximate": true,
+      "for_accuracy_claim": false,
+      "quality_policy": {
+        "version": "independent_box_rim_v1",
+        "board_refined_rmse_px": 1.0
+      },
+      "pose_estimator": "independent_camera_and_visible_box_rim",
+      "object_error_metric": "mean_visible_rim_pixel_distance",
+      "final_board_fit_rmse_px": 0.3753956500829742,
+      "object_pose_basis": "known_stationary_support_plane"
+    }
+  },
+  "box_center_shift_from_initial_cm": 3.552713678800501e-15,
+  "approach_decision": {
+    "ready": false,
+    "phase": "joint_position_and_pitch_adjustment",
+    "delta_board_cm": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "next_preview": {
+    "status": "client_preview",
+    "coordinate_plan": {
+      "planner": "client_nominal_tcp_and_fixed_pitch",
+      "targets": {
+        "3": 163,
+        "4": 304,
+        "5": 616,
+        "6": 443
+      },
+      "expected_joint_positions": {
+        "3": 163,
+        "4": 304,
+        "5": 616,
+        "6": 443
+      },
+      "observed_joint_bias_used": {},
+      "max_joint_delta": 19,
+      "feedback_detectable": true,
+      "predicted_delta_cm": [
+        0.04654223211236186,
+        -0.011328562912204632,
+        -0.9959717425747319
+      ],
+      "rounding_error_cm": 0.04807018374773466,
+      "pitch_goal_deg": -65.88,
+      "nominal_minimum_tcp_height_cm": 2.9589784222548823,
+      "joint_limit_margin": 38,
+      "physical_accuracy_verified": false,
+      "pitch_selection": "joint_limit_reserve_then_motion_cost",
+      "requested_step_scale": 1.0
+    }
+  },
+  "pre_capture_reads": [
+    {
+      "status": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "mode": "serial",
+          "connection": "connected",
+          "active_task_id": null,
+          "motion_state": "target_feedback_reached",
+          "upload_in_progress": false,
+          "last_error": null,
+          "coordinate_reference": "joint_feedback_model",
+          "limits_require_recheck": false,
+          "capabilities": {
+            "hardware_verified": false,
+            "writes_enabled": true,
+            "enabled_features": [
+              "coordinate"
+            ],
+            "direct_duration_ms": 20,
+            "absolute_xyz": false,
+            "coordinate_hardware_supported": true,
+            "coordinate_backend": "host_ik",
+            "coordinate_preview_supported": true,
+            "cartesian_feedback": false,
+            "coordinate_model_calibrated": false,
+            "coordinate_feedback_validation": true,
+            "coordinate_correction_supported": true,
+            "gripper_close_supported": true,
+            "gripper_force_control": false,
+            "gripper_contact_feedback": false,
+            "gripper_grasp_detection": false,
+            "host_deduplication_only": true,
+            "stop_all_joints_confirmed": false,
+            "group_completion_feedback": false
+          },
+          "servo_limits": [
+            {
+              "id": 1,
+              "min": 178,
+              "max": 700
+            },
+            {
+              "id": 2,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 3,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 4,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 5,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 6,
+              "min": 125,
+              "max": 875
+            }
+          ],
+          "feedback_settings": {
+            "poll_interval_s": 0.25,
+            "move_feedback_delay_s": 0.5,
+            "position_tolerance": 10,
+            "reached_samples": 2
+          },
+          "gripper_settings": {
+            "max_target_gap": 30,
+            "goal_tolerance": 2,
+            "min_closing_delta": 6,
+            "settle_s": 0.5,
+            "stable_s": 1.0,
+            "stable_samples": 4,
+            "stability_tolerance": 2,
+            "timeout_s": 5.0,
+            "poll_interval_s": 0.25
+          },
+          "coordinate_settings": {
+            "max_step_cm": 5.0,
+            "max_joint_step": 100,
+            "min_joint_delta": 6,
+            "max_rounding_error_cm": 0.1,
+            "position_tolerance_cm": 0.2,
+            "pitch_tolerance_deg": 1.0,
+            "correction": {
+              "enabled": true,
+              "max_attempts": 3,
+              "max_step": 5,
+              "max_offset": 10,
+              "deadband": 1,
+              "settle_s": 0.8,
+              "stable_samples": 3,
+              "stability_tolerance": 2,
+              "min_progress": 0.1
+            },
+            "frame": "base_link",
+            "pitch_policy": "keep_current",
+            "model": {
+              "base_height_cm": 2.89,
+              "upper_arm_cm": 10.43,
+              "forearm_cm": 8.9,
+              "tool_length_cm": 17.7,
+              "units_per_degree": 4.166666666666667,
+              "zero_positions": {
+                "3": 500.0,
+                "4": 500.0,
+                "5": 500.0,
+                "6": 500.0
+              }
+            }
+          }
+        }
+      },
+      "pose": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "x_cm": 19.50480664284592,
+          "y_cm": -4.145874636041936,
+          "z_cm": -0.7539012501623077,
+          "pitch_deg": -66.23999999999998,
+          "frame": "base_link",
+          "estimated": true,
+          "calibrated": false,
+          "source": "serial",
+          "observed_at": "2026-11-29T08:53:44.183+00:00",
+          "age_ms": 0,
+          "fresh": true,
+          "joint_positions": [
+            {
+              "id": 1,
+              "position": 385
+            },
+            {
+              "id": 2,
+              "position": 498
+            },
+            {
+              "id": 3,
+              "position": 138
+            },
+            {
+              "id": 4,
+              "position": 317
+            },
+            {
+              "id": 5,
+              "position": 606
+            },
+            {
+              "id": 6,
+              "position": 450
+            }
+          ]
+        }
+      },
+      "pose_samples": [
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.57111983695203,
+            "y_cm": -4.159969940574487,
+            "z_cm": -0.7238870950461056,
+            "pitch_deg": -66.0,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:43.309+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 139
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 606
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.7207444790758,
+            "y_cm": -4.105511711985819,
+            "z_cm": -0.6630081758964934,
+            "pitch_deg": -65.51999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:43.523+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 141
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 606
+              },
+              {
+                "id": 6,
+                "position": 451
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.58575511411706,
+            "y_cm": -4.1630807647677734,
+            "z_cm": -0.6400448538820722,
+            "pitch_deg": -65.75999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:43.738+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 139
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 605
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.57111983695203,
+            "y_cm": -4.159969940574487,
+            "z_cm": -0.7238870950461056,
+            "pitch_deg": -66.0,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:43.966+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 139
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 606
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.50480664284592,
+            "y_cm": -4.145874636041936,
+            "z_cm": -0.7539012501623077,
+            "pitch_deg": -66.23999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:44.183+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 138
+              },
+              {
+                "id": 4,
+                "position": 317
+              },
+              {
+                "id": 5,
+                "position": 606
+              },
+              {
+                "id": 6,
+                "position": 450
+              }
+            ]
+          }
+        }
+      ],
+      "joint_median": {
+        "1": 385,
+        "2": 497,
+        "3": 139,
+        "4": 317,
+        "5": 606,
+        "6": 450
+      },
+      "joint_span": {
+        "1": 0,
+        "2": 1,
+        "3": 3,
+        "4": 0,
+        "5": 1,
+        "6": 1
+      },
+      "joint_mad": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "received_at": "2026-11-29T08:53:43.557564+00:00"
+    },
+    {
+      "status": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "mode": "serial",
+          "connection": "connected",
+          "active_task_id": null,
+          "motion_state": "target_feedback_reached",
+          "upload_in_progress": false,
+          "last_error": null,
+          "coordinate_reference": "joint_feedback_model",
+          "limits_require_recheck": false,
+          "capabilities": {
+            "hardware_verified": false,
+            "writes_enabled": true,
+            "enabled_features": [
+              "coordinate"
+            ],
+            "direct_duration_ms": 20,
+            "absolute_xyz": false,
+            "coordinate_hardware_supported": true,
+            "coordinate_backend": "host_ik",
+            "coordinate_preview_supported": true,
+            "cartesian_feedback": false,
+            "coordinate_model_calibrated": false,
+            "coordinate_feedback_validation": true,
+            "coordinate_correction_supported": true,
+            "gripper_close_supported": true,
+            "gripper_force_control": false,
+            "gripper_contact_feedback": false,
+            "gripper_grasp_detection": false,
+            "host_deduplication_only": true,
+            "stop_all_joints_confirmed": false,
+            "group_completion_feedback": false
+          },
+          "servo_limits": [
+            {
+              "id": 1,
+              "min": 178,
+              "max": 700
+            },
+            {
+              "id": 2,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 3,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 4,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 5,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 6,
+              "min": 125,
+              "max": 875
+            }
+          ],
+          "feedback_settings": {
+            "poll_interval_s": 0.25,
+            "move_feedback_delay_s": 0.5,
+            "position_tolerance": 10,
+            "reached_samples": 2
+          },
+          "gripper_settings": {
+            "max_target_gap": 30,
+            "goal_tolerance": 2,
+            "min_closing_delta": 6,
+            "settle_s": 0.5,
+            "stable_s": 1.0,
+            "stable_samples": 4,
+            "stability_tolerance": 2,
+            "timeout_s": 5.0,
+            "poll_interval_s": 0.25
+          },
+          "coordinate_settings": {
+            "max_step_cm": 5.0,
+            "max_joint_step": 100,
+            "min_joint_delta": 6,
+            "max_rounding_error_cm": 0.1,
+            "position_tolerance_cm": 0.2,
+            "pitch_tolerance_deg": 1.0,
+            "correction": {
+              "enabled": true,
+              "max_attempts": 3,
+              "max_step": 5,
+              "max_offset": 10,
+              "deadband": 1,
+              "settle_s": 0.8,
+              "stable_samples": 3,
+              "stability_tolerance": 2,
+              "min_progress": 0.1
+            },
+            "frame": "base_link",
+            "pitch_policy": "keep_current",
+            "model": {
+              "base_height_cm": 2.89,
+              "upper_arm_cm": 10.43,
+              "forearm_cm": 8.9,
+              "tool_length_cm": 17.7,
+              "units_per_degree": 4.166666666666667,
+              "zero_positions": {
+                "3": 500.0,
+                "4": 500.0,
+                "5": 500.0,
+                "6": 500.0
+              }
+            }
+          }
+        }
+      },
+      "pose": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "x_cm": 20.09138752815997,
+          "y_cm": -4.8903229878784495,
+          "z_cm": -0.6038715028015993,
+          "pitch_deg": -62.87999999999999,
+          "frame": "base_link",
+          "estimated": true,
+          "calibrated": false,
+          "source": "serial",
+          "observed_at": "2026-11-29T08:53:54.185+00:00",
+          "age_ms": 0,
+          "fresh": true,
+          "joint_positions": [
+            {
+              "id": 1,
+              "position": 385
+            },
+            {
+              "id": 2,
+              "position": 497
+            },
+            {
+              "id": 3,
+              "position": 165
+            },
+            {
+              "id": 4,
+              "position": 295
+            },
+            {
+              "id": 5,
+              "position": 597
+            },
+            {
+              "id": 6,
+              "position": 443
+            }
+          ]
+        }
+      },
+      "pose_samples": [
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.070726789916353,
+            "y_cm": -4.974438446398582,
+            "z_cm": -0.6038715028015993,
+            "pitch_deg": -62.87999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:53.327+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 597
+              },
+              {
+                "id": 6,
+                "position": 442
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.056345452031735,
+            "y_cm": -4.970874097143435,
+            "z_cm": -0.6904563437749065,
+            "pitch_deg": -63.11999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:53.545+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 598
+              },
+              {
+                "id": 6,
+                "position": 442
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.056345452031735,
+            "y_cm": -4.970874097143435,
+            "z_cm": -0.6904563437749065,
+            "pitch_deg": -63.11999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:53.757+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 598
+              },
+              {
+                "id": 6,
+                "position": 442
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.023355555595796,
+            "y_cm": -4.873763737360037,
+            "z_cm": -0.7594595479753075,
+            "pitch_deg": -63.359999999999985,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:53.970+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 495
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 294
+              },
+              {
+                "id": 5,
+                "position": 598
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 20.09138752815997,
+            "y_cm": -4.8903229878784495,
+            "z_cm": -0.6038715028015993,
+            "pitch_deg": -62.87999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:53:54.185+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 295
+              },
+              {
+                "id": 5,
+                "position": 597
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        }
+      ],
+      "joint_median": {
+        "1": 385,
+        "2": 497,
+        "3": 165,
+        "4": 295,
+        "5": 598,
+        "6": 442
+      },
+      "joint_span": {
+        "1": 0,
+        "2": 3,
+        "3": 0,
+        "4": 1,
+        "5": 1,
+        "6": 1
+      },
+      "joint_mad": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "received_at": "2026-11-29T08:53:53.561615+00:00"
+    },
+    {
+      "status": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "mode": "serial",
+          "connection": "connected",
+          "active_task_id": null,
+          "motion_state": "target_feedback_reached",
+          "upload_in_progress": false,
+          "last_error": null,
+          "coordinate_reference": "joint_feedback_model",
+          "limits_require_recheck": false,
+          "capabilities": {
+            "hardware_verified": false,
+            "writes_enabled": true,
+            "enabled_features": [
+              "coordinate"
+            ],
+            "direct_duration_ms": 20,
+            "absolute_xyz": false,
+            "coordinate_hardware_supported": true,
+            "coordinate_backend": "host_ik",
+            "coordinate_preview_supported": true,
+            "cartesian_feedback": false,
+            "coordinate_model_calibrated": false,
+            "coordinate_feedback_validation": true,
+            "coordinate_correction_supported": true,
+            "gripper_close_supported": true,
+            "gripper_force_control": false,
+            "gripper_contact_feedback": false,
+            "gripper_grasp_detection": false,
+            "host_deduplication_only": true,
+            "stop_all_joints_confirmed": false,
+            "group_completion_feedback": false
+          },
+          "servo_limits": [
+            {
+              "id": 1,
+              "min": 178,
+              "max": 700
+            },
+            {
+              "id": 2,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 3,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 4,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 5,
+              "min": 125,
+              "max": 875
+            },
+            {
+              "id": 6,
+              "min": 125,
+              "max": 875
+            }
+          ],
+          "feedback_settings": {
+            "poll_interval_s": 0.25,
+            "move_feedback_delay_s": 0.5,
+            "position_tolerance": 10,
+            "reached_samples": 2
+          },
+          "gripper_settings": {
+            "max_target_gap": 30,
+            "goal_tolerance": 2,
+            "min_closing_delta": 6,
+            "settle_s": 0.5,
+            "stable_s": 1.0,
+            "stable_samples": 4,
+            "stability_tolerance": 2,
+            "timeout_s": 5.0,
+            "poll_interval_s": 0.25
+          },
+          "coordinate_settings": {
+            "max_step_cm": 5.0,
+            "max_joint_step": 100,
+            "min_joint_delta": 6,
+            "max_rounding_error_cm": 0.1,
+            "position_tolerance_cm": 0.2,
+            "pitch_tolerance_deg": 1.0,
+            "correction": {
+              "enabled": true,
+              "max_attempts": 3,
+              "max_step": 5,
+              "max_offset": 10,
+              "deadband": 1,
+              "settle_s": 0.8,
+              "stable_samples": 3,
+              "stability_tolerance": 2,
+              "min_progress": 0.1
+            },
+            "frame": "base_link",
+            "pitch_policy": "keep_current",
+            "model": {
+              "base_height_cm": 2.89,
+              "upper_arm_cm": 10.43,
+              "forearm_cm": 8.9,
+              "tool_length_cm": 17.7,
+              "units_per_degree": 4.166666666666667,
+              "zero_positions": {
+                "3": 500.0,
+                "4": 500.0,
+                "5": 500.0,
+                "6": 500.0
+              }
+            }
+          }
+        }
+      },
+      "pose": {
+        "ok": true,
+        "mode": "serial",
+        "data": {
+          "x_cm": 19.76038579264488,
+          "y_cm": -4.809755859602796,
+          "z_cm": -2.497575588100041,
+          "pitch_deg": -68.16,
+          "frame": "base_link",
+          "estimated": true,
+          "calibrated": false,
+          "source": "serial",
+          "observed_at": "2026-11-29T08:54:03.599+00:00",
+          "age_ms": 0,
+          "fresh": true,
+          "joint_positions": [
+            {
+              "id": 1,
+              "position": 385
+            },
+            {
+              "id": 2,
+              "position": 498
+            },
+            {
+              "id": 3,
+              "position": 164
+            },
+            {
+              "id": 4,
+              "position": 298
+            },
+            {
+              "id": 5,
+              "position": 621
+            },
+            {
+              "id": 6,
+              "position": 443
+            }
+          ]
+        }
+      },
+      "pose_samples": [
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.740065436080034,
+            "y_cm": -4.892485532162911,
+            "z_cm": -2.497575588100041,
+            "pitch_deg": -68.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:02.728+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 164
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 442
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.827197332955578,
+            "y_cm": -4.826018052095925,
+            "z_cm": -2.469849679523641,
+            "pitch_deg": -67.91999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:02.946+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.827197332955578,
+            "y_cm": -4.826018052095925,
+            "z_cm": -2.469849679523641,
+            "pitch_deg": -67.91999999999999,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:03.159+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 499
+              },
+              {
+                "id": 3,
+                "position": 165
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.76038579264488,
+            "y_cm": -4.809755859602796,
+            "z_cm": -2.497575588100041,
+            "pitch_deg": -68.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:03.387+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 497
+              },
+              {
+                "id": 3,
+                "position": 164
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        },
+        {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 19.76038579264488,
+            "y_cm": -4.809755859602796,
+            "z_cm": -2.497575588100041,
+            "pitch_deg": -68.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-11-29T08:54:03.599+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 385
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 164
+              },
+              {
+                "id": 4,
+                "position": 298
+              },
+              {
+                "id": 5,
+                "position": 621
+              },
+              {
+                "id": 6,
+                "position": 443
+              }
+            ]
+          }
+        }
+      ],
+      "joint_median": {
+        "1": 385,
+        "2": 498,
+        "3": 164,
+        "4": 298,
+        "5": 621,
+        "6": 443
+      },
+      "joint_span": {
+        "1": 0,
+        "2": 2,
+        "3": 1,
+        "4": 0,
+        "5": 0,
+        "6": 1
+      },
+      "joint_mad": {
+        "1": 0,
+        "2": 1,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "received_at": "2026-11-29T08:54:02.973529+00:00"
+    }
+  ],
+  "final_observation": {
+    "image": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261129\\photo_20261129_085407_622285_seq89_009af59c.jpg",
+    "jpeg_integrity": {
+      "valid": true,
+      "reason": "decoded_without_reported_warning",
+      "shape": [
+        480,
+        640,
+        3
+      ]
+    },
+    "board": {
+      "marker_ids": [
+        71,
+        79,
+        73,
+        64,
+        59,
+        67,
+        52,
+        55
+      ],
+      "marker_count": 8,
+      "pose_support": "decoded_marker_centers_with_outer_corner_check",
+      "layout_inlier_count": 8,
+      "layout_inlier_ratio": 1.0,
+      "layout_hull_area_cm2": 41.47199780273388,
+      "rejected_marker_ids": [],
+      "candidate_errors": [
+        {
+          "center_rmse_px": 0.29409195061528853,
+          "outer_corner_max_px": 2.068690806278411
+        },
+        {
+          "center_rmse_px": 0.2940919507303872,
+          "outer_corner_max_px": 2.068687349538336
+        }
+      ],
+      "decoded_pose_accepted": true,
+      "measured_points_board_cm": [
+        [
+          9.360000610351562,
+          5.0400004386901855,
+          0.0
+        ],
+        [
+          16.559999465942383,
+          6.4800004959106445,
+          0.0
+        ],
+        [
+          15.120000839233398,
+          5.0400004386901855,
+          0.0
+        ],
+        [
+          7.9200005531311035,
+          3.5999999046325684,
+          0.0
+        ],
+        [
+          9.360000610351562,
+          2.1600000858306885,
+          0.0
+        ],
+        [
+          16.559999465942383,
+          3.5999999046325684,
+          0.0
+        ],
+        [
+          7.9200005531311035,
+          0.7200000286102295,
+          0.0
+        ],
+        [
+          16.559999465942383,
+          0.7200000286102295,
+          0.0
+        ]
+      ],
+      "measured_points_pixel": [
+        [
+          198.97235107421875,
+          400.9902038574219
+        ],
+        [
+          502.97552490234375,
+          371.7622985839844
+        ],
+        [
+          427.4006652832031,
+          332.47412109375
+        ],
+        [
+          129.26466369628906,
+          359.6050720214844
+        ],
+        [
+          173.86825561523438,
+          288.7649841308594
+        ],
+        [
+          461.3065490722656,
+          261.8429870605469
+        ],
+        [
+          108.95067596435547,
+          252.06033325195312
+        ],
+        [
+          423.1888427734375,
+          163.13525390625
+        ]
+      ],
+      "measurement_weight": 16,
+      "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained"
+    },
+    "board_rmse_px": 0.29409195061528853,
+    "object_rmse_px": 2.0806878407796225,
+    "tracking": {
+      "status": "visible_rim_measured",
+      "edge_coverage": [
+        0.75,
+        0.75,
+        0.9523809523809523,
+        null
+      ],
+      "edge_mean_distance_px": [
+        2.0,
+        2.8611111640930176,
+        1.3809523582458496,
+        null
+      ],
+      "candidate_selection": "lowest_edge_distance",
+      "prior_translation_delta_cm": null,
+      "near_tied_candidate_count": 0
+    },
+    "reference_used": null,
+    "T_base_camera": [
+      [
+        -0.25121630012744156,
+        -0.9293106191542502,
+        0.2706882776874953,
+        18.874635915249037
+      ],
+      [
+        -0.9679279418254517,
+        0.24049203602449418,
+        -0.07265727797225183,
+        -5.492553095147033
+      ],
+      [
+        0.002422804949426249,
+        -0.2802594400478542,
+        -0.9599212344146995,
+        9.16230851327497
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "T_camera_object": [
+      [
+        -0.11647568892403884,
+        0.9929556007719058,
+        0.0217391072810245,
+        0.05308394661813165
+      ],
+      [
+        -0.9530194613733773,
+        -0.11789983110483555,
+        0.2790224651691148,
+        3.388681046374593
+      ],
+      [
+        0.279619956607659,
+        0.011781541544156185,
+        0.9600384758672823,
+        10.42748691975989
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "T_board_object": [
+      [
+        0.169544436014959,
+        0.9855225437382807,
+        -5.25330604365817e-18,
+        11.994353185205515
+      ],
+      [
+        -0.9855225437382801,
+        0.16954443601495892,
+        4.718195300342577e-17,
+        6.5809074252310715
+      ],
+      [
+        -9.744086151925729e-17,
+        -9.442817599760746e-17,
+        1.0,
+        -2.3999999999999995
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_base_cm": [
+      18.244023988810046,
+      -5.616988877711891,
+      -2.053120070902409
+    ],
+    "tcp_board_cm": [
+      12.10892672038866,
+      6.874344291449525,
+      -2.13928356903884
+    ],
+    "top_center_base_cm": [
+      18.53476155617951,
+      -5.486616541741869,
+      -1.7968388430931928
+    ],
+    "top_height_cm": 2.3999999999999995,
+    "minimum_box_bottom_height_cm": -1.3322676295501878e-15,
+    "tcp_estimate_is_approximate": true,
+    "for_accuracy_claim": false,
+    "quality_policy": {
+      "version": "independent_box_rim_v1",
+      "board_refined_rmse_px": 1.0
+    },
+    "pose_estimator": "independent_camera_and_visible_box_rim",
+    "object_error_metric": "mean_visible_rim_pixel_distance",
+    "final_board_fit_rmse_px": 0.29409195061527715,
+    "object_pose_basis": "known_stationary_support_plane"
+  }
+}

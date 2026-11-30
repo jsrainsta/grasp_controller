@@ -52,7 +52,7 @@ def load_config(path):
             load_motion_profile(c[name])
     if not Path(c['calibration']).is_file():raise ValueError('缺少相机安装标定文件')
     if not isinstance(c.get('camera_port'),str) or not c['camera_port']:raise ValueError('未设置K210串口')
-    baudrate=c.get('camera_baudrate',115200)
+    baudrate=c.get('camera_baudrate',921600)
     if type(baudrate) is not int or not 0<baudrate<=5000000:
         raise ValueError('K210 串口波特率无效')
     c['camera_baudrate']=baudrate
@@ -122,7 +122,7 @@ class Coordinator:
             raise RuntimeError(issue+'；若正在持物，先完成放置任务。总控不自动松爪或复位')
         log=self.directory/(record['run_id']+'.log')
         command=[sys.executable,'-X','utf8',str(ROOT/'run_current_box_trial.py'),'--port',port,
-                 '--camera-baudrate',str(self.config.get('camera_baudrate',115200)),
+                 '--camera-baudrate',str(self.config.get('camera_baudrate',921600)),
                  '--arm-url',self.config['arm_url'],'--calibration',self.config['calibration'],
                  '--result',str(self.directory/(record['run_id']+'_pipeline.json')),
                  '--preview' if preview else '--execute']

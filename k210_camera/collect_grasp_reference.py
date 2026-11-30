@@ -79,7 +79,7 @@ def main():
     args = parser.parse_args()
     before = read_arm(args.arm_url)
     port = args.port or choose_port()
-    image = receive_photos(port, 115200, ROOT/'calibration_images'/datetime.now().strftime('%Y%m%d'),
+    image = receive_photos(port, 921600, ROOT/'calibration_images'/datetime.now().strftime('%Y%m%d'),
                            once=True, request_capture=True)
     if image is None:
         raise RuntimeError('没有取得本次图像')

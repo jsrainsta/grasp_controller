@@ -124,7 +124,7 @@ def exchange_ping(connection, request_id, timeout=8.0):
     raise TimeoutError("等待 PONG 超时，没有收到与本次测试编号对应的回复。\n" + diagnostic)
 
 
-def ping_k210(port, baudrate=115200, timeout=8.0, boot_wait=0.5):
+def ping_k210(port, baudrate=921600, timeout=8.0, boot_wait=0.5):
     if (isinstance(boot_wait, bool) or not isinstance(boot_wait, (int, float))
             or not math.isfinite(boot_wait) or not 0 <= boot_wait <= 30):
         raise ValueError("boot_wait 必须在 0 到 30 秒之间。")
@@ -154,8 +154,8 @@ def ping_k210(port, baudrate=115200, timeout=8.0, boot_wait=0.5):
 def main():
     parser = argparse.ArgumentParser(description="验证电脑与 K210 的 PING / PONG 往返")
     parser.add_argument("--port", help="例如 COM5；省略时列出串口供选择")
-    parser.add_argument("--baudrate", type=int, default=115200,
-                        help="独立上电测试先沿用已验证的 115200")
+    parser.add_argument("--baudrate", type=int, default=921600,
+                        help="默认 921600；IDE恢复模式可显式指定 --baudrate 115200")
     parser.add_argument("--timeout", type=float, default=8.0, help="等待回复的秒数，默认 8")
     parser.add_argument("--boot-wait", type=float, default=0.5,
                         help="打开串口后先等多少秒再发 PING，默认 0.5，最大 30")

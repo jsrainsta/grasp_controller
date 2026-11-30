@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 
 import cv2
@@ -18,14 +19,19 @@ WORKSPACE = Path(__file__).resolve().parents[1]
 _executor = None
 _worker = None
 _worker_key = None
+_worker_ready = False
 
 
 def close_worker():
-    global _worker
+    global _worker, _worker_ready
     if _worker is not None:
-        _worker.kill()
+        if _worker.poll() is None:
+            _worker.kill()
         _worker.wait()
+        _worker.stdin.close()
+        _worker.stdout.close()
         _worker = None
+        _worker_ready = False
 
 
 atexit.register(close_worker)
@@ -57,9 +63,8 @@ def optional_image_masks(path):
         return None
 
 
-@lru_cache(maxsize=8)
-def _predict(interpreter, path, modified, task):
-    global _executor, _worker, _worker_key
+def start_worker(interpreter, task):
+    global _worker, _worker_key
     if _worker_key != (interpreter, task):
         close_worker()
     if _worker is None:
@@ -67,12 +72,39 @@ def _predict(interpreter, path, modified, task):
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    text=True, encoding="utf-8")
         _worker_key = (interpreter, task)
+
+
+def preload_detector():
+    """Start model loading in a child process while the camera runs."""
+    start_worker(os.environ.get("GRASP_YOLO_PYTHON", sys.executable), "detect")
+
+
+def read_packet(timeout):
+    line = _executor.submit(_worker.stdout.readline).result(timeout=timeout)
+    if not line:
+        raise RuntimeError("YOLO 子进程退出，未返回结果")
+    return json.loads(line)
+
+
+@lru_cache(maxsize=8)
+def _predict(interpreter, path, modified, task):
+    global _executor, _worker_ready
+    start_worker(interpreter, task)
     if _executor is None:
         _executor = ThreadPoolExecutor(max_workers=1)
     try:
+        if not _worker_ready:
+            wait_start = time.perf_counter()
+            ready = read_packet(45)
+            if ready.get("status") != "ready":
+                raise RuntimeError(ready.get("error", "YOLO 未返回就绪信号"))
+            _worker_ready = True
+            if task == "detect":
+                print(f"YOLO 加载与预热 {ready['startup_s']:.2f} 秒，首图就绪后等待模型 "
+                      f"{time.perf_counter()-wait_start:.2f} 秒。", flush=True)
         _worker.stdin.write(json.dumps(path) + "\n")
         _worker.stdin.flush()
-        packet = json.loads(_executor.submit(_worker.stdout.readline).result(timeout=45))
+        packet = read_packet(45)
     except Exception as error:
         close_worker()
         raise RuntimeError("YOLO worker unavailable: " + str(error)) from error
@@ -109,6 +141,7 @@ def serve(*, self_check=False, task="segment"):
     # Keep the protocol stream separate from Ultralytics startup messages.
     protocol = sys.stdout
     sys.stdout = sys.stderr
+    started = time.perf_counter()
     libs = WORKSPACE / "yolo/board_seg/work/libs"
     if libs.is_dir():
         sys.path.insert(0, str(libs))
@@ -127,9 +160,12 @@ def serve(*, self_check=False, task="segment"):
             raise ValueError("检测权重类别与药盒配置不一致")
     options = (dict(imgsz=416, conf=.25) if detecting
                else dict(imgsz=640, conf=.65, retina_masks=True))
-    if self_check:
+    if self_check or detecting:
         model.predict(np.zeros((480, 640, 3), np.uint8), **options, device="cpu", verbose=False)
+    if self_check:
         return
+    print(json.dumps({"status":"ready","startup_s":time.perf_counter()-started}),
+          file=protocol, flush=True)
     for line in sys.stdin:
         try:
             image = cv2.imdecode(np.fromfile(json.loads(line), dtype=np.uint8), cv2.IMREAD_COLOR)
@@ -147,4 +183,10 @@ def serve(*, self_check=False, task="segment"):
 
 
 if __name__ == "__main__":
-    serve(self_check="--self-check" in sys.argv, task="detect" if "detect" in sys.argv else "segment")
+    protocol = sys.stdout
+    try:
+        serve(self_check="--self-check" in sys.argv, task="detect" if "detect" in sys.argv else "segment")
+    except Exception as error:
+        if "--worker" in sys.argv:
+            print(json.dumps({"error":str(error)}), file=protocol, flush=True)
+        raise

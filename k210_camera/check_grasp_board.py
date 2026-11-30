@@ -172,7 +172,7 @@ def main():
     if args.capture:
         from receive_photo import choose_port, receive_photos
         port = args.port or choose_port()
-        path = receive_photos(port, 115200, ROOT/'calibration_images'/datetime.now().strftime('%Y%m%d'),
+        path = receive_photos(port, 921600, ROOT/'calibration_images'/datetime.now().strftime('%Y%m%d'),
                               once=True, request_capture=True)
         if path is None:
             raise RuntimeError('未取得本次请求照片')

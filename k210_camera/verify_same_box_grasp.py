@@ -75,7 +75,7 @@ def main(argv=None, camera_session=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('approach',type=Path);p.add_argument('--port',required=True,help='实际 COM 号，补验时也可用 auto')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
-    p.add_argument('--camera-baudrate',type=int,default=115200)
+    p.add_argument('--camera-baudrate',type=int,default=921600)
     p.add_argument('--strength',type=int,metavar='闭合目标')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--execute',action='store_true')

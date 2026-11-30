@@ -40,7 +40,7 @@ def approach_resume_reference(saved):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port',required=True)
-    p.add_argument('--camera-baudrate',type=int,default=115200)
+    p.add_argument('--camera-baudrate',type=int,default=921600)
     p.add_argument('--yolo',metavar='药名')
     p.add_argument('--strength',type=int,metavar='闭合目标')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
@@ -71,9 +71,15 @@ def main():
     from types import SimpleNamespace
     target=medicine(a.yolo) if a.yolo else None
     runner=SimpleNamespace(target=target) if target else None
-    with VisionTaskSession(a.port,target['id'] if target else 'med_003',images=images,
-                           baudrate=a.camera_baudrate,runner=runner) as camera:
-        run_trial(a,camera)
+    from box_segmentation import close_worker, preload_detector
+    try:
+        if target and not (a.resume_hover or a.resume_approach):
+            preload_detector()
+        with VisionTaskSession(a.port,target['id'] if target else 'med_003',images=images,
+                               baudrate=a.camera_baudrate,runner=runner) as camera:
+            run_trial(a,camera)
+    finally:
+        close_worker()
 
 
 def run_trial(a,camera):

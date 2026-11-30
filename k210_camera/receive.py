@@ -144,7 +144,7 @@ def receive(port, baudrate):
 def main():
     parser = argparse.ArgumentParser(description="接收 K210 的 JSON 识别结果")
     parser.add_argument("--port", help="例如 COM5 或 /dev/ttyUSB0；省略时列出串口")
-    parser.add_argument("--baudrate", type=int, default=115200)
+    parser.add_argument("--baudrate", type=int, default=921600)
     args = parser.parse_args()
     receive(args.port or choose_port(), args.baudrate)
 
