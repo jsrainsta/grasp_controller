@@ -25,8 +25,9 @@ class LocalTrainer(DetectionTrainer):
         return {key: [float(row[key]) for row in rows] for key in rows[0]} if rows else {}
 
 
-def prepare():
-    header, *images = map(json.loads, (SOURCE / "medicine-boxes.ndjson").read_text("utf8").splitlines())
+def prepare(manifest=SOURCE / "medicine-boxes.ndjson", run=RUN):
+    data = run / "data"
+    header, *images = map(json.loads, manifest.read_text("utf8").splitlines())
     names = {int(index): name for index, name in header["class_names"].items()}
     seen = set()
     for record in images:
@@ -34,8 +35,8 @@ def prepare():
         if split not in {"train", "val", "test"} or Path(filename).name != filename or filename in seen:
             raise ValueError(f"Invalid dataset entry: {split}/{filename}")
         seen.add(filename)
-        image_path = DATA / "images" / split / filename
-        label_path = DATA / "labels" / split / Path(filename).with_suffix(".txt")
+        image_path = data / "images" / split / filename
+        label_path = data / "labels" / split / Path(filename).with_suffix(".txt")
         image_path.parent.mkdir(parents=True, exist_ok=True)
         label_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / "compressed_640480_detect" / filename, image_path)
@@ -46,8 +47,8 @@ def prepare():
                     or max(x+width/2, y+height/2) > 1.0001):
                 raise ValueError(f"Invalid box in {filename}")
         label_path.write_text("".join(" ".join(map(str, box))+"\n" for box in boxes), encoding="utf8")
-    yaml = RUN / "dataset.yaml"
-    lines = [f"path: {json.dumps(DATA.as_posix(), ensure_ascii=False)}"]
+    yaml = run / "dataset.yaml"
+    lines = [f"path: {json.dumps(data.as_posix(), ensure_ascii=False)}"]
     lines.extend(f"{split}: images/{split}" for split in ("train", "val", "test"))
     lines.append("names:")
     lines.extend(f"  {index}: {json.dumps(name, ensure_ascii=False)}" for index, name in names.items())

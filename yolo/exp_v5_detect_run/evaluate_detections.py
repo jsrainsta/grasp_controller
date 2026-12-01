@@ -19,9 +19,9 @@ def overlap(a, b):
     return intersection / (np.prod(a[2:]-a[:2]) + np.prod(b[2:]-b[:2]) - intersection)
 
 
-def ground_truth(path, shape):
+def ground_truth(path, shape, data=DATA):
     h, w = shape[:2]
-    label = DATA / "labels/test" / path.with_suffix(".txt").name
+    label = data / "labels/test" / path.with_suffix(".txt").name
     boxes = []
     for line in label.read_text("utf8").splitlines():
         cls, x, y, width, height = map(float, line.split())
@@ -30,10 +30,11 @@ def ground_truth(path, shape):
     return boxes
 
 
-def main():
-    model = YOLO(str(YOLO_DIR / "exp_v5_detect.pt"))
-    paths = sorted((DATA / "images/test").iterdir())
-    reviewed = RUN / "test_predictions"
+def main(model_path=YOLO_DIR / "exp_v5_detect.pt", run=RUN):
+    data = run / "data"
+    model = YOLO(str(model_path))
+    paths = sorted((data / "images/test").iterdir())
+    reviewed = run / "test_predictions"
     reviewed.mkdir(exist_ok=True)
     counts = {name: Counter(tp=0, fp=0, fn=0) for name in model.names.values()}
     outcomes = []
@@ -41,7 +42,7 @@ def main():
     for result in model.predict([str(p) for p in paths], stream=True, imgsz=416, conf=CONFIDENCE,
                                 device="cpu", verbose=False):
         path = Path(result.path)
-        expected = ground_truth(path, result.orig_img.shape)
+        expected = ground_truth(path, result.orig_img.shape, data)
         unmatched = set(range(len(expected)))
         predicted = []
         canvas = Image.fromarray(cv2.cvtColor(result.orig_img, cv2.COLOR_BGR2RGB))
@@ -71,7 +72,7 @@ def main():
         canvas.save(reviewed / f"{path.stem}.jpg", quality=90)
     report = {"confidence":CONFIDENCE,"iou":IOU,"classes":counts,
               "exact_images":sum(row["exact"] for row in outcomes),"images":outcomes}
-    (RUN / "test_detections.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    (run / "test_detections.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
     print(json.dumps({"images":len(outcomes),"exact_images":report["exact_images"],"classes":counts},ensure_ascii=False))
 
 
