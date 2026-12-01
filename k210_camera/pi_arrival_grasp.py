@@ -21,22 +21,9 @@ def handle_arrival(event, config_path):
         raise ValueError("请在树莓派配置中填写已经确认的 K210 设备路径")
     coordinator = Coordinator(config)
     if "auto_stow" in config:
-        from verify_stowed_grasp import StowedGraspVerifier
-
         if config.get("close_only") is not True:
             raise ValueError("自动复位联调需要启用 close_only")
-        verifier = StowedGraspVerifier(config)
-
-        def run_and_verify(arrival, record):
-            verifier.service("is-active")
-            result = coordinator.run_pipeline(arrival, record)
-            if result.get("closure_confirmed") is not True:
-                raise RuntimeError("闭爪反馈未通过")
-            result["stow_verification"] = verifier.verify(record["run_id"])
-            result.update(status="stowed_verified", grasp_confirmed=True)
-            return result
-
-        coordinator.runner = run_and_verify
+        coordinator.runner = lambda arrival, record: coordinator.run_pipeline(arrival, record, auto_stow=True)
     return coordinator.handle(event)
 
 

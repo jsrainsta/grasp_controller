@@ -3,7 +3,7 @@
 PC currently owns the camera and dispatches the existing Pi HTTP executor.
 This is not yet the final Pi-owned coordinator or a general bottle detector.
 """
-import argparse,hashlib,json,os,time
+import argparse,hashlib,json,os,re,time
 from pathlib import Path
 from datetime import datetime
 from check_grasp_board import ROOT
@@ -52,6 +52,8 @@ def main():
     p.add_argument('--saved-plane',action='store_true',help='复用 --calibration 中的台面，仅用于预览')
     p.add_argument('--close-only',action='store_true',help='闭爪反馈稳定后等待现场收臂')
     p.add_argument('--result',type=Path)
+    p.add_argument('--stow-service',help=argparse.SUPPRESS)
+    p.add_argument('--stow-run-id',help=argparse.SUPPRESS)
     p.add_argument('--motion-profile',type=Path)
     p.add_argument('--board-profile',type=Path,help='指定板配置，默认按初图自动识别')
     p.add_argument('--fallback-motion-profile',type=Path)
@@ -65,6 +67,16 @@ def main():
         p.error('--saved-plane 仅支持 --preview 或 --hover-only')
     if (a.preview or a.hover_only) and (a.resume_hover or a.resume_approach):
         p.error('路径预览需要从观察位拍摄新场景')
+    verifier=None
+    if a.stow_service is not None or a.stow_run_id is not None:
+        if not (a.stow_service and a.stow_run_id and a.close_only and a.execute and a.result):
+            p.error('自动收臂须配合到站任务、--execute、--close-only 和 --result')
+        if re.fullmatch('[0-9a-f]{32}',a.stow_run_id) is None:
+            p.error('自动收臂需要有效的抓取记录编号')
+        from verify_stowed_grasp import StowedGraspVerifier
+        verifier=StowedGraspVerifier({'auto_stow':{'unit':a.stow_service},
+                                      'arm_url':a.arm_url,'results_dir':a.result.parent})
+        verifier.service('is-active')
     from vision_task import VisionTaskSession
     images=ROOT/'vision_grasp_images'/datetime.now().strftime('%Y%m%d')
     from grasp_medicine import medicine
@@ -77,7 +89,14 @@ def main():
             preload_detector()
         with VisionTaskSession(a.port,target['id'] if target else 'med_003',images=images,
                                baudrate=a.camera_baudrate,runner=runner) as camera:
-            run_trial(a,camera)
+            report=run_trial(a,camera)
+            if verifier is not None:
+                if report.get('closure_confirmed') is not True:
+                    raise RuntimeError('闭爪反馈未通过')
+                print('复用本轮 K210 串口，复位后拍照验收。',flush=True)
+                report['stow_verification']=verifier.verify(a.stow_run_id,camera)
+                report.update(status='stowed_verified',grasp_confirmed=True)
+                a.result.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     finally:
         close_worker()
 
@@ -290,5 +309,6 @@ def run_trial(a,camera):
         report.update(status='awaiting_stow_confirmation',closure_confirmed=True)
     save()
     print('整轮记录：',out)
+    return report
 
 if __name__=='__main__':main()

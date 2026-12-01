@@ -1,10 +1,12 @@
 """Coordinator behavior tests: no camera, HTTP, serial or hardware writes."""
 import json,tempfile,unittest
 from pathlib import Path
+from contextlib import contextmanager
 from unittest.mock import patch
 from grasp_controller import Coordinator,ControllerLock,prepare_empty_gripper
 from grasp_start_state import start_state_error
 from pi_arrival_grasp import handle_arrival
+from run_current_box_trial import main as run_trial_command
 
 class CoordinatorTests(unittest.TestCase):
     def setUp(self):
@@ -52,22 +54,71 @@ class CoordinatorTests(unittest.TestCase):
         fresh=coordinator.handle({**named,'request_id':'station-02'})
         self.assertEqual(fresh['target_id'],'acyclovir')
         self.assertFalse(fresh['deduplicated'])
-    def test_pi_arrival_accepts_another_medicine_with_existing_stow_verifier(self):
+    def test_pi_arrival_selects_the_in_process_stow_pipeline(self):
         event={**self.event,'target_id':'hydrocortisone_butyrate'}
         config={**self.config,'camera_port':'/dev/mock-k210','close_only':True,
                 'auto_stow':{'unit':'grasp-arm.service'}}
-        pipeline={'closure_confirmed':True,'jaw_target':510}
+        pipeline={'closure_confirmed':True,'jaw_target':510,'grasp_confirmed':True,
+                  'status':'stowed_verified','stow_verification':{'photo':'mock.jpg'}}
         with patch('pi_arrival_grasp.load_config',return_value=config), \
              patch('pi_arrival_grasp.Path') as device_path, \
-             patch.object(Coordinator,'run_pipeline',return_value=pipeline), \
-             patch('verify_stowed_grasp.StowedGraspVerifier') as verifier:
+             patch.object(Coordinator,'run_pipeline',return_value=pipeline) as run_pipeline:
             device_path.return_value.exists.return_value=True
-            verifier.return_value.verify.return_value={'photo':'mock.jpg'}
             result=handle_arrival(event,'mock-config.json')
         self.assertEqual(result['status'],'stowed_verified')
         self.assertEqual(result['target_id'],'hydrocortisone_butyrate')
         self.assertEqual(result['jaw_target'],510)
-        verifier.return_value.verify.assert_called_once_with(result['run_id'])
+        self.assertEqual(run_pipeline.call_args.kwargs,{'auto_stow':True})
+
+    def test_pi_trial_keeps_camera_open_until_stow_photo_is_verified(self):
+        directory=Path(self.tmp.name)
+        run_id='f'*32
+        path=directory/f'{run_id}_pipeline.json'
+        argv=['run_current_box_trial.py','--port','mock','--calibration','mock.json',
+              '--execute','--close-only','--result',str(path),'--stow-service','grasp-arm.service',
+              '--stow-run-id',run_id,'--yolo','红霉素软膏']
+        for valid in (True,False):
+            with self.subTest(jpeg_valid=valid):
+                events=[]
+                initial_photo=directory/'new-photo.jpg'
+                initial_photo.write_bytes(b'mock JPEG')
+                def capture(task_id):
+                    self.assertEqual(task_id,f'{run_id}-stow')
+                    events.append('capture')
+                    return {'status':'captured','image_path':str(initial_photo)}
+                @contextmanager
+                def session(*args,**kwargs):
+                    events.append('open')
+                    try:
+                        yield type('Camera',(),{'capture':staticmethod(capture)})()
+                    finally:
+                        events.append('close')
+                def grasp(args,camera):
+                    events.append('grasp')
+                    return {'status':'awaiting_stow_confirmation','closure_confirmed':True}
+                def check_jpeg(photo):
+                    self.assertEqual(Path(photo).parent,directory/f'{run_id}_stow')
+                    events.append('decode')
+                    return {'valid':valid}
+                joints=dict.fromkeys('123456',500)
+                with patch('sys.argv',argv), patch('vision_task.VisionTaskSession',side_effect=session), \
+                     patch('run_current_box_trial.run_trial',side_effect=grasp), \
+                     patch('box_segmentation.preload_detector',side_effect=lambda: events.append('yolo-preload')), \
+                     patch('box_segmentation.close_worker',side_effect=lambda: events.append('yolo-close')), \
+                     patch('verify_stowed_grasp.StowedGraspVerifier.service',side_effect=events.append), \
+                     patch('verify_stowed_grasp.StowedGraspVerifier.verify_pose',return_value=joints), \
+                     patch('verify_stowed_grasp.check_jpeg',side_effect=check_jpeg):
+                    if valid:
+                        run_trial_command()
+                        report=json.loads(path.read_text(encoding='utf-8'))
+                        self.assertEqual(report['status'],'stowed_verified')
+                        path.unlink()
+                    else:
+                        with self.assertRaisesRegex(ValueError,'复位照片'):
+                            run_trial_command()
+                        self.assertFalse(path.exists())
+                self.assertEqual(events,['is-active','yolo-preload','open','grasp','restart','capture',
+                                         'decode','close','yolo-close'])
     def test_parallel_controller_rejected(self):
         p=Path(self.tmp.name)/'controller.lock'
         with ControllerLock(p):

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -10,8 +11,6 @@ from urllib.error import URLError
 from collect_grasp_reference import read_arm
 from jpeg_integrity import check_jpeg
 from verify_same_box_grasp import stable_loaded
-from vision_task import VisionTaskSession
-from types import SimpleNamespace
 
 
 class StowedGraspVerifier:
@@ -39,7 +38,7 @@ class StowedGraspVerifier:
             raise ValueError("复位后夹爪反馈未通过")
         return state["joint_median"]
 
-    def verify(self, run_id):
+    def verify(self, run_id, camera):
         self.service("restart")
         deadline = time.monotonic() + 25
         while True:
@@ -56,13 +55,13 @@ class StowedGraspVerifier:
                     raise RuntimeError(f"复位反馈未通过：{error}") from error
                 time.sleep(0.5)
         directory = Path(self.config["results_dir"]) / f"{run_id}_stow"
-        runner = SimpleNamespace(target={"id": "med_003", "name": "阿昔洛韦乳膏"})
-        with VisionTaskSession(self.config["camera_port"], "med_003", images=directory,
-                               baudrate=self.config["camera_baudrate"], boot_wait=15,
-                               runner=runner) as camera:
-            capture = camera.capture(f"{run_id}-stow")
+        capture = camera.capture(f"{run_id}-stow")
         photo = capture.get("image_path")
-        if capture["status"] != "captured" or not photo or not check_jpeg(photo)["valid"]:
+        if capture["status"] != "captured" or not photo:
+            raise ValueError(f"复位照片采集失败：{capture.get('error')}，记录目录：{directory}")
+        directory.mkdir(parents=True, exist_ok=True)
+        photo = shutil.move(photo, str(directory / Path(photo).name))
+        if not check_jpeg(photo)["valid"]:
             raise ValueError(f"复位照片采集或校验失败，记录目录：{directory}")
         after = self.verify_pose()
         deltas = {joint: after[joint] - before[joint] for joint in before}
