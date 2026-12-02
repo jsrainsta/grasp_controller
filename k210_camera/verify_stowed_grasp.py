@@ -9,6 +9,7 @@ import time
 from urllib.error import URLError
 
 from collect_grasp_reference import read_arm
+from grasp_medicine import loaded_jaw_band
 from jpeg_integrity import check_jpeg
 from verify_same_box_grasp import stable_loaded
 
@@ -25,7 +26,7 @@ class StowedGraspVerifier:
         subprocess.run(["systemctl", "--user", action, "--", self.unit], check=True,
                        stdout=subprocess.DEVNULL, timeout=30)
 
-    def verify_pose(self):
+    def verify_pose(self, jaw_band):
         state = read_arm(self.config["arm_url"])
         positions = [{str(joint["id"]): joint["position"]
                       for joint in pose["data"]["joint_positions"]} for pose in state["pose_samples"]]
@@ -34,16 +35,17 @@ class StowedGraspVerifier:
         if any(state["joint_span"][joint] > 3 for joint in "23456"):
             raise ValueError("复位后关节反馈尚未稳定")
         jaws = [row["1"] for row in positions]
-        if not stable_loaded(jaws):
-            raise ValueError("复位后夹爪反馈未通过")
+        if not stable_loaded(jaws, jaw_band):
+            raise ValueError(f"复位后夹爪反馈未通过：回读 {jaws}，允许范围 {jaw_band[0]}–{jaw_band[1]}")
         return state["joint_median"]
 
-    def verify(self, run_id, camera):
+    def verify(self, run_id, camera, jaw_target):
+        jaw_band = loaded_jaw_band(jaw_target)
         self.service("restart")
         deadline = time.monotonic() + 25
         while True:
             try:
-                before = self.verify_pose()
+                before = self.verify_pose(jaw_band)
                 break
             except URLError as error:
                 remaining = deadline - time.monotonic()
@@ -63,7 +65,7 @@ class StowedGraspVerifier:
         photo = shutil.move(photo, str(directory / Path(photo).name))
         if not check_jpeg(photo)["valid"]:
             raise ValueError(f"复位照片采集或校验失败，记录目录：{directory}")
-        after = self.verify_pose()
+        after = self.verify_pose(jaw_band)
         deltas = {joint: after[joint] - before[joint] for joint in before}
         limits = {joint: 3 if joint == "1" else 5 for joint in deltas}
         print(f"收臂拍照关节反馈 run_id={run_id} 拍照前={before} 拍照后={after} 差值={deltas} 容差={limits}",

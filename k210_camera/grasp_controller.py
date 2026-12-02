@@ -140,6 +140,7 @@ class Coordinator:
         log=self.directory/(record['run_id']+'.log')
         command=[sys.executable,'-X','utf8',str(ROOT/'run_current_box_trial.py'),'--port',port,
                  '--camera-baudrate',str(self.config.get('camera_baudrate',921600)),
+                 '--camera-boot-wait',str(self.config.get('camera_boot_wait',5)),
                  '--arm-url',self.config['arm_url'],'--calibration',self.config['calibration'],
                  '--result',str(self.directory/(record['run_id']+'_pipeline.json')),
                  '--preview' if preview else '--execute']

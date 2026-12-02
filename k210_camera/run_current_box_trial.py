@@ -41,6 +41,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port',required=True)
     p.add_argument('--camera-baudrate',type=int,default=921600)
+    p.add_argument('--camera-boot-wait',type=float,default=5)
     p.add_argument('--yolo',metavar='药名')
     p.add_argument('--strength',type=int,metavar='闭合目标')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
@@ -88,13 +89,16 @@ def main():
         if target and not (a.resume_hover or a.resume_approach):
             preload_detector()
         with VisionTaskSession(a.port,target['id'] if target else 'med_003',images=images,
-                               baudrate=a.camera_baudrate,runner=runner) as camera:
+                               baudrate=a.camera_baudrate,boot_wait=a.camera_boot_wait,runner=runner) as camera:
             report=run_trial(a,camera)
             if verifier is not None:
                 if report.get('closure_confirmed') is not True:
                     raise RuntimeError('闭爪反馈未通过')
+                jaw_target=report.get('jaw_target')
+                if type(jaw_target) is not int:
+                    raise RuntimeError('抓取结果缺少本轮闭爪目标')
                 print('复用本轮 K210 串口，复位后拍照验收。',flush=True)
-                report['stow_verification']=verifier.verify(a.stow_run_id,camera)
+                report['stow_verification']=verifier.verify(a.stow_run_id,camera,jaw_target)
                 report.update(status='stowed_verified',grasp_confirmed=True)
                 a.result.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     finally:

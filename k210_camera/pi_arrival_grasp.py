@@ -16,6 +16,7 @@ def handle_arrival(event, config_path):
     if not isinstance(request_id, str) or not request_id.strip():
         raise ValueError("需要小车提供稳定的 request_id")
     config = load_config(config_path)
+    config.setdefault("camera_boot_wait", 15)
     port = config["camera_port"]
     if not port.startswith("/dev/") or not Path(port).exists():
         raise ValueError("请在树莓派配置中填写已经确认的 K210 设备路径")

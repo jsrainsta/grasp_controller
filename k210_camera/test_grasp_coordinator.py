@@ -62,13 +62,14 @@ class CoordinatorTests(unittest.TestCase):
                   'status':'stowed_verified','stow_verification':{'photo':'mock.jpg'}}
         with patch('pi_arrival_grasp.load_config',return_value=config), \
              patch('pi_arrival_grasp.Path') as device_path, \
-             patch.object(Coordinator,'run_pipeline',return_value=pipeline) as run_pipeline:
+             patch.object(Coordinator,'run_pipeline',autospec=True,return_value=pipeline) as run_pipeline:
             device_path.return_value.exists.return_value=True
             result=handle_arrival(event,'mock-config.json')
         self.assertEqual(result['status'],'stowed_verified')
         self.assertEqual(result['target_id'],'hydrocortisone_butyrate')
         self.assertEqual(result['jaw_target'],510)
         self.assertEqual(run_pipeline.call_args.kwargs,{'auto_stow':True})
+        self.assertEqual(run_pipeline.call_args.args[0].config['camera_boot_wait'],15)
 
     def test_pi_trial_keeps_camera_open_until_stow_photo_is_verified(self):
         directory=Path(self.tmp.name)
@@ -76,9 +77,10 @@ class CoordinatorTests(unittest.TestCase):
         path=directory/f'{run_id}_pipeline.json'
         argv=['run_current_box_trial.py','--port','mock','--calibration','mock.json',
               '--execute','--close-only','--result',str(path),'--stow-service','grasp-arm.service',
-              '--stow-run-id',run_id,'--yolo','红霉素软膏']
-        for valid in (True,False):
-            with self.subTest(jpeg_valid=valid):
+              '--stow-run-id',run_id,'--camera-boot-wait','15','--yolo','丁酸氢化可的松乳膏']
+        for valid,after_jaw,error in ((True,478,None),(False,478,'复位照片'),
+                                      (True,510,'夹爪反馈未通过')):
+            with self.subTest(jpeg_valid=valid,after_jaw=after_jaw):
                 events=[]
                 initial_photo=directory/'new-photo.jpg'
                 initial_photo.write_bytes(b'mock JPEG')
@@ -88,6 +90,7 @@ class CoordinatorTests(unittest.TestCase):
                     return {'status':'captured','image_path':str(initial_photo)}
                 @contextmanager
                 def session(*args,**kwargs):
+                    self.assertEqual(kwargs['boot_wait'],15)
                     events.append('open')
                     try:
                         yield type('Camera',(),{'capture':staticmethod(capture)})()
@@ -95,26 +98,30 @@ class CoordinatorTests(unittest.TestCase):
                         events.append('close')
                 def grasp(args,camera):
                     events.append('grasp')
-                    return {'status':'awaiting_stow_confirmation','closure_confirmed':True}
+                    return {'status':'awaiting_stow_confirmation','closure_confirmed':True,'jaw_target':515}
                 def check_jpeg(photo):
                     self.assertEqual(Path(photo).parent,directory/f'{run_id}_stow')
                     events.append('decode')
                     return {'valid':valid}
-                joints=dict.fromkeys('123456',500)
+                def feedback(jaw):
+                    joints={**dict.fromkeys('23456',500),'1':jaw}
+                    positions=[{'id':int(joint),'position':value} for joint,value in joints.items()]
+                    return {'pose_samples':[{'data':{'joint_positions':positions}}]*5,
+                            'joint_median':joints,'joint_span':dict.fromkeys(joints,0)}
                 with patch('sys.argv',argv), patch('vision_task.VisionTaskSession',side_effect=session), \
                      patch('run_current_box_trial.run_trial',side_effect=grasp), \
                      patch('box_segmentation.preload_detector',side_effect=lambda: events.append('yolo-preload')), \
                      patch('box_segmentation.close_worker',side_effect=lambda: events.append('yolo-close')), \
                      patch('verify_stowed_grasp.StowedGraspVerifier.service',side_effect=events.append), \
-                     patch('verify_stowed_grasp.StowedGraspVerifier.verify_pose',return_value=joints), \
+                     patch('verify_stowed_grasp.read_arm',side_effect=[feedback(478),feedback(after_jaw)]), \
                      patch('verify_stowed_grasp.check_jpeg',side_effect=check_jpeg):
-                    if valid:
+                    if error is None:
                         run_trial_command()
                         report=json.loads(path.read_text(encoding='utf-8'))
                         self.assertEqual(report['status'],'stowed_verified')
                         path.unlink()
                     else:
-                        with self.assertRaisesRegex(ValueError,'复位照片'):
+                        with self.assertRaisesRegex(ValueError,error):
                             run_trial_command()
                         self.assertFalse(path.exists())
                 self.assertEqual(events,['is-active','yolo-preload','open','grasp','restart','capture',
