@@ -10,6 +10,10 @@ MEDICINES = (
     ('hydrocortisone_butyrate', '丁酸氢化可的松乳膏', (12., 3.3, 2.4), 515),
 )
 
+BOTTLE = {'id':'omeprazole_bottle','name':'奥美拉唑肠溶胶囊','class_id':3,
+          'shape':'upright_cylinder','close_target':500,
+          'body_diameter_cm':3.8,'cap_diameter_cm':3.2,'height_cm':6.4,'body_height_cm':4.0}
+
 
 def _profile(index, entry):
     target_id, label, dimensions, close_target = entry
@@ -20,6 +24,8 @@ def _profile(index, entry):
 def medicine(name):
     if not isinstance(name,str):
         raise ValueError('药名必须是字符串')
+    if normalise_text(name.replace('挫','唑')) == normalise_text(BOTTLE['name']):
+        return dict(BOTTLE)
     for index, entry in enumerate(MEDICINES):
         if normalise_text(name) == normalise_text(entry[1]):
             return _profile(index, entry)
@@ -27,6 +33,8 @@ def medicine(name):
 
 
 def medicine_by_id(target_id):
+    if target_id == BOTTLE['id']:
+        return dict(BOTTLE)
     if target_id == ACYCLOVIR_ID:
         target_id = LEGACY_ACYCLOVIR_ID
     for index, entry in enumerate(MEDICINES):

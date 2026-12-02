@@ -47,6 +47,10 @@ class CaptureError(RuntimeError):
     pass
 
 
+class PhotoDataError(CaptureError):
+    """A requested image was damaged; a fresh capture may replace it."""
+
+
 class ReceiveCancelled(Exception):
     """Normal GUI shutdown while a command is waiting for UART data."""
 
@@ -259,8 +263,10 @@ class CaptureSession:
         self.begun = False
         self.assembler = PhotoAssembler()
 
-    def fail(self, reason):
+    def fail(self, reason, retryable=False):
         self.assembler.reset()
+        if retryable:
+            raise PhotoDataError(reason)
         if self.seq is not None:
             reason += "；拍照请求已接受，但照片未完整接收，板端结果未知。请勿自动重发。"
         raise CaptureError(reason)
@@ -273,7 +279,7 @@ class CaptureSession:
             self.fail("等待本次 photo_begin 超时")
         reason = self.assembler.expire(now)
         if reason:
-            self.fail(reason)
+            self.fail(reason, retryable=self.begun)
 
     def accept(self, message, now=None):
         now = time.monotonic() if now is None else now
@@ -319,7 +325,7 @@ class CaptureSession:
                 photo["request_id"] = self.request_id
             return photo
         except TransferError as error:
-            self.fail("本次照片校验失败：" + str(error))
+            self.fail("本次照片校验失败：" + str(error), retryable=self.seq is not None)
 
 
 def _check_capture_pong(pong):
@@ -336,6 +342,43 @@ def _check_capture_pong(pong):
 def _receive_requested_photo(connection, output, show=False, on_photo=None,
                              boot_wait=CAPTURE_BOOT_WAIT, on_state=None,
                              on_requested_photo=None, exposure_scale=None):
+    for attempt in range(2):
+        try:
+            return _receive_requested_photo_once(
+                connection, output, show, on_photo,
+                boot_wait if attempt == 0 else 0, on_state,
+                on_requested_photo, exposure_scale)
+        except PhotoDataError as error:
+            if attempt:
+                raise CaptureError("补拍一次后图像仍损坏：" + str(error)) from error
+            print("本次图像损坏，等待相机空闲后重新拍一次：", error, flush=True)
+            if on_state is not None:
+                on_state("receiving", "图像损坏，正在等待相机空闲并补拍一次。")
+            _wait_capture_idle(connection)
+
+
+def _wait_capture_idle(connection):
+    # PING consumes residual photo packets, matching only its own fresh ID.
+    # Never reopen the serial port or resend an arm command here.
+    deadline = time.monotonic() + CAPTURE_HANDSHAKE_TIMEOUT
+    while time.monotonic() < deadline:
+        try:
+            pong = exchange_ping(connection, uuid.uuid4().hex[:16],
+                                 min(2.0, max(0.01, deadline-time.monotonic())))
+        except (RuntimeError, TimeoutError):
+            continue
+        if type(pong.get("busy")) is not bool:
+            raise CaptureError("补拍前未取得有效相机忙闲状态，未发送补拍指令")
+        if not pong["busy"]:
+            _check_capture_pong(pong)
+            return
+        time.sleep(0.1)
+    raise CaptureError("补拍前等待相机空闲超时，未发送补拍指令")
+
+
+def _receive_requested_photo_once(connection, output, show=False, on_photo=None,
+                                  boot_wait=CAPTURE_BOOT_WAIT, on_state=None,
+                                  on_requested_photo=None, exposure_scale=None):
     # Finish PING before sending capture, so PING cannot consume photo packets.
     # A persistent session passes zero: no reopening or boot delay per photo.
     if boot_wait:
@@ -385,7 +428,7 @@ def _receive_requested_photo(connection, output, show=False, on_photo=None,
             buffer.clear()
             discarding = not chunk.endswith(b"\n")
             if session.begun:
-                session.fail("照片传输中收到过长消息")
+                session.fail("照片传输中收到过长消息", retryable=True)
             continue
         if not buffer.endswith(b"\n"):
             continue
@@ -399,7 +442,7 @@ def _receive_requested_photo(connection, output, show=False, on_photo=None,
                 raise ValueError("消息必须是 JSON 对象")
         except (UnicodeDecodeError, ValueError):
             if session.begun:
-                session.fail("照片传输中收到损坏消息")
+                session.fail("照片传输中收到损坏消息", retryable=True)
             continue
         previous_seq = session.seq
         photo = session.accept(message)
@@ -423,6 +466,13 @@ def _receive_requested_photo(connection, output, show=False, on_photo=None,
         if photo is not None:
             transfer_finished = time.perf_counter()
             path = save_photo(photo, output)
+            if __package__:
+                from .jpeg_integrity import check_jpeg
+            else:
+                from jpeg_integrity import check_jpeg
+            integrity = check_jpeg(path)
+            if not integrity["valid"]:
+                raise PhotoDataError("JPEG 解码校验失败：{}；坏图保留于 {}".format(integrity, path))
             saved_at = time.perf_counter()
             print("本次请求照片接收成功：{} 字节，校验通过。".format(photo["size"]))
             print("已保存：", path)

@@ -47,10 +47,10 @@ def image_masks(path):
             for encoded in packet["masks"]]
 
 
-def image_detections(path):
+def image_detections(path, model_path=None):
     interpreter = os.environ.get("GRASP_YOLO_PYTHON", sys.executable)
     path = Path(path).resolve()
-    return _predict(interpreter, str(path), path.stat().st_mtime_ns, "detect")["detections"]
+    return _predict(interpreter, str(path), path.stat().st_mtime_ns, "detect", model_path)["detections"]
 
 
 def optional_image_masks(path):
@@ -63,15 +63,17 @@ def optional_image_masks(path):
         return None
 
 
-def start_worker(interpreter, task):
+def start_worker(interpreter, task, model_path=None):
     global _worker, _worker_key
-    if _worker_key != (interpreter, task):
+    if _worker_key != (interpreter, task, model_path):
         close_worker()
     if _worker is None:
-        _worker = subprocess.Popen([interpreter, "-u", "-X", "utf8", __file__, "--worker", task],
+        command=[interpreter, "-u", "-X", "utf8", __file__, "--worker", task]
+        if model_path: command.extend(['--model',str(model_path)])
+        _worker = subprocess.Popen(command,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    text=True, encoding="utf-8")
-        _worker_key = (interpreter, task)
+        _worker_key = (interpreter, task, model_path)
 
 
 def preload_detector():
@@ -87,9 +89,9 @@ def read_packet(timeout):
 
 
 @lru_cache(maxsize=8)
-def _predict(interpreter, path, modified, task):
+def _predict(interpreter, path, modified, task, model_path=None):
     global _executor, _worker_ready
-    start_worker(interpreter, task)
+    start_worker(interpreter, task, model_path)
     if _executor is None:
         _executor = ThreadPoolExecutor(max_workers=1)
     try:
@@ -137,7 +139,7 @@ def overview_mask(masks, shape, ocr):
     return masks[matched.pop()] if len(matched) == 1 else None
 
 
-def serve(*, self_check=False, task="segment"):
+def serve(*, self_check=False, task="segment", model_path=None):
     # Keep the protocol stream separate from Ultralytics startup messages.
     protocol = sys.stdout
     sys.stdout = sys.stderr
@@ -153,12 +155,14 @@ def serve(*, self_check=False, task="segment"):
     from ultralytics import YOLO
     torch.set_num_threads(min(6, torch.get_num_threads()))
     detecting = task == "detect"
-    model = YOLO(str(WORKSPACE / ("yolo/exp_v5_detect.pt" if detecting else "yolo/expv4s.pt")))
+    model = YOLO(str(model_path or WORKSPACE / ("yolo/exp_v5_detect.pt" if detecting else "yolo/expv4s.pt")))
     if detecting:
         from grasp_medicine import MEDICINES
         if any(model.names.get(i) != row[1] for i, row in enumerate(MEDICINES)):
             raise ValueError("检测权重类别与药盒配置不一致")
-    options = (dict(imgsz=416, conf=.25) if detecting
+        if model_path and model.names.get(3,'').replace('挫','唑')!='奥美拉唑肠溶胶囊':
+            raise ValueError('指定的新权重第3类不是奥美拉唑药瓶')
+    options = (dict(imgsz=640 if model_path else 416, conf=.25) if detecting
                else dict(imgsz=640, conf=.65, retina_masks=True))
     if self_check or detecting:
         model.predict(np.zeros((480, 640, 3), np.uint8), **options, device="cpu", verbose=False)
@@ -185,7 +189,8 @@ def serve(*, self_check=False, task="segment"):
 if __name__ == "__main__":
     protocol = sys.stdout
     try:
-        serve(self_check="--self-check" in sys.argv, task="detect" if "detect" in sys.argv else "segment")
+        model_path=sys.argv[sys.argv.index('--model')+1] if '--model' in sys.argv else None
+        serve(self_check="--self-check" in sys.argv, task="detect" if "detect" in sys.argv else "segment",model_path=model_path)
     except Exception as error:
         if "--worker" in sys.argv:
             print(json.dumps({"error":str(error)}), file=protocol, flush=True)

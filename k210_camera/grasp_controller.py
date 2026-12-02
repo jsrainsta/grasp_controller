@@ -42,6 +42,10 @@ def load_config(path):
         raise ValueError('object_profile 须保留旧版默认值 med_003、10.5×3.4×2.5cm 和 520；新药盒由抓取目录定义')
     for name in ('calibration','results_dir'):
         c[name]=str((path.parent/c[name]).resolve())
+    if 'yolo_python' in c:
+        if not isinstance(c['yolo_python'],str) or not c['yolo_python'].strip():
+            raise ValueError('yolo_python 须为 YOLO 解释器路径')
+        c['yolo_python']=str((path.parent/c['yolo_python']).resolve())
     if c.get('board_profile'):
         board_profile=(path.parent/c['board_profile']).resolve()
         if not board_profile.is_file():raise ValueError('找不到所选的标定板配置文件')
@@ -65,6 +69,11 @@ def resolve_port(value):
     if len(found)!=1:raise ValueError('无法唯一确定K210串口；在配置中填写稳定设备路径，不自动选择多个CH340之一')
     return found[0]
 
+def yolo_python(config, detecting):
+    configured = config.get('yolo_python',sys.executable) if detecting else None
+    return os.environ.get('GRASP_YOLO_PYTHON') or configured
+
+
 def check_environment(config):
     modules=('numpy','cv2','serial','PIL','rapidocr','onnxruntime')
     missing=[m for m in modules if importlib.util.find_spec(m) is None]
@@ -74,7 +83,9 @@ def check_environment(config):
            ROOT.parent/'arm_service_review/received_20261105/arm_service/kinematics.py',
            ROOT.parent/'arm_service_review/received_20261105/config.serial.integration.json']
     detecting=bool(config.get('yolo'))
-    inference_python=os.environ.get('GRASP_YOLO_PYTHON',sys.executable if detecting else None)
+    bottle=bool(detecting and medicine(config['yolo']).get('shape')=='upright_cylinder')
+    detector_model='yolo/exp_v5.1_detect.pt' if bottle else ('yolo/exp_v5_detect.pt' if detecting else 'yolo/expv4s.pt')
+    inference_python=yolo_python(config,detecting)
     files.append(ROOT/'box_segmentation.py')
     absent=[str(p) for p in files if not p.is_file()]
     missing_features=[]
@@ -86,22 +97,25 @@ def check_environment(config):
             if not hasattr(getattr(cv2,'aruco',None),attr):missing_features.append('cv2.aruco.'+attr)
     inference_error=None
     if inference_python:
-        optional_files=(Path(inference_python),ROOT.parent/('yolo/exp_v5_detect.pt' if detecting else 'yolo/expv4s.pt'))
+        optional_files=(Path(inference_python),ROOT.parent/detector_model)
         optional_missing=[str(path) for path in optional_files if not path.is_file()]
         if optional_missing:
             inference_error='缺少 YOLO 文件：'+', '.join(optional_missing)
         else:
             try:
-                probe=subprocess.run([inference_python,'-B','-X','utf8',str(ROOT/'box_segmentation.py'),'--self-check',
-                                      'detect' if detecting else 'segment'],
+                probe_command=[inference_python,'-B','-X','utf8',str(ROOT/'box_segmentation.py'),'--self-check',
+                               'detect' if detecting else 'segment']
+                if bottle:probe_command.extend(['--model',str(ROOT.parent/detector_model)])
+                probe=subprocess.run(probe_command,
                                      capture_output=True,encoding='utf-8',errors='replace',timeout=45)
                 if probe.returncode:
                     inference_error=(probe.stderr.strip().splitlines() or ['YOLO 自检失败'])[-1]
             except (OSError,subprocess.TimeoutExpired) as error:
                 inference_error=str(error)
     return {'type':'controller_environment_check','missing_modules':missing,'missing_files':absent,
-            'missing_opencv_features':missing_features,'box_segmentation':'exp_v5_detect' if detecting else ('expv4s' if inference_python else 'legacy'),
+            'missing_opencv_features':missing_features,'box_segmentation':'exp_v5.1_detect' if bottle else ('exp_v5_detect' if detecting else ('expv4s' if inference_python else 'legacy')),
             'yolo_inference_error':inference_error,
+            'yolo_python':inference_python,
             'ready_for_connection_check':not missing and not absent and not missing_features and (not detecting or inference_error is None),
             'hardware_commands_sent':False,
             'independent_full_run_validated':False,'pi_hardware_validated':False}
@@ -112,6 +126,9 @@ class Coordinator:
         self.runner=runner or self.run_pipeline
     def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
         target=self.event_target(event)
+        bottle=bool(target and target.get('shape')=='upright_cylinder')
+        if bottle and (auto_stow or self.config.get('resume_hover') or self.config.get('resume_approach')):
+            raise ValueError('药瓶试验尚不支持药盒接续记录或自动收臂；请单独完成本轮药瓶试验')
         port=resolve_port(self.config['camera_port'])
         # Fresh status before opening serial or dispatching motion. A held box
         # must never be silently opened for the next arrival.
@@ -140,6 +157,16 @@ class Coordinator:
             command.extend(['--fallback-motion-profile',self.config['fallback_motion_profile']])
         if self.config.get('board_profile'):
             command.extend(['--board-profile',self.config['board_profile']])
+        if bottle:
+            command=[sys.executable,'-X','utf8',str(ROOT/'run_bottle_trial.py'),'--port',port,
+                     '--camera-baudrate',str(self.config.get('camera_baudrate',921600)),
+                     '--arm-url',self.config['arm_url'],'--calibration',self.config['calibration'],
+                     '--result',str(self.directory/(record['run_id']+'_pipeline.json')),
+                     '--preview' if preview else '--execute']
+            if self.config.get('board_profile'):
+                command.extend(['--board-profile',self.config['board_profile']])
+            if self.config.get('strength') is not None:
+                command.extend(['--strength',str(self.config['strength'])])
         close_only=self.config.get('close_only') is True
         if close_only and not preview:
             command.append('--close-only')
@@ -147,9 +174,12 @@ class Coordinator:
             command.extend(['--stow-service',self.config['auto_stow']['unit'],
                             '--stow-run-id',record['run_id']])
         tail=deque(maxlen=80)
+        child_env=None
+        if target:
+            child_env={**os.environ,'GRASP_YOLO_PYTHON':yolo_python(self.config,detecting=True)}
         with log.open('w',encoding='utf-8') as stream:
             process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                                     text=True,encoding='utf-8',errors='replace')
+                                     text=True,encoding='utf-8',errors='replace',env=child_env)
             try:
                 for line in process.stdout:
                     stream.write(line);stream.flush()
@@ -164,12 +194,20 @@ class Coordinator:
                     # have bounded task/vision waits; no reset/stop is sent.
                     process.wait()
         if code:
+            if bottle:
+                report_path=self.directory/(record['run_id']+'_pipeline.json')
+                detail=json.loads(report_path.read_text(encoding='utf-8')) if report_path.exists() else {}
+                raise RuntimeError('药瓶流程失败：'+str(detail.get('error') or '\n'.join(tail))+'；日志：'+str(log))
             reason=next((line for line in reversed(tail) if line.startswith(('ValueError:','RuntimeError:','OSError:','PermissionError:','TimeoutError:'))),'未取得具体错误')
             raise RuntimeError('抓取流程失败：'+reason+'；日志：'+str(log))
         result=json.loads((self.directory/(record['run_id']+'_pipeline.json')).read_text(encoding='utf-8'))
         if result.get('selected_motion_profile'):
             record['motion_profile']=result['selected_motion_profile']
         if preview:return result
+        if bottle:
+            if result.get('status')!='bottle_trial_completed':
+                raise RuntimeError('药瓶未完成闭爪及提取动作：'+str(result.get('error',result.get('status'))))
+            return result
         if auto_stow:
             if (result.get('status')!='stowed_verified' or result.get('closure_confirmed') is not True
                     or result.get('grasp_confirmed') is not True or not result.get('stow_verification')):
@@ -221,7 +259,12 @@ class Coordinator:
                 result=self.runner(event,r)
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
-                if (self.config.get('close_only') is True and isinstance(result,dict)
+                if (target and target.get('shape')=='upright_cylinder' and isinstance(result,dict)
+                        and result.get('status')=='bottle_trial_completed'):
+                    r.update(status='bottle_trial_completed',closure_confirmed=True,grasp_confirmed=False,
+                             travel_allowed=False,pipeline=result,
+                             outcome_note='闭爪及提取动作完成；实际夹到请现场确认，日报夹到即成功')
+                elif (self.config.get('close_only') is True and isinstance(result,dict)
                         and result.get('closure_confirmed') is True and result.get('status')=='awaiting_stow_confirmation'):
                     r.update(status='awaiting_stow_confirmation',closure_confirmed=True,pipeline=result)
                 elif not isinstance(result,dict) or result.get('grasp_confirmed') is not True:
@@ -327,7 +370,7 @@ def main():
     coordinator=Coordinator(c)
     if a.once:
         r=coordinator.handle({'type':'arrival','status':'OK','request_id':a.once})
-        print(json.dumps(r,ensure_ascii=False,indent=2));sys.exit(0 if r['status']=='held_verified' else 1)
+        print(json.dumps(r,ensure_ascii=False,indent=2));sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
     print('等待到站OK；每行一个JSON事件或OK。相同request_id不会重复抓取。',flush=True)
     for line in sys.stdin:
         if not line.strip():continue
