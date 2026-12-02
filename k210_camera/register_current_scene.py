@@ -12,6 +12,7 @@ from fit_grasp_handeye import camera_candidates, discrepancy
 from observe_grasp_target import clipped_box_top,locate
 from box_rim_geometry import RimEvidence,face_corners,refine_grounded_rim
 from board_marker_pose import marker_plane_candidates_with_contrast
+from grasp_medicine import confirmed_target, observation_target
 from grasp_motion_profile import DEFAULT_FIXED_WRIST_ALIGNMENT_DEG,load_motion_profile
 
 def robust_board_pose_candidates(board,K,D,*,minimum_hull_fraction=None):
@@ -97,7 +98,8 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
              board_profile=None):
     o=json.loads(path.read_text(encoding='utf-8'))
     detection=o.get('detection')
-    if detection is not None and detection['selected'] is None:
+    target=observation_target(o)
+    if (detection is not None or target is not None) and not confirmed_target(o):
         raise ValueError('首图未找到唯一指定药盒')
     previous=None
     if saved_plane:
@@ -113,7 +115,7 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
         b=inspect(Path(o['image']),board_profile)
         if previous_registration is not None:
             previous=json.loads(Path(previous_registration).read_text(encoding='utf-8'))
-            if (previous.get('detection') or {}).get('target') != (detection or {}).get('target'):
+            if observation_target(previous) != target:
                 raise ValueError('重拍前后的目标配置不同')
             previous_profile=previous['scene_registration'].get('board_profile')
             if previous_profile is not None and previous_profile != b['profile']:
@@ -155,7 +157,7 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
     image=cv2.imdecode(np.frombuffer(Path(o['image']).read_bytes(),np.uint8),cv2.IMREAD_COLOR)
     o['calibration']=str(calpath.resolve())
     o['geometry']=locate(image,o['ocr'],o['before']['joint_median'],best,camera_override=camera,
-                         image_path=o['image'],detection=detection)
+                         image_path=o['image'],detection=detection,ocr_target=o.get('target'))
     o['scene_registration']=cal['scene_registration']
     if o['geometry']['selected'] is None:
         outline=o['geometry']['outline']
@@ -166,7 +168,7 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
         message='新场景中药盒边界拟合失败，'+detail
         if not saved_plane:
             if detection is None:
-                frame_points=clipped_box_top(image,o['ocr'])
+                frame_points=clipped_box_top(image,o['ocr']) if target is None else None
             else:
                 x1,y1,x2,y2=detection['selected']['xyxy']
                 frame_points=[[x1,y1],[x2,y1]] if y1<=6 else None

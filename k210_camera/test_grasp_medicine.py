@@ -1,11 +1,17 @@
 """Regression checks for selecting one detected package and applying its height."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from grasp_medicine import loaded_jaw_band, medicine, motion_for_box
+import cv2
+from grasp_medicine import confirmed_target, loaded_jaw_band, medicine, motion_for_box
 from verify_same_box_grasp import stable_loaded
 import numpy as np
 from observe_grasp_target import choose_rim_by_text, detection_face_filter, select_detection
+import observe_grasp_target as observation
 
 
 class MedicineDetectionTests(unittest.TestCase):
@@ -60,3 +66,62 @@ class MedicineDetectionTests(unittest.TestCase):
         self.assertEqual(tuned['grasp_region']['tcp_height_target_cm'],1.9)
         self.assertEqual(tuned['grasp_region']['tcp_height_range_cm'],[1.,2.15])
         self.assertEqual(motion['grasp_region']['tcp_height_target_cm'],2.)
+
+    def test_yolo_miss_runs_ocr_for_requested_medicine_on_same_image(self):
+        for name in ('红霉素软膏', '丁酸氢化可的松乳膏'):
+            with self.subTest(name=name), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                target = medicine(name)
+                photo = root / 'fresh.jpg'
+                self.assertTrue(cv2.imwrite(str(photo), np.zeros((480,640,3), dtype=np.uint8)))
+                calibration = root / 'calibration.json'
+                calibration.write_text(json.dumps({'candidates':[{'mount_hypothesis':'pitch_tool',
+                    'max_validation_position_cm':0, 'max_validation_orientation_deg':0}]}), encoding='utf-8')
+                ocr = {'target_selection':{'status':'target_found','recognized_id':target['id']},
+                       'lines':[{'text':name,'confidence':.9,'polygon':[[10,10],[20,10],[20,20],[10,20]]}]}
+                feedback = {'joint_median':{'2':496}, 'joint_span':{'2':0}, 'joint_mad':{'2':0}}
+                camera = SimpleNamespace(capture=lambda *_: {'status':'captured','image_path':str(photo)})
+                with patch.object(observation,'ROOT',root), \
+                     patch.object(observation,'read_arm',return_value=feedback), \
+                     patch.object(observation,'check_jpeg',return_value={'valid':True}), \
+                     patch.object(observation,'image_detections',return_value=[]), \
+                     patch.object(observation,'tie_ocr_runner') as ocr_runner, \
+                     patch.object(observation,'locate',return_value={'metric_candidates':[]}) as locate:
+                    ocr_runner.return_value.run.return_value = ocr
+                    observation.main(['--calibration',str(calibration),'--yolo',name],camera=camera)
+                ocr_runner.assert_called_once_with(target['id'])
+                ocr_runner.return_value.run.assert_called_once_with(photo,root/'ocr_results')
+                self.assertEqual(locate.call_args.kwargs['ocr_target'],target)
+                report = json.loads(next((root/'vision_grasp_results').glob('*.json')).read_text(encoding='utf-8'))
+                self.assertEqual(report['yolo_attempt']['status'],'target_missing')
+                self.assertTrue(confirmed_target(report))
+                report['ocr']['target_selection']['recognized_id'] = 'med_003'
+                self.assertFalse(confirmed_target(report))
+
+    def test_ocr_box_edges_use_requested_dimensions_and_reject_two_label_locations(self):
+        target = medicine('丁酸氢化可的松乳膏')
+        length,width,height = target['dimensions_cm']
+        intrinsic = json.loads((observation.ROOT/'camera_calibration_results'/
+                                 'diagnostic_20261026_58dc9618/intrinsics_candidate.json').read_text(encoding='utf-8'))
+        z = 32. - height
+        corners = np.array([[-length/2,-width/2,z],[length/2,-width/2,z],
+                            [length/2,width/2,z],[-length/2,width/2,z]])
+        pixels,_ = cv2.projectPoints(corners,np.zeros(3),np.zeros(3),
+            np.array(intrinsic['camera_matrix_px']),np.array(intrinsic['distortion_coefficients']))
+        pixels = pixels.reshape(4,2)
+        polygon = (pixels.mean(axis=0) + .25 * (pixels - pixels.mean(axis=0))).tolist()
+        label = {'text':target['name'],'confidence':.9,'polygon':polygon}
+        board = np.eye(4)
+        board[2,3] = 32.
+        handeye = {'T_mount_camera_cm':np.eye(4),'T_base_board_cm':board}
+        image = np.zeros((480,640,3), dtype=np.uint8)
+        outline = {'candidates':[{'corners_pixel':pixels.tolist()}]}
+        with patch.object(observation,'robot_frame',return_value=np.eye(4)), \
+             patch.object(observation,'detect',side_effect=lambda *_args,**_kw:dict(outline)) as detect:
+            result = observation.locate(image,{'lines':[label]}, {}, handeye,ocr_target=target)
+            self.assertIsNotNone(result['selected'])
+            self.assertEqual(result['assumed_box_dimensions_cm'],[12.,3.3,2.4])
+            self.assertEqual(detect.call_args.args[2],target['name'])
+            second_label = {**label,'polygon':(np.asarray(polygon) + [300,0]).tolist()}
+            ambiguous = observation.locate(image,{'lines':[label,second_label]}, {}, handeye,ocr_target=target)
+            self.assertIsNone(ambiguous['selected'])

@@ -102,7 +102,7 @@ def main():
 
 
 def run_trial(a,camera):
-    from grasp_medicine import confirmed_target, medicine
+    from grasp_medicine import confirmed_target, medicine, observation_target
     from grasp_motion_profile import load_motion_profile
     from observe_grasp_target import main as observe
     from register_current_scene import BoardPoseAmbiguous,ObservationBoxEdgeUnclear,register
@@ -175,8 +175,7 @@ def run_trial(a,camera):
             save()
     common=('--port',a.port,'--arm-url',a.arm_url)
     def check_resume_target(registered):
-        detected=json.loads(registered.read_text(encoding='utf-8')).get('detection')
-        saved_target=detected['target'] if detected else None
+        saved_target=observation_target(json.loads(registered.read_text(encoding='utf-8')))
         if (saved_target and saved_target['id']) != (target and target['id']):
             raise ValueError('接续参数与原场景目标不一致')
     seed_args=[]

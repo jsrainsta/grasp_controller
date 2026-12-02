@@ -14,7 +14,7 @@ import numpy as np
 from check_grasp_board import ROOT
 from box_rim_geometry import overview_rim
 from box_segmentation import coverage, image_detections, optional_image_masks, overview_mask, polygon_mask
-from grasp_medicine import confirmed_target, medicine
+from grasp_medicine import confirmed_target, medicine, target_ocr_lines
 from box_rim_geometry import associated
 from functools import lru_cache
 
@@ -96,13 +96,15 @@ def detection_face_filter(detection):
     return accepts
 
 
-def locate(im, ocr, joints, handeye, camera_override=None, *, image_path=None, detection=None):
+def locate(im, ocr, joints, handeye, camera_override=None, *, image_path=None, detection=None, ocr_target=None):
     if detection is not None:
         def read_text():
             return tie_ocr_runner(detection['target']['id']).run(
                 Path(image_path),ROOT/'ocr_results')['lines']
         return _locate(im, ocr, joints, handeye, camera_override, detection=detection,
                        read_tie_text=read_text if image_path else None)
+    if ocr_target is not None:
+        return _locate(im, ocr, joints, handeye, camera_override, ocr_target=ocr_target)
     result = _locate(im, ocr, joints, handeye, camera_override)
     if result['selected'] is not None or result['outline'].get('frame_edge'):
         return result
@@ -121,7 +123,7 @@ def locate(im, ocr, joints, handeye, camera_override=None, *, image_path=None, d
 
 
 def _locate(im, ocr, joints, handeye, camera_override, *, box=None, detection=None,
-            prefer_rim=False, read_tie_text=None):
+            prefer_rim=False, read_tie_text=None, ocr_target=None):
     intrinsic = json.loads((ROOT/'camera_calibration_results'/'diagnostic_20261026_58dc9618'/'intrinsics_candidate.json').read_text(encoding='utf-8'))
     K,D = np.array(intrinsic['camera_matrix_px']),np.array(intrinsic['distortion_coefficients'])
     camera = robot_frame(joints,nominal_model(),'pitch_tool') @ np.array(handeye['T_mount_camera_cm'])
@@ -129,11 +131,14 @@ def _locate(im, ocr, joints, handeye, camera_override, *, box=None, detection=No
         camera=np.array(camera_override,dtype=np.float64)
     board = np.array(handeye['T_base_board_cm'])
     normal = board[:3,2]
-    dimensions = (10.5,3.4,2.5) if detection is None else detection['target']['dimensions_cm']
+    target = detection['target'] if detection is not None else ocr_target
+    dimensions = target['dimensions_cm'] if target else (10.5,3.4,2.5)
     length,width,height = dimensions
     surface = board[:3,3]-normal*height
     face_filter = None if detection is None else detection_face_filter(detection)
-    name = '阿昔洛韦乳膏' if detection is None else detection['target']['name']
+    name = target['name'] if target else '阿昔洛韦乳膏'
+    if ocr_target is not None:
+        ocr = {**ocr, 'lines': target_ocr_lines(ocr, ocr_target)}
     outline = detect(im,ocr,name,accept_face=face_filter)
     def inside_target(corners):
         return coverage(box, polygon_mask(box.shape, corners)) >= .85
@@ -152,7 +157,7 @@ def _locate(im, ocr, joints, handeye, camera_override, *, box=None, detection=No
                 diagnostics['resolved_by']='ocr_name_position'
             return selected
         identity=[row['polygon'] for row in ocr.get('lines',[])
-                  if name_matches(row.get('text',''), '阿昔洛韦乳膏') and row.get('confidence',0)>=.8]
+                  if name_matches(row.get('text',''), name) and row.get('confidence',0)>=.8]
         fitted=overview_rim(cv2.cvtColor(im,cv2.COLOR_BGR2GRAY),K,D,
                             np.linalg.solve(camera,board),dimensions,identity,
                             accept_face=inside_target if box is not None else face_filter,
@@ -220,6 +225,14 @@ def _locate(im, ocr, joints, handeye, camera_override, *, box=None, detection=No
         supported.append(row)
     supported.sort(key=lambda row:row['dimensional_error']+row['orthogonality_error'])
     accepted = [r for r in supported if r['geometry_supported']]
+    if ocr_target is not None:
+        # Require all readings of the requested name to agree on one box.
+        polygons = [row['polygon'] for row in ocr['lines']]
+        accepted = [r for r in accepted if polygons and all(
+            associated(np.asarray(r['corners_pixel'],np.float32), [polygon]) for polygon in polygons)]
+        if len(accepted) != 1:
+            outline['reason'] = 'OCR 药名无法唯一关联到通过几何验收的盒边'
+            accepted = []
     if detection is not None and not accepted and outline['candidates'] and not prefer_rim and 'metric_edge_fit' not in outline:
         return _locate(im,ocr,joints,handeye,camera_override,detection=detection,prefer_rim=True,
                        read_tie_text=read_tie_text)
@@ -279,11 +292,17 @@ def main(argv=None, camera=None):
     report = {'type':'commissioning_box_observation','image':str(path),'sha256':hashlib.sha256(raw).hexdigest(),
               'before':before,'after':after,'ocr':ocr,'calibration':str(args.calibration.resolve()),
               'jpeg_integrity':integrity,'arm_motion_commands_sent':False}
-    if args.yolo:
-        report['detection'] = select_detection(path,target)
+    if target:
+        detection = select_detection(path,target)
+        if detection['status'] == 'target_missing':
+            print(f"YOLO 未检测到{target['name']}，尝试用同一张图做 OCR 和盒边拟合。",flush=True)
+            ocr = tie_ocr_runner(target['id']).run(path,ROOT/'ocr_results')
+            report.update(target=target, yolo_attempt=detection, ocr=ocr)
+        else:
+            report['detection'] = detection
     if confirmed_target(report):
         report['geometry'] = locate(im,ocr,before['joint_median'],best,image_path=None if args.yolo else path,
-                                    detection=report.get('detection'))
+                                    detection=report.get('detection'),ocr_target=report.get('target'))
     else:
         report['geometry'] = None
     directory=ROOT/'vision_grasp_results'
@@ -301,6 +320,8 @@ def main(argv=None, camera=None):
     print('观察记录：',out)
     print('定位候选：',json.dumps(report.get('geometry',{}).get('selected') if report['geometry'] else None,ensure_ascii=False))
     if args.yolo and not confirmed_target(report):
+        if 'yolo_attempt' in report:
+            raise ValueError(f"YOLO 漏检，OCR 未确认指定药盒全名：{target['name']}")
         raise ValueError('首图未找到唯一指定药盒：'+report['detection']['status'])
 
 

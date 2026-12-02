@@ -23,7 +23,7 @@ from grasp_approach_policy import in_grasp_region,GRASP_REGION
 from grasp_motion_profile import load_motion_profile,pitch_in_profile
 from fit_grasp_handeye import robot_frame,preview_wrist_alignment
 from register_current_scene import undirected_angle_deg
-from grasp_medicine import loaded_jaw_band, medicine, motion_for_box
+from grasp_medicine import loaded_jaw_band, medicine, motion_for_box, observation_target
 
 def stable_loaded(samples, band=loaded_jaw_band(520)):
     # Same physical box only. This is not contact/force/grasp detection.
@@ -97,7 +97,7 @@ def main(argv=None, camera_session=None):
     observer=GraspVisualObserver(Path(journal['source']),Path(journal['tcp_profile']))
     motion=motion_for_box(motion,observer.observation)
     observer.restore_grounded_journal(journal)
-    observed_target=observer.observation.get('detection',{}).get('target')
+    observed_target=observation_target(observer.observation)
     capture_target=medicine(observed_target['name'] if observed_target else '阿昔洛韦乳膏')
     if observed_target and observed_target['id']!=capture_target['id']:
         raise ValueError('闭爪前药名与目标编号不一致')

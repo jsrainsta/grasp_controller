@@ -39,10 +39,27 @@ def loaded_jaw_band(close_target):
     return close_target-40,close_target-15
 
 
+def observation_target(observation):
+    return observation.get('target') or (observation.get('detection') or {}).get('target')
+
+
+def target_ocr_lines(ocr, target):
+    name = normalise_text(target['name'])
+    return [line for line in ocr.get('lines', [])
+            if line.get('confidence', 0) >= .8 and normalise_text(line.get('text', '')) == name
+            and len(line.get('polygon', [])) == 4]
+
+
 def confirmed_target(observation):
     if 'detection' in observation:
         return observation['detection'].get('selected') is not None
-    return observation.get('ocr',{}).get('target_selection',{}).get('status') == 'target_found'
+    ocr = observation.get('ocr') or {}
+    selection = ocr.get('target_selection') or {}
+    if selection.get('status') != 'target_found':
+        return False
+    target = observation_target(observation)
+    return target is None or (
+        selection.get('recognized_id') == target['id'] and bool(target_ocr_lines(ocr, target)))
 
 
 def motion_for_box(motion, observation):

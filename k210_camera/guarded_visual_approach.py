@@ -56,7 +56,7 @@ def main(argv=None, camera_session=None):
     source=a.observation or ROOT/'vision_grasp_results/photo_20261105_120734_974932_seq1_396c5888_d558ca46_commissioning_boardanchor.json'
     profile=ROOT/'calibration_boards/grasp_tcp_hover_candidate_20261105.json'
     observer=GraspVisualObserver(source,profile)
-    from grasp_medicine import motion_for_box
+    from grasp_medicine import motion_for_box, observation_target
     motion=motion_for_box(motion,observer.observation)
     initial_center=(np.linalg.inv(observer.Y)@np.r_[
         observer.observation['geometry']['selected']['top_center_base_cm'],1.])[:2]
@@ -75,9 +75,8 @@ def main(argv=None, camera_session=None):
         require_start_state(r['joint_median'],motion=motion)
         if any(v>6 for v in r['joint_span'].values()) or any(v>2 for v in r['joint_mad'].values()):
             raise RuntimeError('当前反馈不稳定')
-    runner=SimpleNamespace(target={'id':'med_003','name':'阿昔洛韦乳膏'})
-    if 'detection' in observer.observation:
-        runner.target=observer.observation['detection']['target']
+    runner=SimpleNamespace(target=observation_target(observer.observation) or
+                           {'id':'med_003','name':'阿昔洛韦乳膏'})
     try:
         if a.hover_report:
             hover=json.loads(a.hover_report.read_text(encoding='utf-8'))
