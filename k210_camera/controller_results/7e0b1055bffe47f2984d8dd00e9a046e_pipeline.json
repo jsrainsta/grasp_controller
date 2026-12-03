@@ -1,0 +1,2420 @@
+{
+  "type": "bottle_grasp_trial",
+  "status": "failed",
+  "grasp_confirmed": false,
+  "closure_confirmed": false,
+  "lift_completed": false,
+  "travel_allowed": false,
+  "profile": {
+    "id": "omeprazole_bottle",
+    "name": "奥美拉唑肠溶胶囊",
+    "class_id": 3,
+    "body_diameter_cm": 3.8,
+    "cap_diameter_cm": 3.2,
+    "height_cm": 6.4,
+    "body_height_cm": 4.0,
+    "close_target": 500,
+    "grasp_height_target_cm": 2.0,
+    "grasp_height_range_cm": [
+      1.0,
+      3.0
+    ],
+    "grasp_height_candidates_cm": [
+      2.0,
+      2.5,
+      1.5,
+      3.0,
+      1.0
+    ],
+    "xy_tolerance_cm": 0.5,
+    "near_xy_step_cm": 1.0,
+    "descent_step_cm": 0.5,
+    "fine_descent_cm": 0.2,
+    "lift_cm": 2.0,
+    "maximum_corrections": 32,
+    "hover_heights_cm": [
+      9.0,
+      8.0,
+      10.0,
+      7.0,
+      7.5,
+      8.5,
+      9.5,
+      10.5,
+      11.0,
+      11.5,
+      12.0,
+      12.5,
+      13.0,
+      13.5,
+      14.0,
+      14.5,
+      15.0,
+      15.5,
+      16.0,
+      17.0,
+      18.0,
+      19.0,
+      20.0,
+      22.0,
+      24.0,
+      26.0,
+      28.0,
+      30.0
+    ],
+    "model": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\yolo\\exp_v5.1_detect.pt",
+    "open_target": 370,
+    "opening_calibration_note": "370 inherited from box preparation; verify actual gap exceeds 38mm before physical testing",
+    "provisional": true
+  },
+  "observations": [
+    {
+      "capture": {
+        "type": "vision_capture_result",
+        "version": 1,
+        "task_id": "bottle_1a65c7e6aef64868a11abd50a0c6409d",
+        "location_id": null,
+        "target_id": "omeprazole_bottle",
+        "target_name": "奥美拉唑肠溶胶囊",
+        "status": "captured",
+        "recognized_id": null,
+        "recognized_name": null,
+        "capture": {
+          "request_id": "f16fec591317425d",
+          "seq": 1,
+          "size": 43202,
+          "image_width": 640,
+          "image_height": 480,
+          "exposure_scale": 1.0
+        },
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261202\\photo_20261202_064858_791430_seq1_72fdb214.jpg",
+        "ocr_result_path": null,
+        "started_at": "2026-12-02T06:48:54.427236+00:00",
+        "completed_at": "2026-12-02T06:48:58.795236+00:00",
+        "elapsed_s": 4.368021700065583,
+        "error": null,
+        "identity_checked": false
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "unobserved",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 14.112577963228505,
+            "y_cm": -0.23648064325790524,
+            "z_cm": 1.2514991415271588,
+            "pitch_deg": -56.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-12-02T06:48:54.663+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 388
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 172
+              },
+              {
+                "id": 4,
+                "position": 126
+              },
+              {
+                "id": 5,
+                "position": 407
+              },
+              {
+                "id": 6,
+                "position": 496
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 13.92096009235994,
+              "y_cm": -0.23326975453999857,
+              "z_cm": 0.9502371047587204,
+              "pitch_deg": -57.120000000000005,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:53.756+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 122
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.043760627998818,
+              "y_cm": -0.23532748982663176,
+              "z_cm": 1.1514908916443893,
+              "pitch_deg": -56.639999999999986,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:53.985+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 408
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:54.214+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.050918628986649,
+              "y_cm": -0.23544743450877656,
+              "z_cm": 1.2103405967242828,
+              "pitch_deg": -56.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:54.431+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:54.663+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 388,
+          "2": 498,
+          "3": 172,
+          "4": 126,
+          "5": 407,
+          "6": 496
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 1,
+          "4": 4,
+          "5": 1,
+          "6": 0
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-12-02T06:48:54.426957+00:00"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "unobserved",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 14.112577963228505,
+            "y_cm": -0.23648064325790524,
+            "z_cm": 1.2514991415271588,
+            "pitch_deg": -56.16,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-12-02T06:49:00.561+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 388
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 172
+              },
+              {
+                "id": 4,
+                "position": 126
+              },
+              {
+                "id": 5,
+                "position": 407
+              },
+              {
+                "id": 6,
+                "position": 496
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.003315899620086,
+              "y_cm": -0.23464976847704458,
+              "z_cm": 1.134983386656467,
+              "pitch_deg": -56.64,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:59.674+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 125
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:48:59.892+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.050918628986649,
+              "y_cm": -0.23544743450877656,
+              "z_cm": 1.2103405967242828,
+              "pitch_deg": -56.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:00.127+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:00.345+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:00.561+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 388,
+          "2": 498,
+          "3": 172,
+          "4": 126,
+          "5": 407,
+          "6": 496
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 0,
+          "6": 0
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-12-02T06:49:00.323311+00:00"
+      },
+      "board_diagnostic": {
+        "marker_ids": [
+          55,
+          52,
+          53,
+          51,
+          54,
+          50,
+          60,
+          61,
+          57,
+          56,
+          65,
+          63,
+          66,
+          62,
+          69,
+          72,
+          68,
+          79,
+          78,
+          74,
+          84,
+          85,
+          81,
+          80,
+          90,
+          91,
+          89,
+          86,
+          93,
+          92
+        ],
+        "marker_count": 30,
+        "pose_support": "decoded_marker_centers_with_outer_corner_check",
+        "layout_inlier_count": 30,
+        "layout_inlier_ratio": 1.0,
+        "layout_hull_area_cm2": 149.29919092254653,
+        "rejected_marker_ids": [],
+        "candidate_errors": [
+          {
+            "center_rmse_px": 0.5273896923467095,
+            "outer_corner_max_px": 2.281851688853477
+          },
+          {
+            "center_rmse_px": 0.5273896926165077,
+            "outer_corner_max_px": 2.2818544960213547
+          }
+        ],
+        "decoded_pose_accepted": true,
+        "measured_points_board_cm": [
+          [
+            16.559999465942383,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            7.9200005531311035,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            5.0400004386901855,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            15.120000839233398,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            5.0400004386901855,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            16.559999465942383,
+            6.4800004959106445,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            6.4800004959106445,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            6.4800004959106445,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            15.120000839233398,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            16.559999465942383,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            10.799999237060547,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            10.799999237060547,
+            0.0
+          ]
+        ],
+        "measured_points_pixel": [
+          [
+            83.99161529541016,
+            329.1327819824219
+          ],
+          [
+            356.0479736328125,
+            318.48126220703125
+          ],
+          [
+            265.0306701660156,
+            322.6846618652344
+          ],
+          [
+            446.372802734375,
+            314.05169677734375
+          ],
+          [
+            174.68731689453125,
+            326.4772644042969
+          ],
+          [
+            535.0084228515625,
+            309.8942565917969
+          ],
+          [
+            221.1966094970703,
+            282.8297119140625
+          ],
+          [
+            134.03085327148438,
+            286.0254821777344
+          ],
+          [
+            483.75390625,
+            270.31390380859375
+          ],
+          [
+            568.3619995117188,
+            267.2008056640625
+          ],
+          [
+            265.0856628417969,
+            241.53492736816406
+          ],
+          [
+            434.65789794921875,
+            233.60763549804688
+          ],
+          [
+            180.45977783203125,
+            245.2879638671875
+          ],
+          [
+            517.9243774414062,
+            230.08770751953125
+          ],
+          [
+            470.0244140625,
+            195.42462158203125
+          ],
+          [
+            224.17147827148438,
+            206.7967529296875
+          ],
+          [
+            549.5023193359375,
+            192.98793029785156
+          ],
+          [
+            106.77685546875,
+            176.82130432128906
+          ],
+          [
+            185.85836791992188,
+            173.9407958984375
+          ],
+          [
+            502.3318786621094,
+            160.55062866210938
+          ],
+          [
+            226.89337158203125,
+            140.33082580566406
+          ],
+          [
+            150.31141662597656,
+            143.31495666503906
+          ],
+          [
+            457.5802307128906,
+            129.85154724121094
+          ],
+          [
+            532.2619018554688,
+            128.2496337890625
+          ],
+          [
+            191.19219970703125,
+            111.84270477294922
+          ],
+          [
+            116.75938415527344,
+            114.4930648803711
+          ],
+          [
+            265.4832763671875,
+            108.414794921875
+          ],
+          [
+            488.2422790527344,
+            99.11205291748047
+          ],
+          [
+            446.3602600097656,
+            72.09835052490234
+          ],
+          [
+            517.01513671875,
+            70.74105072021484
+          ]
+        ],
+        "measurement_weight": 16,
+        "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained",
+        "image_preprocessing": "2x_contour_corner_refinement"
+      },
+      "error": "【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={'model': 'C:\\\\Users\\\\10766\\\\Desktop\\\\grasp_controller_handoff_20261109\\\\yolo\\\\exp_v5.1_detect.pt', 'cause': \"YOLO worker unavailable: No module named 'torch'\"}"
+    },
+    {
+      "capture": {
+        "type": "vision_capture_result",
+        "version": 1,
+        "task_id": "bottle_e9a1ea2396c7430c9f562d773faf8aa9",
+        "location_id": null,
+        "target_id": "omeprazole_bottle",
+        "target_name": "奥美拉唑肠溶胶囊",
+        "status": "captured",
+        "recognized_id": null,
+        "recognized_name": null,
+        "capture": {
+          "request_id": "14eba96208e14b65",
+          "seq": 2,
+          "size": 43173,
+          "image_width": 640,
+          "image_height": 480,
+          "exposure_scale": 0.5
+        },
+        "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261202\\photo_20261202_064908_000695_seq2_e68bda2c.jpg",
+        "ocr_result_path": null,
+        "started_at": "2026-12-02T06:49:03.363554+00:00",
+        "completed_at": "2026-12-02T06:49:08.069864+00:00",
+        "elapsed_s": 4.70633800001815,
+        "error": null,
+        "identity_checked": false
+      },
+      "before": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "unobserved",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 14.057830093431239,
+            "y_cm": -0.23556324804489798,
+            "z_cm": 1.2692197730034653,
+            "pitch_deg": -56.15999999999998,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-12-02T06:49:03.601+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 388
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 171
+              },
+              {
+                "id": 4,
+                "position": 126
+              },
+              {
+                "id": 5,
+                "position": 406
+              },
+              {
+                "id": 6,
+                "position": 496
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.1669823948023,
+              "y_cm": -0.17803692284683342,
+              "z_cm": 1.3866469086515636,
+              "pitch_deg": -55.67999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:02.723+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 127
+                },
+                {
+                  "id": 5,
+                  "position": 406
+                },
+                {
+                  "id": 6,
+                  "position": 497
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.050918628986649,
+              "y_cm": -0.23544743450877656,
+              "z_cm": 1.2103405967242828,
+              "pitch_deg": -56.39999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:02.938+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.302727449902877,
+              "y_cm": -0.23966692665992295,
+              "z_cm": 1.4364261871027892,
+              "pitch_deg": -55.19999999999999,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:03.150+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 175
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 406
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 13.995842705935884,
+              "y_cm": -0.2345245421963299,
+              "z_cm": 1.07633376793863,
+              "pitch_deg": -56.879999999999995,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:03.369+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 125
+                },
+                {
+                  "id": 5,
+                  "position": 408
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.057830093431239,
+              "y_cm": -0.23556324804489798,
+              "z_cm": 1.2692197730034653,
+              "pitch_deg": -56.15999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:03.601+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 406
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 388,
+          "2": 498,
+          "3": 171,
+          "4": 126,
+          "5": 406,
+          "6": 496
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 4,
+          "4": 2,
+          "5": 2,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-12-02T06:49:03.363454+00:00"
+      },
+      "integrity": {
+        "valid": true,
+        "reason": "decoded_without_reported_warning",
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "after": {
+        "status": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "mode": "serial",
+            "connection": "connected",
+            "active_task_id": null,
+            "motion_state": "unobserved",
+            "upload_in_progress": false,
+            "last_error": null,
+            "coordinate_reference": "joint_feedback_model",
+            "limits_require_recheck": false,
+            "capabilities": {
+              "hardware_verified": false,
+              "writes_enabled": true,
+              "enabled_features": [
+                "coordinate"
+              ],
+              "direct_duration_ms": 20,
+              "absolute_xyz": false,
+              "coordinate_hardware_supported": true,
+              "coordinate_backend": "host_ik",
+              "coordinate_preview_supported": true,
+              "cartesian_feedback": false,
+              "coordinate_model_calibrated": false,
+              "coordinate_feedback_validation": true,
+              "coordinate_correction_supported": true,
+              "gripper_close_supported": true,
+              "gripper_force_control": false,
+              "gripper_contact_feedback": false,
+              "gripper_grasp_detection": false,
+              "host_deduplication_only": true,
+              "stop_all_joints_confirmed": false,
+              "group_completion_feedback": false
+            },
+            "servo_limits": [
+              {
+                "id": 1,
+                "min": 178,
+                "max": 700
+              },
+              {
+                "id": 2,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 3,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 4,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 5,
+                "min": 125,
+                "max": 875
+              },
+              {
+                "id": 6,
+                "min": 125,
+                "max": 875
+              }
+            ],
+            "feedback_settings": {
+              "poll_interval_s": 0.25,
+              "move_feedback_delay_s": 0.5,
+              "position_tolerance": 10,
+              "reached_samples": 2
+            },
+            "gripper_settings": {
+              "max_target_gap": 30,
+              "goal_tolerance": 2,
+              "min_closing_delta": 6,
+              "settle_s": 0.5,
+              "stable_s": 1.0,
+              "stable_samples": 4,
+              "stability_tolerance": 2,
+              "timeout_s": 5.0,
+              "poll_interval_s": 0.25
+            },
+            "coordinate_settings": {
+              "max_step_cm": 5.0,
+              "max_joint_step": 100,
+              "min_joint_delta": 6,
+              "max_rounding_error_cm": 0.1,
+              "position_tolerance_cm": 0.2,
+              "pitch_tolerance_deg": 1.0,
+              "correction": {
+                "enabled": true,
+                "max_attempts": 3,
+                "max_step": 5,
+                "max_offset": 10,
+                "deadband": 1,
+                "settle_s": 0.8,
+                "stable_samples": 3,
+                "stability_tolerance": 2,
+                "min_progress": 0.1
+              },
+              "frame": "base_link",
+              "pitch_policy": "keep_current",
+              "model": {
+                "base_height_cm": 2.89,
+                "upper_arm_cm": 10.43,
+                "forearm_cm": 8.9,
+                "tool_length_cm": 17.7,
+                "units_per_degree": 4.166666666666667,
+                "zero_positions": {
+                  "3": 500.0,
+                  "4": 500.0,
+                  "5": 500.0,
+                  "6": 500.0
+                }
+              }
+            }
+          }
+        },
+        "pose": {
+          "ok": true,
+          "mode": "serial",
+          "data": {
+            "x_cm": 13.974714823068258,
+            "y_cm": -0.23417050799051492,
+            "z_cm": 1.2038381559361557,
+            "pitch_deg": -56.64,
+            "frame": "base_link",
+            "estimated": true,
+            "calibrated": false,
+            "source": "serial",
+            "observed_at": "2026-12-02T06:49:09.556+00:00",
+            "age_ms": 0,
+            "fresh": true,
+            "joint_positions": [
+              {
+                "id": 1,
+                "position": 388
+              },
+              {
+                "id": 2,
+                "position": 498
+              },
+              {
+                "id": 3,
+                "position": 169
+              },
+              {
+                "id": 4,
+                "position": 127
+              },
+              {
+                "id": 5,
+                "position": 407
+              },
+              {
+                "id": 6,
+                "position": 496
+              }
+            ]
+          }
+        },
+        "pose_samples": [
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.003315899620086,
+              "y_cm": -0.23464976847704458,
+              "z_cm": 1.134983386656467,
+              "pitch_deg": -56.64,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:08.587+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 125
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.113444718926825,
+              "y_cm": -0.17736411315429523,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:08.819+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 497
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.112577963228505,
+              "y_cm": -0.23648064325790524,
+              "z_cm": 1.2514991415271588,
+              "pitch_deg": -56.16,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:09.050+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 172
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 14.057830093431239,
+              "y_cm": -0.23556324804489798,
+              "z_cm": 1.2692197730034653,
+              "pitch_deg": -56.15999999999998,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:09.330+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 497
+                },
+                {
+                  "id": 3,
+                  "position": 171
+                },
+                {
+                  "id": 4,
+                  "position": 126
+                },
+                {
+                  "id": 5,
+                  "position": 406
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          },
+          {
+            "ok": true,
+            "mode": "serial",
+            "data": {
+              "x_cm": 13.974714823068258,
+              "y_cm": -0.23417050799051492,
+              "z_cm": 1.2038381559361557,
+              "pitch_deg": -56.64,
+              "frame": "base_link",
+              "estimated": true,
+              "calibrated": false,
+              "source": "serial",
+              "observed_at": "2026-12-02T06:49:09.556+00:00",
+              "age_ms": 0,
+              "fresh": true,
+              "joint_positions": [
+                {
+                  "id": 1,
+                  "position": 388
+                },
+                {
+                  "id": 2,
+                  "position": 498
+                },
+                {
+                  "id": 3,
+                  "position": 169
+                },
+                {
+                  "id": 4,
+                  "position": 127
+                },
+                {
+                  "id": 5,
+                  "position": 407
+                },
+                {
+                  "id": 6,
+                  "position": 496
+                }
+              ]
+            }
+          }
+        ],
+        "joint_median": {
+          "1": 388,
+          "2": 498,
+          "3": 171,
+          "4": 126,
+          "5": 407,
+          "6": 496
+        },
+        "joint_span": {
+          "1": 0,
+          "2": 1,
+          "3": 3,
+          "4": 2,
+          "5": 1,
+          "6": 1
+        },
+        "joint_mad": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        },
+        "received_at": "2026-12-02T06:49:09.318587+00:00"
+      },
+      "board_diagnostic": {
+        "marker_ids": [
+          55,
+          51,
+          54,
+          53,
+          52,
+          50,
+          61,
+          60,
+          57,
+          56,
+          66,
+          65,
+          63,
+          62,
+          73,
+          69,
+          72,
+          79,
+          78,
+          74,
+          75,
+          85,
+          80,
+          84,
+          81,
+          90,
+          89,
+          91,
+          86,
+          93
+        ],
+        "marker_count": 30,
+        "pose_support": "decoded_marker_centers_with_outer_corner_check",
+        "layout_inlier_count": 26,
+        "layout_inlier_ratio": 0.8666666666666667,
+        "layout_hull_area_cm2": 128.56320729904218,
+        "rejected_marker_ids": [
+          55,
+          79,
+          75,
+          91
+        ],
+        "layout_acceptance": "large_board_wide_inlier_support",
+        "candidate_errors": [
+          {
+            "center_rmse_px": 0.5683147916530645,
+            "outer_corner_max_px": 2.485904605105067
+          },
+          {
+            "center_rmse_px": 0.5683147916565183,
+            "outer_corner_max_px": 2.485904149997638
+          }
+        ],
+        "decoded_pose_accepted": true,
+        "measured_points_board_cm": [
+          [
+            5.0400004386901855,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            7.9200005531311035,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            0.7200000286102295,
+            0.0
+          ],
+          [
+            15.120000839233398,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            2.1600000858306885,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            5.0400004386901855,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            3.5999999046325684,
+            0.0
+          ],
+          [
+            15.120000839233398,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            5.0400004386901855,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            6.4800004959106445,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            6.4800004959106445,
+            0.0
+          ],
+          [
+            15.120000839233398,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            0.7200000286102295,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            12.239999771118164,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            7.920001029968262,
+            0.0
+          ],
+          [
+            13.680000305175781,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            10.799999237060547,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            2.1600000858306885,
+            9.360000610351562,
+            0.0
+          ],
+          [
+            3.5999999046325684,
+            10.799999237060547,
+            0.0
+          ]
+        ],
+        "measured_points_pixel": [
+          [
+            445.65765380859375,
+            313.8108215332031
+          ],
+          [
+            174.2366485595703,
+            327.2548522949219
+          ],
+          [
+            264.7279357910156,
+            322.76422119140625
+          ],
+          [
+            356.4620056152344,
+            318.4669189453125
+          ],
+          [
+            535.0,
+            310.5
+          ],
+          [
+            134.54147338867188,
+            286.0431213378906
+          ],
+          [
+            221.25355529785156,
+            282.2718200683594
+          ],
+          [
+            483.23699951171875,
+            270.8087463378906
+          ],
+          [
+            569.0,
+            267.5
+          ],
+          [
+            180.7532196044922,
+            245.28170776367188
+          ],
+          [
+            265.2441101074219,
+            241.2820281982422
+          ],
+          [
+            434.5,
+            234.0
+          ],
+          [
+            518.311767578125,
+            230.72409057617188
+          ],
+          [
+            142.2372283935547,
+            210.21746826171875
+          ],
+          [
+            470.0,
+            195.0
+          ],
+          [
+            223.96473693847656,
+            206.52896118164062
+          ],
+          [
+            186.0,
+            174.0
+          ],
+          [
+            502.4856262207031,
+            159.99008178710938
+          ],
+          [
+            150.27450561523438,
+            143.313720703125
+          ],
+          [
+            533.0,
+            128.5
+          ],
+          [
+            227.32032775878906,
+            140.7535858154297
+          ],
+          [
+            457.5,
+            130.0
+          ],
+          [
+            191.0,
+            112.0
+          ],
+          [
+            264.9239501953125,
+            108.93778991699219
+          ],
+          [
+            488.1829528808594,
+            99.30036926269531
+          ],
+          [
+            446.6499938964844,
+            72.3499984741211
+          ]
+        ],
+        "measurement_weight": 16,
+        "weight_basis": "decoded center versus object texture uncertainty; separate residual gates retained",
+        "image_preprocessing": "clahe",
+        "raw_marker_rejection": null
+      },
+      "error": "【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={'model': 'C:\\\\Users\\\\10766\\\\Desktop\\\\grasp_controller_handoff_20261109\\\\yolo\\\\exp_v5.1_detect.pt', 'cause': \"YOLO worker unavailable: No module named 'torch'\"}"
+    }
+  ],
+  "commands": [],
+  "phase": "startup",
+  "started_at": "2026-12-02T06:48:38.147311+00:00",
+  "physical_contact_accuracy_validated": false,
+  "error": {
+    "stage": "近景观测",
+    "code": "observation_retries_exhausted",
+    "message": "【近景观测】正常曝光及半曝光补拍均未定位成功；错误编号=observation_retries_exhausted；详情={'attempts': ['【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={\\'model\\': \\'C:\\\\\\\\Users\\\\\\\\10766\\\\\\\\Desktop\\\\\\\\grasp_controller_handoff_20261109\\\\\\\\yolo\\\\\\\\exp_v5.1_detect.pt\\', \\'cause\\': \"YOLO worker unavailable: No module named \\'torch\\'\"}', '【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={\\'model\\': \\'C:\\\\\\\\Users\\\\\\\\10766\\\\\\\\Desktop\\\\\\\\grasp_controller_handoff_20261109\\\\\\\\yolo\\\\\\\\exp_v5.1_detect.pt\\', \\'cause\\': \"YOLO worker unavailable: No module named \\'torch\\'\"}']}",
+    "details": {
+      "attempts": [
+        "【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={'model': 'C:\\\\Users\\\\10766\\\\Desktop\\\\grasp_controller_handoff_20261109\\\\yolo\\\\exp_v5.1_detect.pt', 'cause': \"YOLO worker unavailable: No module named 'torch'\"}",
+        "【YOLO识别】新模型推理失败；检查GRASP_YOLO_PYTHON所指解释器的torch和ultralytics；错误编号=detector_unavailable；详情={'model': 'C:\\\\Users\\\\10766\\\\Desktop\\\\grasp_controller_handoff_20261109\\\\yolo\\\\exp_v5.1_detect.pt', 'cause': \"YOLO worker unavailable: No module named 'torch'\"}"
+      ]
+    }
+  },
+  "recovery": "保留现场，不自动重发运动、松爪、复位或重连",
+  "completed_at": "2026-12-02T06:49:10.132067+00:00"
+}
