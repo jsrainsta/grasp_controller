@@ -5,9 +5,11 @@ Preview never sends motion; this experiment does not authorize automatic travel.
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
 import time
+import traceback
 from types import SimpleNamespace
 import uuid
 import cv2
@@ -20,6 +22,34 @@ from fit_grasp_handeye import robot_frame
 from jpeg_integrity import check_jpeg
 from sample_grasp_handeye import nominal_model, call
 from vision_task import VisionTaskSession
+
+
+def write_report(path, report):
+    """Replace a complete snapshot; retry file I/O only, never robot commands."""
+    path=Path(path).resolve()
+    path.parent.mkdir(parents=True,exist_ok=True)
+    payload=json.dumps(report,ensure_ascii=False,indent=2)
+    temp=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
+    try:
+        for attempt in range(3):
+            try:
+                temp.write_text(payload,encoding='utf-8')
+                os.replace(temp,path)
+                return
+            except OSError:
+                if attempt==2:raise
+                time.sleep(.1*(attempt+1))
+    finally:
+        try:temp.unlink(missing_ok=True)
+        except OSError:pass
+
+
+def terminal_summary(report, path):
+    error=report.get('error') or {}
+    return {'status':report['status'],'stage':error.get('stage',report.get('phase')),
+            'error_code':error.get('code'),'reason':str(error.get('message','')).split('；详情=')[0],
+            'closure_confirmed':report.get('closure_confirmed',False),
+            'lift_completed':report.get('lift_completed',False),'report':str(path)}
 
 
 def load_profile(path=None):
@@ -74,7 +104,7 @@ def board_pose(image_path,K,D,profile_path=None):
                                                    allow_wide_inlier_support=True)
     if not poses:
         try: poses,meta2=robust_board_pose_candidates(record,K,D); meta['corners_fallback']=meta2
-        except ValueError as exc: meta['corners_error']=str(exc)
+        except (ValueError,cv2.error) as exc: meta['corners_error']=str(exc)
     if not poses:
         raise BottleError('标定板定位','board_pose_missing','无法建立本次支撑面；检查板配置及可见标记',diagnostic=meta)
     return poses[0][0], record['profile'], meta
@@ -98,8 +128,7 @@ class BottleTrial:
                          physical_contact_accuracy_validated=False)
 
     def save(self):
-        self.args.result.parent.mkdir(parents=True,exist_ok=True)
-        self.args.result.write_text(json.dumps(self.report,ensure_ascii=False,indent=2),encoding='utf-8')
+        write_report(self.args.result,self.report)
 
     def read_state(self):
         try: return read_arm(self.args.arm_url)
@@ -109,11 +138,12 @@ class BottleTrial:
 
     def observe(self,camera):
         errors=[]
+        lower_exposure=False
         for attempt in range(2):
             packet={}; self.report['observations'].append(packet)
             try:
                 before=self.read_state()
-                c=camera.capture('bottle_'+uuid.uuid4().hex,**({'exposure_scale':.5} if attempt else {}))
+                c=camera.capture('bottle_'+uuid.uuid4().hex,**({'exposure_scale':.5} if lower_exposure else {}))
                 packet.update(capture=c,before=before);self.save()
                 if c.get('status')!='captured':
                     raise BottleError('拍照','capture_failed','相机未返回本次照片',capture=c)
@@ -138,9 +168,10 @@ class BottleTrial:
                         camera_pose=self.board@np.linalg.inv(cb)
                         self.camera_correction=camera_pose@np.linalg.inv(nominal_camera)
                         packet['board_diagnostic']=meta;source='visible_board'
-                    except (ValueError,BottleError) as exc:
+                    except (ValueError,BottleError,cv2.error) as exc:
                         source='last_board_and_joint_prediction';packet['board_warning']=str(exc)
                         camera_pose=self.camera_correction@nominal_camera
+                        print('近图标定板不完整，沿用本轮支撑面与新关节反馈，继续拟合当前瓶盖。',flush=True)
                 board_camera=np.linalg.inv(self.board)@camera_pose
                 predicted=None
                 if self.axis is not None:
@@ -175,13 +206,25 @@ class BottleTrial:
                 self.save();return tcp,after
             except (BottleError,ValueError,cv2.error) as exc:
                 packet['error']=str(exc);errors.append(str(exc));self.save()
-                print('药瓶观测未成功，原地补拍：',exc,flush=True)
-        raise BottleError('近景观测','observation_retries_exhausted','正常曝光及半曝光补拍均未定位成功',attempts=errors)
+                if isinstance(exc,BottleError) and exc.code in ('no_cap_contour','cap_size_inconsistent','no_metric_cap'):
+                    lower_exposure=True
+                print('药瓶观测未成功，原地补拍：',getattr(exc,'reason',str(exc).split('；详情=')[0]),flush=True)
+        reasons=[]
+        for packet in self.report['observations'][-2:]:
+            capture_error=(packet.get('capture',{}).get('error') or {})
+            text=capture_error.get('message') or packet.get('error','未知原因')
+            if 'JPEG' in text: text='照片JPEG损坏，不能用于定位'
+            elif isinstance(text,str): text=text.split('；详情=')[0].split('\n')[0]
+            reasons.append(text)
+        raise BottleError('近景观测','observation_retries_exhausted',
+                          '原地补拍仍失败：'+'；'.join(f'第{i+1}次：{r}' for i,r in enumerate(reasons)),attempts=errors)
 
     def move(self,targets,purpose):
         self.report['phase']=purpose
         entry=dict(purpose=purpose,request=dict(request_id='bottle_'+uuid.uuid4().hex,
                     targets=[dict(id=int(k),position=int(v)) for k,v in targets.items()],duration_ms=20))
+        if purpose=='闭爪' and set(targets)=={'1'}:
+            entry['request']['position_tolerance']=self.profile['close_position_tolerance']
         self.report['commands'].append(entry);self.save()
         # There is no automatic POST retry: a lost response is an unknown action.
         try:
@@ -199,6 +242,27 @@ class BottleTrial:
 
     def limits(self,state):
         return {r['id']:(r['min'],r['max']) for r in state['status']['data']['servo_limits']}
+
+    def settled_closure(self):
+        """Fresh serial bursts only; widening closure acceptance never rescues lost communication."""
+        deadline=time.monotonic()+self.profile['close_stability_wait_s']
+        reads=[]
+        while True:
+            state=self.read_state();reads.append(state)
+            self.report['closure_settle_reads']=reads;self.save()
+            actual=state['joint_median']['1'];span=state['joint_span']['1']
+            if (abs(actual-self.profile['close_target'])<=self.profile['close_position_tolerance']
+                    and span<=self.profile['close_stability_tolerance']):
+                self.report['closure_acceptance']=dict(target=self.profile['close_target'],actual=actual,
+                    position_tolerance=self.profile['close_position_tolerance'],span=span,
+                    note='药瓶专用接触到位容差；位置稳定不代表已经独立确认持物')
+                print(f"药瓶闭爪完成：目标{self.profile['close_target']}，实读{actual}，允许偏差±{self.profile['close_position_tolerance']}；继续提取。",flush=True)
+                return state
+            if time.monotonic()>=deadline:
+                raise BottleError('闭爪稳定确认','closure_not_settled','闭爪后反馈仍不稳定或超出本次放宽范围，未继续提取',
+                                  actual=actual,target=self.profile['close_target'],span=span,
+                                  tolerance=self.profile['close_position_tolerance'])
+            time.sleep(.25)
 
     def execute_path(self,path,purpose):
         for segment in path['segments']: self.move(segment,purpose)
@@ -235,6 +299,7 @@ class BottleTrial:
             # Same plane clearance, expressed in nominal planner coordinates.
             # Do not reject a valid measured height because model/vision origins differ.
             floor=float(tcp[2]-current[2])
+            planned_scale=1.
             try: path=plan_to(point,state['joint_median'],self.model,self.offset,self.limits(state),self.board,floor)
             except BottleError as exc:
                 attempts=[exc.as_dict()];path=None
@@ -242,15 +307,20 @@ class BottleTrial:
                     try:
                         path=plan_to(current+np.asarray(decision['delta_board_cm'])*scale,
                                      state['joint_median'],self.model,self.offset,self.limits(state),self.board,floor)
+                        planned_scale=scale
                         break
                     except BottleError as retry: attempts.append(retry.as_dict())
                 if path is None:
                     raise BottleError('近景纠偏','near_path_unavailable','当前误差完整步、半步及四分之一步均无路径',
                                       decision=decision,attempts=attempts)
+            decision['planned_step_scale']=planned_scale
+            decision['planned_delta_board_cm']=(np.asarray(decision['delta_board_cm'])*planned_scale).tolist()
+            self.save()
+            print(f"近景本步：请求下降{max(0.,decision['delta_board_cm'][2]):.2f}cm，路径采用{planned_scale:g}倍步长，计划下降{max(0.,decision['planned_delta_board_cm'][2]):.2f}cm",flush=True)
             self.execute_path(path,'近景纠偏')
         self.move({'1':self.profile['close_target']},'闭爪')
+        state=self.settled_closure()
         self.report.update(closure_confirmed=True,status='closure_completed');self.save()
-        state=self.read_state()
         self.report['postclosure_feedback']=state
         self.report['jaw_note']='未使用药盒持物区间；闭爪到位不等同于已确认夹住药瓶'
         current=tcp_board(state['joint_median'],self.model,self.offset,self.board)
@@ -284,11 +354,18 @@ def main(argv=None):
     except BaseException as exc:
         trial.report.update(status='failed',error=exc.as_dict() if isinstance(exc,BottleError) else
                             dict(stage=trial.report['phase'],code=type(exc).__name__,message=str(exc)),
+                            exception_traceback=traceback.format_exc(),
                             recovery='保留现场，不自动重发运动、松爪、复位或重连')
-        print('药瓶流程失败：',exc,file=sys.stderr,flush=True);code=1
+        print('药瓶流程失败：',getattr(exc,'reason',str(exc).split('；详情=')[0]),file=sys.stderr,flush=True);code=1
     finally:
-        trial.report['completed_at']=datetime.now(timezone.utc).isoformat();trial.save()
-        print(json.dumps(trial.report,ensure_ascii=False))
+        trial.report['completed_at']=datetime.now(timezone.utc).isoformat()
+        try:trial.save()
+        except OSError as exc:
+            trial.report['status']='failed';code=1
+            if not trial.report.get('error'):
+                trial.report['error']=dict(stage='日志保存',code='report_write_failed',message=str(exc))
+            print('完整报告保存失败：'+str(exc),file=sys.stderr,flush=True)
+        print(json.dumps(terminal_summary(trial.report,a.result),ensure_ascii=False))
     return code
 
 

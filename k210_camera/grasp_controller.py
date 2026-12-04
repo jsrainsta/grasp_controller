@@ -16,6 +16,15 @@ ROOT=Path(__file__).resolve().parent
 
 def now():return datetime.now(timezone.utc).isoformat()
 
+
+def terminal_result(result):
+    """The full event/pipeline remains in files; terminal shows an actionable summary."""
+    summary={k:v for k,v in result.items() if k!='pipeline'}
+    if result.get('pipeline'):
+        pipeline=result['pipeline']
+        summary['report']=pipeline.get('report_path',str(ROOT/'controller_results'/(result['run_id']+'_pipeline.json')))
+    return summary
+
 class ControllerLock:
     def __init__(self,path):self.path=Path(path);self.file=None
     def __enter__(self):
@@ -198,7 +207,10 @@ class Coordinator:
             if bottle:
                 report_path=self.directory/(record['run_id']+'_pipeline.json')
                 detail=json.loads(report_path.read_text(encoding='utf-8')) if report_path.exists() else {}
-                raise RuntimeError('药瓶流程失败：'+str(detail.get('error') or '\n'.join(tail))+'；日志：'+str(log))
+                error=detail.get('error') or {}
+                reason=(f"【{error.get('stage','未知阶段')}】{error.get('message','未知原因')}（{error.get('code','unknown')}）"
+                        if isinstance(error,dict) and error else '\n'.join(tail)[-600:])
+                raise RuntimeError('药瓶流程失败：'+reason+'；日志：'+str(log))
             reason=next((line for line in reversed(tail) if line.startswith(('ValueError:','RuntimeError:','OSError:','PermissionError:','TimeoutError:'))),'未取得具体错误')
             raise RuntimeError('抓取流程失败：'+reason+'；日志：'+str(log))
         result=json.loads((self.directory/(record['run_id']+'_pipeline.json')).read_text(encoding='utf-8'))
@@ -356,8 +368,12 @@ def main():
         if a.execute or a.resume_hover or a.resume_approach:
             p.error('--preview 不接受 --execute 或接续参数')
         coordinator=Coordinator(c)
+        preview_record={'run_id':uuid.uuid4().hex}
         with ControllerLock(coordinator.directory/'controller.lock'):
-            result=coordinator.run_pipeline({}, {'run_id':uuid.uuid4().hex},preview=True)
+            result=coordinator.run_pipeline({}, preview_record,preview=True)
+        if result.get('type')=='bottle_grasp_trial':
+            from run_bottle_trial import terminal_summary
+            result=terminal_summary(result,coordinator.directory/(preview_record['run_id']+'_pipeline.json'))
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
     if a.resume_hover or a.resume_approach:
@@ -371,13 +387,13 @@ def main():
     coordinator=Coordinator(c)
     if a.once:
         r=coordinator.handle({'type':'arrival','status':'OK','request_id':a.once})
-        print(json.dumps(r,ensure_ascii=False,indent=2));sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
+        print(json.dumps(terminal_result(r),ensure_ascii=False,indent=2));sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
     print('等待到站OK；每行一个JSON事件或OK。相同request_id不会重复抓取。',flush=True)
     for line in sys.stdin:
         if not line.strip():continue
         try:
             event={'type':'arrival','status':'OK','request_id':uuid.uuid4().hex} if line.strip()=='OK' else json.loads(line)
-            print(json.dumps(coordinator.handle(event),ensure_ascii=False),flush=True)
+            print(json.dumps(terminal_result(coordinator.handle(event)),ensure_ascii=False),flush=True)
         except Exception as error:print(json.dumps({'status':'rejected','error':str(error)},ensure_ascii=False),flush=True)
 
 if __name__=='__main__':main()

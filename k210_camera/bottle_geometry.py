@@ -8,11 +8,11 @@ import numpy as np
 
 class BottleError(RuntimeError):
     def __init__(self, stage, code, reason, **details):
-        self.stage, self.code, self.details = stage, code, details
+        self.stage, self.code, self.details, self.reason = stage, code, details, reason
         super().__init__(f'【{stage}】{reason}；错误编号={code}；详情={details}')
 
     def as_dict(self):
-        return dict(stage=self.stage, code=self.code, message=str(self), details=self.details)
+        return dict(stage=self.stage, code=self.code, message=self.reason, details=self.details)
 
 
 def cap_candidates(image, bounds):

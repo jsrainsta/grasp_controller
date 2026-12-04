@@ -52,7 +52,10 @@ class Journal:
             elif event=='command_mapped':message=f"语音选择：{values['medicine_name']}，任务编号：{values['request_id']}"
             elif event=='grasp_result':
                 result=values['result'];message=f"本轮结束：{result.get('status')}；{result.get('error') or result.get('outcome_note') or '详细结果已记录'}"
-            else:message=values.get('message') or values.get('error') or str(values)
+            else:
+                message=values.get('message') or values.get('error') or str(values)
+                if values.get('message') and values.get('error'):
+                    message+='；具体原因：'+str(values['error'])
             print(f'[{event}] {message}',flush=True)
 
     def close(self):self.file.close()

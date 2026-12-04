@@ -23,6 +23,8 @@ def robust_board_pose_candidates(board,K,D,*,minimum_hull_fraction=None):
     rejected IDs so a successful inlier fit never hides them.
     """
     ids=np.array(board['corner_ids']).reshape(-1)
+    if len(ids)<4:
+        raise ValueError(f'标定板仅有{len(ids)}个角点，少于平面拟合所需4点；本图不更新板位姿')
     img=np.array(board['corners_px'],np.float64)
     profile=board['profile']
     size=profile['square_length'];columns=profile['squares_x']-1

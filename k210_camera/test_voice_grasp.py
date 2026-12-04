@@ -97,5 +97,21 @@ class VoiceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'3/6'):send_error_voice(port)
         self.assertEqual(port.write.call_count,1)
 
+    def test_console_does_not_hide_serial_failure_reason(self):
+        import io
+        from pathlib import Path
+        import tempfile
+        from contextlib import redirect_stdout
+        from voice_grasp import Journal
+        with tempfile.TemporaryDirectory() as folder:
+            journal=Journal(Path(folder)/'voice.jsonl')
+            stream=io.StringIO()
+            try:
+                with redirect_stdout(stream):
+                    journal('listener_failed',message='停止监听',error='GetOverlappedResult failed: access denied')
+            finally:journal.close()
+            self.assertIn('停止监听',stream.getvalue())
+            self.assertIn('GetOverlappedResult failed',stream.getvalue())
+
 
 if __name__=='__main__':unittest.main()

@@ -27,13 +27,24 @@ def approach_decision(tcp, axis_xy, profile):
         horizontal *= profile['near_xy_step_cm']/norm
     # In the allowed height band, only align: do not insist on 20 mm or re-lift.
     delta_z = 0.
+    descent_phase='none'
     if height > high:
-        step = profile['fine_descent_cm'] if height <= high+1 else profile['descent_step_cm']
+        far_height=profile.get('far_descent_height_cm',4.)
+        if height>far_height:
+            step=min(profile.get('far_descent_step_cm',3.),height-far_height)
+            descent_phase='far_descent'
+        elif height-high<=profile['fine_descent_cm']+1e-9:
+            step=profile['fine_descent_cm']
+            descent_phase='final_descent'
+        else:
+            step=profile['descent_step_cm']
+            descent_phase='near_descent'
         delta_z = min(step, height-profile['grasp_height_target_cm']) if aligned else 0.
     elif height < low:
         delta_z = height-profile['grasp_height_target_cm']
     return dict(ready=False, delta_board_cm=[*horizontal.tolist(), delta_z], height_cm=height,
-                error_xy_cm=error.tolist(), phase='align_and_descend' if delta_z>=0 else 'raise_from_below_grasp_band')
+                error_xy_cm=error.tolist(), descent_phase=descent_phase,
+                phase='align_and_descend' if delta_z>=0 else 'raise_from_below_grasp_band')
 
 
 def angle_candidates(current_pitch):

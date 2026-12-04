@@ -1,0 +1,246 @@
+{
+  "type": "ocr_result",
+  "image_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_images\\20261204\\photo_20261204_021928_026516_seq13_1d302052.jpg",
+  "image_width": 640,
+  "image_height": 480,
+  "created_at": "2026-12-04T02:19:40.821315+00:00",
+  "engine": "RapidOCR / ONNX Runtime CPU",
+  "versions": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.31.0"
+  },
+  "status": "text_found",
+  "elapsed_s": 1.987672199960798,
+  "model_prepare_s": 1.2670881999656558,
+  "lines": [
+    {
+      "text": "2",
+      "confidence": 0.53933,
+      "polygon": [
+        [
+          105.0,
+          161.0
+        ],
+        [
+          126.0,
+          161.0
+        ],
+        [
+          126.0,
+          182.0
+        ],
+        [
+          105.0,
+          182.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "昔洛韦乳膏",
+      "confidence": 0.94278,
+      "polygon": [
+        [
+          209.0,
+          187.0
+        ],
+        [
+          250.0,
+          189.0
+        ],
+        [
+          243.0,
+          312.0
+        ],
+        [
+          203.0,
+          310.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "红霉素软膏",
+      "confidence": 0.99992,
+      "polygon": [
+        [
+          430.0,
+          187.0
+        ],
+        [
+          470.0,
+          182.0
+        ],
+        [
+          490.0,
+          343.0
+        ],
+        [
+          450.0,
+          348.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "正",
+      "confidence": 0.60534,
+      "polygon": [
+        [
+          158.0,
+          217.0
+        ],
+        [
+          194.0,
+          214.0
+        ],
+        [
+          196.0,
+          244.0
+        ],
+        [
+          161.0,
+          247.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "E",
+      "confidence": 0.57814,
+      "polygon": [
+        [
+          538.0,
+          245.0
+        ],
+        [
+          575.0,
+          245.0
+        ],
+        [
+          575.0,
+          277.0
+        ],
+        [
+          538.0,
+          277.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "回",
+      "confidence": 0.95543,
+      "polygon": [
+        [
+          210.0,
+          306.0
+        ],
+        [
+          231.0,
+          306.0
+        ],
+        [
+          231.0,
+          327.0
+        ],
+        [
+          210.0,
+          327.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    },
+    {
+      "text": "NOM",
+      "confidence": 0.68344,
+      "polygon": [
+        [
+          461.0,
+          377.0
+        ],
+        [
+          475.0,
+          377.0
+        ],
+        [
+          475.0,
+          403.0
+        ],
+        [
+          461.0,
+          403.0
+        ]
+      ],
+      "ocr_rotation_ccw_deg": 0
+    }
+  ],
+  "orientation_attempts": [
+    {
+      "rotation_ccw_deg": 0,
+      "line_count": 7,
+      "match_status": "ambiguous",
+      "medicine_id": null
+    }
+  ],
+  "known_box_focus": null,
+  "polygon_coordinate_frame": "original_exif_transposed_image_pixels",
+  "orientation_fallback_policy": "retry_unconfirmed_names_at_right_angles_keep_all_evidence",
+  "catalog_path": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\medicines.json",
+  "min_name_score": 0.8,
+  "medicine_match": {
+    "status": "ambiguous",
+    "medicine_id": null,
+    "name": null,
+    "ocr_confidence": null,
+    "source_line_index": null,
+    "source_line_indices": [],
+    "min_score": 0.8,
+    "candidates": [
+      {
+        "medicine_id": "med_003",
+        "name": "阿昔洛韦乳膏",
+        "ocr_confidence": 0.94278,
+        "source_line_indices": [
+          1
+        ],
+        "evidence": [
+          {
+            "line_index": 1,
+            "text": "昔洛韦乳膏",
+            "ocr_confidence": 0.94278,
+            "meets_threshold": true
+          }
+        ],
+        "meets_threshold": true
+      },
+      {
+        "medicine_id": "erythromycin",
+        "name": "红霉素软膏",
+        "ocr_confidence": 0.99992,
+        "source_line_indices": [
+          2
+        ],
+        "evidence": [
+          {
+            "line_index": 2,
+            "text": "红霉素软膏",
+            "ocr_confidence": 0.99992,
+            "meets_threshold": true
+          }
+        ],
+        "meets_threshold": true
+      }
+    ],
+    "reason": "多个不同药品名称匹配且达到阈值，暂不选择药品。"
+  },
+  "target_selection": {
+    "status": "unconfirmed",
+    "target_id": "med_003",
+    "target_name": "阿昔洛韦乳膏",
+    "recognized_id": null,
+    "recognized_name": null,
+    "name_match_status": "ambiguous",
+    "reason": "本张照片尚无唯一且达到阈值的完整药名匹配，暂未确认目标。"
+  }
+}
