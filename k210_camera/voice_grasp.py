@@ -26,6 +26,22 @@ def same_port(a,b):
     return os.path.realpath(str(a)).casefold()==os.path.realpath(str(b)).casefold()
 
 
+def open_gripper(config,event,*,sender=None):
+    if sender is None:
+        from sample_grasp_handeye import call
+        sender=call
+    with ControllerLock(Path(config['results_dir'])/'controller.lock'):
+        body={'request_id':event['request_id'],'targets':[{'id':1,'position':385}],'duration_ms':20}
+        response=sender(config['arm_url'],'move',body)
+        task=response['task'];deadline=time.monotonic()+22
+        while task['status']=='sent' and time.monotonic()<deadline:
+            time.sleep(.25)
+            task=sender(config['arm_url'],'tasks/'+task['task_id'])
+        if task['status']!='reached':
+            raise RuntimeError('张开夹爪未确认到位，不重复下发：'+str(task))
+        return {'status':'gripper_opened','task':task,'request':body}
+
+
 def execution_config(config, voice_port, camera_port=None):
     result=dict(config)
     camera_port=camera_port or result.get('camera_port')
@@ -62,36 +78,50 @@ class Journal:
 
 
 class VoiceRouter:
-    def __init__(self,runner,log,*,execute=False,debounce_s=1.,clock=time.monotonic,discard_pending=None,notify_failure=None):
+    def __init__(self,runner,log,*,execute=False,debounce_s=1.,clock=time.monotonic,discard_pending=None,notify_failure=None,release_runner=None):
         self.runner,self.log,self.execute=runner,log,execute
         self.debounce_s,self.clock=debounce_s,clock
         self.discard_pending=discard_pending or (lambda:None)
         self.notify_failure=notify_failure
+        self.release_runner=release_runner
+        self.pending=bytearray()
         self.lock=threading.RLock();self.worker=None;self.busy=False
         self.last_code=None;self.last_at=float('-inf')
 
     def feed(self,data):
         with self.lock:
             self.log('serial_received',hex=data.hex(' ').upper())
-            # A single serial read may contain several commands. Never enqueue.
-            for code in data:
-                if code not in COMMANDS:
-                    self.log('ignored_unknown_byte',hex=f'{code:02X}',message='仅接受原始字节01～04；不是文本字符01')
+            # UART reads can split a two-byte command or combine several commands.
+            self.pending.extend(data)
+            while self.pending:
+                if self.pending[0] not in (1,5):
+                    code=self.pending.pop(0)
+                    self.log('ignored_unknown_byte',hex=f'{code:02X}',message='等待两字节指令01 01～01 04或05 01；不是ASCII文本')
                     continue
-                target=medicine_by_id(COMMANDS[code])
+                if len(self.pending)<2:break
+                kind,number=self.pending[:2]
+                if not (kind==1 and number in COMMANDS or kind==5 and number==1):
+                    self.pending.pop(0)
+                    self.log('ignored_invalid_command',hex=f'{kind:02X} {number:02X}',message='无效指令，继续查找下一条')
+                    continue
+                del self.pending[:2]
+                code=(kind,number)
+                target=medicine_by_id(COMMANDS[number]) if kind==1 else None
+                name=target['name'] if target else '张开夹爪'
                 if self.busy:
-                    self.log('ignored_busy',code=code,medicine_name=target['name'],message='正在抓取，本指令已忽略，不排队')
+                    self.log('ignored_busy',code=code,medicine_name=name,message='正在执行动作，本指令已忽略，不排队')
                     continue
                 now=self.clock()
                 if code==self.last_code and now-self.last_at<self.debounce_s:
                     self.log('ignored_duplicate',code=code,message='同一编号短时间重复，忽略本次')
                     continue
                 self.last_code,self.last_at=code,now
-                event=dict(type='arrival',status='OK',request_id='voice_'+uuid.uuid4().hex,
-                           target_id=target['id'],medicine_name=target['name'],source='asr02_stationary_grasp')
-                self.log('command_mapped',code=code,medicine_name=target['name'],request_id=event['request_id'],execute=self.execute)
+                event=dict(type='arrival' if target else 'open_gripper',status='OK',request_id='voice_'+uuid.uuid4().hex,
+                           medicine_name=name,source='asr02_stationary_grasp')
+                if target:event['target_id']=target['id']
+                self.log('command_mapped',code=code,medicine_name=name,request_id=event['request_id'],execute=self.execute)
                 if not self.execute:
-                    self.log('dry_run',message='仅识别测试，没有连接机械臂或相机，没有发送抓取指令',task=event)
+                    self.log('dry_run',message='仅识别测试，没有连接机械臂或相机，没有发送动作',task=event)
                     continue
                 self.busy=True
                 self.worker=threading.Thread(target=self._run,args=(event,),name='voice-grasp',daemon=False)
@@ -100,7 +130,10 @@ class VoiceRouter:
     def _run(self,event):
         failure=None
         try:
-            result=self.runner(event)
+            if event['type']=='open_gripper':
+                if self.release_runner is None:raise RuntimeError('未配置张开夹爪执行器')
+                result=self.release_runner(event)
+            else:result=self.runner(event)
             self.log('grasp_result',request_id=event['request_id'],result=result)
             if result.get('status') in ('failed','interrupted'):
                 failure=result.get('error') or result['status']
@@ -120,6 +153,7 @@ class VoiceRouter:
                                  error=str(exc),message='错误播报消息发送失败；不重发抓取，也不覆盖原始错误')
                 # Discard bytes received near completion, so an old busy command
                 # cannot start a second grasp after the worker releases busy.
+                self.pending.clear()
                 try:self.discard_pending()
                 except Exception as exc:self.log('serial_drain_failed',error=str(exc))
                 self.busy=False
@@ -132,12 +166,12 @@ class VoiceRouter:
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--config',type=Path,default=ROOT/'controller_pc_fixed_placement_trial.json')
-    p.add_argument('--voice-port',help='ASR02外置TTL适配器串口，例如COM14')
+    p.add_argument('--voice-port',help='ASR02外置TTL适配器串口，例如COM10')
     p.add_argument('--camera-port',help='K210相机串口；不能填语音模块板载USB串口')
     p.add_argument('--baudrate',type=int,default=9600)
     p.add_argument('--list-ports',action='store_true')
     modes=p.add_mutually_exclusive_group()
-    modes.add_argument('--execute',action='store_true',help='收到01～04后实际启动抓取')
+    modes.add_argument('--execute',action='store_true',help='01 01～01 04抓取对应药品；05 01张开夹爪')
     modes.add_argument('--dry-run',action='store_true',help='只监听和打印药名，不连接机械臂或相机（默认）')
     modes.add_argument('--test-error-voice',action='store_true',help='只发送一次错误播报帧，随后退出；不连接相机或机械臂')
     a=p.parse_args(argv)
@@ -171,10 +205,11 @@ def main(argv=None):
                 return 0
             coordinator=Coordinator(config) if a.execute else None
             router=VoiceRouter(coordinator.handle if coordinator else None,log,execute=a.execute,
-                               discard_pending=port.reset_input_buffer,notify_failure=lambda:send_error_voice(port))
+                               discard_pending=port.reset_input_buffer,notify_failure=lambda:send_error_voice(port),
+                               release_runner=(lambda event:open_gripper(config,event)) if a.execute else None)
             log('listening',voice_port=a.voice_port,baudrate=a.baudrate,serial_format='8N1',
                 camera_port=config['camera_port'] if config else None,execute=a.execute,log_file=str(path),
-                message='等待唤醒并说药名；收到编号立即触发。Ctrl+C退出监听；进行中的抓取会等待其正常结束。')
+                message='等待语音：01 01～01 04抓取药品，05 01张开夹爪。Ctrl+C退出监听；进行中的动作会等待其正常结束。')
             while True:
                 # Serial reading and completion draining use the same lock.
                 with router.lock:

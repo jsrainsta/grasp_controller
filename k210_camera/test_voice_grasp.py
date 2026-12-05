@@ -11,7 +11,7 @@ class VoiceTests(unittest.TestCase):
 
     def test_raw_bytes_map_to_four_existing_targets(self):
         router=VoiceRouter(None,self.log)
-        router.feed(bytes([1,2,3,4]))
+        router.feed(bytes([1,1,1,2,1,3,1,4]))
         rows=[r[1] for r in self.logs if r[0]=='command_mapped']
         self.assertEqual([r['medicine_name'] for r in rows],
                          ['阿昔洛韦乳膏','红霉素软膏','丁酸氢化可的松乳膏','奥美拉唑肠溶胶囊'])
@@ -22,9 +22,60 @@ class VoiceTests(unittest.TestCase):
         router.feed(b'01 02\r\n\x00\xff')
         self.assertEqual(self.calls,[])
 
+    def test_fragmented_and_combined_commands(self):
+        router=VoiceRouter(None,self.log)
+        router.feed(b'\x01')
+        self.assertFalse(any(k=='command_mapped' for k,_ in self.logs))
+        router.feed(b'\x04\x05')
+        router.feed(b'\x01\x01\x02')
+        rows=[v['medicine_name'] for k,v in self.logs if k=='command_mapped']
+        self.assertEqual(rows,['奥美拉唑肠溶胶囊','张开夹爪','红霉素软膏'])
+
+    def test_release_uses_separate_runner_and_failure_notification(self):
+        sent=[]
+        def release(event):
+            self.calls.append(event)
+            raise RuntimeError('张爪通信失败')
+        router=VoiceRouter(lambda e:self.fail('不能触发抓取'),self.log,execute=True,
+                           release_runner=release,notify_failure=lambda:sent.append(True))
+        router.feed(b'\x05\x01');router.wait()
+        self.assertEqual(len(self.calls),1)
+        self.assertEqual(self.calls[0]['type'],'open_gripper')
+        self.assertEqual(sent,[True])
+        self.assertFalse(router.busy)
+
+    def test_release_http_payload_and_unconfirmed_task(self):
+        from tempfile import TemporaryDirectory
+        from voice_grasp import open_gripper
+        calls=[]
+        def sender(base,path,body=None):
+            calls.append((base,path,body))
+            return {'task':{'status':'reached','task_id':'fake'}}
+        with TemporaryDirectory() as folder:
+            config={'results_dir':folder,'arm_url':'http://fake/v1/arm'}
+            result=open_gripper(config,{'request_id':'voice_test'},sender=sender)
+            self.assertEqual(result['status'],'gripper_opened')
+            self.assertEqual(calls,[('http://fake/v1/arm','move',{
+                'request_id':'voice_test','targets':[{'id':1,'position':385}],'duration_ms':20})])
+            with self.assertRaisesRegex(RuntimeError,'未确认到位'):
+                open_gripper(config,{'request_id':'voice_test2'},
+                             sender=lambda *a:{'task':{'status':'outcome_unknown'}})
+
+    def test_busy_partial_command_is_cleared_at_completion(self):
+        done=threading.Event()
+        def runner(event):
+            done.wait(3)
+            return {'status':'ok'}
+        router=VoiceRouter(runner,self.log,execute=True)
+        try:
+            router.feed(b'\x01\x01\x05')
+            self.assertEqual(router.pending,b'\x05')
+        finally:done.set();router.wait()
+        self.assertEqual(router.pending,b'')
+
     def test_dry_run_does_not_call_runner(self):
         router=VoiceRouter(self.calls.append,self.log)
-        router.feed(b'\x01');self.assertEqual(self.calls,[])
+        router.feed(b'\x01\x01');self.assertEqual(self.calls,[])
 
     def test_busy_commands_in_same_chunk_and_later_are_not_queued(self):
         done=threading.Event();started=threading.Event();drains=[]
@@ -32,8 +83,8 @@ class VoiceTests(unittest.TestCase):
             self.calls.append(event);started.set();done.wait(3);return {'status':'failed','error':'test only'}
         router=VoiceRouter(run,self.log,execute=True,discard_pending=lambda:drains.append(True))
         try:
-            router.feed(b'\x01\x02\x03');self.assertTrue(started.wait(1))
-            router.feed(b'\x04');self.assertEqual(len(self.calls),1)
+            router.feed(b'\x01\x01\x01\x02\x01\x03');self.assertTrue(started.wait(1))
+            router.feed(b'\x01\x04');self.assertEqual(len(self.calls),1)
             self.assertEqual(sum(k=='ignored_busy' for k,_ in self.logs),3)
         finally:done.set();router.wait()
         self.assertEqual(len(drains),1)
@@ -43,13 +94,13 @@ class VoiceTests(unittest.TestCase):
     def test_duplicate_byte_has_bounded_debounce(self):
         now=[100.]
         router=VoiceRouter(None,self.log,clock=lambda:now[0])
-        router.feed(b'\x01\x01');now[0]+=2;router.feed(b'\x01')
+        router.feed(b'\x01\x01\x01\x01');now[0]+=2;router.feed(b'\x01\x01')
         self.assertEqual(sum(k=='command_mapped' for k,_ in self.logs),2)
 
     def test_runner_error_is_logged_without_retry(self):
         def broken(event):self.calls.append(event);raise RuntimeError('serial result unknown')
         router=VoiceRouter(broken,self.log,execute=True)
-        router.feed(b'\x01');router.wait()
+        router.feed(b'\x01\x01');router.wait()
         self.assertEqual(len(self.calls),1)
         self.assertTrue(any(k=='grasp_dispatch_failed' for k,_ in self.logs))
 
@@ -62,14 +113,14 @@ class VoiceTests(unittest.TestCase):
         sent=[]
         router=VoiceRouter(lambda event:{'status':'failed','error':'camera failed'},self.log,execute=True,
                            notify_failure=lambda:sent.append(ERROR_VOICE_FRAME))
-        router.feed(b'\x01');router.wait()
+        router.feed(b'\x01\x01');router.wait()
         self.assertEqual(sent,[bytes.fromhex('AA 55 01 01 55 AA')])
 
     def test_runner_exception_also_sends_error_voice_once(self):
         sent=[]
         def broken(event):raise RuntimeError('HTTP refused')
         router=VoiceRouter(broken,self.log,execute=True,notify_failure=lambda:sent.append(True))
-        router.feed(b'\x01');router.wait()
+        router.feed(b'\x01\x01');router.wait()
         self.assertEqual(sent,[True])
 
     def test_success_or_waiting_for_confirmation_does_not_send_error_voice(self):
@@ -78,13 +129,13 @@ class VoiceTests(unittest.TestCase):
                 sent=[]
                 router=VoiceRouter(lambda event:{'status':status},self.log,execute=True,
                                    notify_failure=lambda:sent.append(True))
-                router.feed(b'\x01');router.wait();self.assertEqual(sent,[])
+                router.feed(b'\x01\x01');router.wait();self.assertEqual(sent,[])
 
     def test_notification_failure_preserves_task_error_and_releases_busy(self):
         def broken():raise OSError('voice cable removed')
         router=VoiceRouter(lambda event:{'status':'failed','error':'arm timeout'},self.log,
                            execute=True,notify_failure=broken)
-        router.feed(b'\x01');router.wait()
+        router.feed(b'\x01\x01');router.wait()
         self.assertFalse(router.busy)
         errors=[row for kind,row in self.logs if kind=='error_voice_failed']
         self.assertEqual(len(errors),1);self.assertEqual(errors[0]['original_error'],'arm timeout')
