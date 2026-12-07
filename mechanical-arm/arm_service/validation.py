@@ -82,7 +82,7 @@ def parse_command(name: str, data: dict) -> dict:
                 "group_upload": ("request_id", "frames"),
                 "group_erase": ("request_id",),
                 "offset_set": ("request_id", "offsets"), "offset_save": ("request_id",)}
-    optional = ("duration_ms", "position_tolerance") if name == "move" else ()
+    optional = ("duration_ms", "position_tolerance", "smooth_duration_ms") if name == "move" else ()
     fields(data, required[name], optional)
     request_id(data["request_id"])
     result = dict(data)
@@ -91,6 +91,7 @@ def parse_command(name: str, data: dict) -> dict:
         result["duration_ms"] = integer(data.get("duration_ms", 20), 20, 20, "duration_ms（出厂总线直接控制固定为 20）")
         result["position_tolerance"] = (integer(data["position_tolerance"], 0, 100, "position_tolerance")
                                         if "position_tolerance" in data else None)
+        result["smooth_duration_ms"] = integer(data.get("smooth_duration_ms",0),0,6000,"smooth_duration_ms")
     elif name == "task_release":
         if data["confirm_stationary"] is not True:
             invalid("confirm_stationary 必须为 true，且须先在现场确认已静止")

@@ -219,12 +219,14 @@ class BottleTrial:
         raise BottleError('近景观测','observation_retries_exhausted',
                           '原地补拍仍失败：'+'；'.join(f'第{i+1}次：{r}' for i,r in enumerate(reasons)),attempts=errors)
 
-    def move(self,targets,purpose):
+    def move(self,targets,purpose,*,smooth_duration_ms=0):
         self.report['phase']=purpose
         entry=dict(purpose=purpose,request=dict(request_id='bottle_'+uuid.uuid4().hex,
                     targets=[dict(id=int(k),position=int(v)) for k,v in targets.items()],duration_ms=20))
         if purpose=='闭爪' and set(targets)=={'1'}:
             entry['request']['position_tolerance']=self.profile['close_position_tolerance']
+        if smooth_duration_ms:
+            entry['request']['smooth_duration_ms']=smooth_duration_ms
         self.report['commands'].append(entry);self.save()
         # There is no automatic POST retry: a lost response is an unknown action.
         try:
@@ -264,8 +266,41 @@ class BottleTrial:
                                   tolerance=self.profile['close_position_tolerance'])
             time.sleep(.25)
 
-    def execute_path(self,path,purpose):
-        for segment in path['segments']: self.move(segment,purpose)
+    def execute_path(self,path,purpose,*,single_segment=False):
+        if single_segment:
+            self.move({k:path['end_joints'][k] for k in ('3','4','5','6')},purpose,smooth_duration_ms=3000)
+        else:
+            for segment in path['segments']: self.move(segment,purpose)
+
+    def execute_preapproach(self,tcp,hover):
+        single=getattr(self.args,'single_segment_pregrasp',True)
+        self.report['single_segment_pregrasp']=single
+        initial_xy=tcp[:2].copy();height=hover['hover_height_cm']
+        if single:
+            state=self.read_state()
+            if not state['status']['data']['capabilities'].get('host_smooth_move_supported'):
+                raise BottleError('预接近','smooth_service_required','树莓派 HTTP 服务尚不支持平滑预接近，请更新服务后重试')
+            current=tcp_board(state['joint_median'],self.model,self.offset,self.board)
+            try:
+                path=plan_to([*self.axis,-height],state['joint_median'],self.model,self.offset,
+                             self.limits(state),self.board,min(-current[2],0.),
+                             preferred_pitch=hover['approach_paths'][-1]['pitch_deg'])
+            except BottleError as error:
+                self.report['direct_preapproach_fallback']=error.as_dict();self.save()
+                print('药瓶直达悬停路径不通过，沿用原来的先升高、后预接近路线；每次移动均平滑执行。',flush=True)
+            else:
+                self.report['direct_preapproach_plan']=path;self.save()
+                print('药瓶单段平滑预接近：直接前往最终悬停位。',flush=True)
+                self.execute_path(path,'预接近',single_segment=True)
+                return
+        # Keep the original elevation route as an explicit mode and a fallback.
+        for index,(point,purpose) in enumerate((([*initial_xy,-height],'原位升到悬停高度'),([*self.axis,-height],'预接近'))):
+            state=self.read_state()
+            current=tcp_board(state['joint_median'],self.model,self.offset,self.board)
+            floor=min(-current[2],0.) if purpose.startswith('原位') else self.profile['height_cm']
+            path=plan_to(point,state['joint_median'],self.model,self.offset,self.limits(state),self.board,floor,
+                         preferred_pitch=hover['approach_paths'][index]['pitch_deg'])
+            self.execute_path(path,purpose,single_segment=single)
 
     def run(self,camera):
         tcp,state=self.observe(camera);limits=self.limits(state)
@@ -275,15 +310,7 @@ class BottleTrial:
         if self.args.preview:
             self.report['status']='path_preview_passed';return
         self.move({'1':self.profile['open_target']},'预张开')
-        # Replan each leg from fresh actual feedback, not from assumed reached endpoints.
-        initial_xy=tcp[:2].copy();hover_height=hover['hover_height_cm']
-        for index,(point,purpose) in enumerate((([*initial_xy,-hover_height],'原位升到悬停高度'),([*self.axis,-hover_height],'预接近'))):
-            state=self.read_state()
-            current=tcp_board(state['joint_median'],self.model,self.offset,self.board)
-            floor=min(-current[2],0.) if purpose.startswith('原位') else self.profile['height_cm']
-            path=plan_to(point,state['joint_median'],self.model,self.offset,self.limits(state),self.board,floor,
-                         preferred_pitch=hover['approach_paths'][index]['pitch_deg'])
-            self.execute_path(path,purpose)
+        self.execute_preapproach(tcp,hover)
         for i in range(self.profile['maximum_corrections']+1):
             tcp,state=self.observe(camera)
             decision=approach_decision(tcp,self.axis,self.profile)
@@ -341,6 +368,8 @@ def main(argv=None):
     p.add_argument('--calibration',type=Path,required=True);p.add_argument('--result',type=Path,required=True)
     p.add_argument('--board-profile',type=Path);p.add_argument('--bottle-profile',type=Path)
     p.add_argument('--strength',type=int)
+    from pregrasp_options import add_pregrasp_options
+    add_pregrasp_options(p)
     mode=p.add_mutually_exclusive_group(required=True)
     mode.add_argument('--preview',action='store_true');mode.add_argument('--execute',action='store_true')
     a=p.parse_args(argv);profile=load_profile(a.bottle_profile)

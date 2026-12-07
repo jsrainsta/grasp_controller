@@ -33,6 +33,11 @@ class PregraspClearanceError(ValueError):
     pass
 
 
+def execution_waypoints(waypoints, single_segment=False):
+    """Merge only formal pregrasp interpolation; observation motions stay separate."""
+    return waypoints[-1:] if single_segment else waypoints
+
+
 def path_margin(start,end,model,center,up,limits,tcp_offset=None,minimum_top_clearance=None):
     for j in ('3','4','5','6'):
         if not limits[int(j)][0]<=end[j]<=limits[int(j)][1]:
@@ -366,6 +371,8 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
     parser.add_argument('--port',default='COM5')
     parser.add_argument('--execute',action='store_true')
     parser.add_argument('--high-start',action='store_true')
+    from pregrasp_options import add_pregrasp_options
+    add_pregrasp_options(parser)
     parser.add_argument('--motion-profile',type=Path)
     parser.add_argument('--fallback-motion-profile',type=Path)
     parser.add_argument('--tcp-profile',type=Path,help='首次抓点候选，仅用于不接触的悬停验证')
@@ -378,6 +385,8 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
     if target is None or not target['geometry_supported'] or not confirmed_target(obs):
         raise ValueError('目标身份或几何不足')
     current=read_arm(args.arm_url);start=current['joint_median']
+    if args.execute and args.single_segment_pregrasp and not current['status']['data']['capabilities'].get('host_smooth_move_supported'):
+        raise RuntimeError('单段平滑预接近需要更新树莓派机械臂 HTTP 服务（mechanical-arm/arm_service）；当前服务尚不支持，请更新并重启服务。未下发本次预接近动作。')
     if any(abs(start[j]-obs['after']['joint_median'][j])>8 for j in start):
         raise ValueError('当前姿态偏离定位图，需要重新观察')
     state=current['status']['data']
@@ -482,6 +491,8 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
         selection={'mode':'fallback','primary_error':str(primary_error)}
         print('常规俯仰无解，采用放宽后的俯仰范围：',motion['nominal_pitch_range_deg'],flush=True)
     point,end,margin,waypoints=(planned[k] for k in ('point','end','margin','waypoints'))
+    original_segment_count=len(waypoints)
+    waypoints=execution_waypoints(waypoints,args.single_segment_pregrasp)
     count=len(waypoints)
     report={'type':'commissioning_pregrasp_clearance','source':str(args.observation.resolve()),
             'nominal_hover_cm':point.tolist(),'nominal_minimum_margin_cm':margin,
@@ -495,6 +506,11 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
     report['wrist_alignment_preview']=wrist_preview
     report['motion_profile']=None if args.motion_profile is None else str(args.motion_profile.resolve())
     report['motion_profile_selection']=selection
+    report['single_segment_pregrasp']=args.single_segment_pregrasp
+    report['original_segment_count']=original_segment_count
+    report['smooth_duration_ms']=3000 if args.single_segment_pregrasp else 0
+    if args.single_segment_pregrasp:
+        print(f'单段预接近已启用：正式悬停移动由 {original_segment_count} 段合并为 {len(waypoints)} 段；观察位调整和补拍照常。',flush=True)
     if on_plan is not None:
         on_plan(report['motion_profile'],motion,selection)
     print('预接近方案：',waypoints,'模型最小余量cm：',round(margin,2),
@@ -563,7 +579,7 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
                 report['feedback_replan']={'before_segment':i,'joints':measured,'reason':str(error)}
                 save()
                 revised=plan_box_pregrasp(model,measured,center,up,limits,tcp_offset,motion,target['length_axis_base'])
-                suffix=revised['waypoints']
+                suffix=execution_waypoints(revised['waypoints'],args.single_segment_pregrasp)
                 segment_start=measured
                 for candidate in suffix:
                     segment_end={**segment_start,**candidate}
@@ -584,6 +600,8 @@ def main(argv=None, camera=None, *, on_plan=None, on_high_start=None):
                     break
                 waypoint=suffix[0]
             body={'request_id':'hover_'+uuid.uuid4().hex,'targets':[{'id':int(j),'position':v} for j,v in waypoint.items()],'duration_ms':20}
+            if args.single_segment_pregrasp:
+                body['smooth_duration_ms']=3000
             command={'request':body,'response':None,'task':None};report['commands'].append(command);save()
             result=call(args.arm_url,'move',body);command['response']=result;save()
             task=result['task'];deadline=time.monotonic()+22

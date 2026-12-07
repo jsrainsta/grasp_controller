@@ -1,0 +1,95 @@
+{
+  "stages": [
+    {
+      "script": "observe_grasp_target.py",
+      "started_at": 1796614816.8758657,
+      "returncode": 0,
+      "completed_at": 1796614827.2095652
+    },
+    {
+      "script": "register_current_scene.py",
+      "started_at": 1796614827.2597296,
+      "returncode": 1,
+      "error": "ValueError: 真实编码标记和角点均未提供可靠板位姿：{\"marker_ids\": [94, 93, 96, 90, 87, 91, 86, 82, 85, 81, 84, 75, 78, 74, 73, 70, 72, 69, 68, 67, 63, 66, 58, 62, 61, 60, 55, 51, 54, 50], \"marker_count\": 30, \"pose_support\": \"decoded_marker_centers_with_outer_corner_check\", \"layout_inlier_count\": 29, \"layout_inlier_ratio\": 0.9666666666666667, \"layout_hull_area_cm2\": 147.2255873245241, \"rejected_marker_ids\": [60], \"candidate_errors\": [{\"center_rmse_px\": 0.7929446018358255, \"outer_corner_max_px\": 3.073037086229336}, {\"center_rmse_px\": 0.7929446018337817, \"outer_corner_max_px\": 3.0730371906887}], \"remeasured_board_rejection\": {\"marker_ids\": [94, 96, 97, 87, 90, 86, 82, 84, 85, 81, 80, 78, 79, 74, 72, 69, 70, 68, 67, 63, 66, 58, 61, 60, 51, 55, 54], \"marker_count\": 27, \"pose_support\": \"decoded_marker_centers_with_outer_corner_check\", \"layout_inlier_count\": 25, \"layout_inlier_ratio\": 0.9259259259259259, \"layout_hull_area_cm2\": 124.41599031829813, \"rejected_marker_ids\": [51, 55], \"candidate_errors\": [{\"center_rmse_px\": 0.66815819231188, \"outer_corner_max_px\": 2.651097361874902}, {\"center_rmse_px\": 0.6681581923078009, \"outer_corner_max_px\": 2.6510994939877928}]}}",
+      "completed_at": 1796614827.6484835
+    }
+  ],
+  "grasp_confirmed": false,
+  "trial_conditions": {
+    "mode": "execute",
+    "camera_port": "COM13",
+    "camera_baudrate": 921600,
+    "box_segmentation": "expv4s",
+    "first_frame_detector": "exp_v5_detect",
+    "target": {
+      "id": "erythromycin",
+      "name": "红霉素软膏",
+      "class_id": 1,
+      "dimensions_cm": [
+        10.5,
+        3.4,
+        2.5
+      ],
+      "close_target": 520
+    },
+    "motion_profile": {
+      "version": "same-box-adaptive-placement-trial",
+      "commissioning_only": true,
+      "object_id": "med_003",
+      "enabled_for_execution": true,
+      "grasp_region": {
+        "version": "same-box-lower-contact-v03",
+        "along_length_cm": 1.5,
+        "across_width_cm": 0.45,
+        "closure_across_width_cm": 0.5,
+        "tcp_height_range_cm": [
+          1.0,
+          2.25
+        ],
+        "tcp_height_target_cm": 2.0,
+        "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+      },
+      "preferred_nominal_pitch_deg": -80,
+      "nominal_pitch_range_deg": [
+        -90,
+        -60
+      ],
+      "adaptive_pitch_search": true,
+      "maximum_fixed_wrist_alignment_deg": 25,
+      "verify_hold_with_joint_feedback": true,
+      "reuse_preclosure_lift_baseline": true,
+      "open_jaw_minimum": 370,
+      "pregrasp_height_cm": 6.0,
+      "pregrasp_min_top_clearance_cm": 2.5,
+      "minimum_nominal_pad_height_cm": 1.0,
+      "maximum_near_corrections": 8,
+      "maximum_coarse_joint_delta": 60,
+      "whole_path_precheck": true,
+      "maximum_near_step_cm": 3.2,
+      "reuse_fresh_stationary_frame_s": 30,
+      "grasp_quality_validated": false,
+      "note": "Opt-in adaptive same-box trial with higher initial hover and a broad nominal pitch search. Physical contact and grasp quality are unverified."
+    },
+    "calibration_sha256": "39d7eaad1596a16af9f209fe710fe000a09fe99a724bc55fbee6fa179d194fed",
+    "core_source_sha256": {
+      "observe_grasp_target.py": "df237d474058657db0cd51d9b8cd3fb1a18711b674a2329033802a57bd8905b5",
+      "approach_grasp_candidate.py": "cdb2cec8782f3e10c94403ed1a50a3711be09bffd90f6e390ba0aebd055399fe",
+      "guarded_visual_approach.py": "077ad064869b5fa48982d87c61bc62f1b90417862f31a8307f2bd482aec476a3",
+      "verify_same_box_grasp.py": "3022f6eac677ec321346b9d6adc0e8e70be5a0df2d712874939799f58dada61e",
+      "run_current_box_trial.py": "0bd0d70e51e242802abc01262cd003b31e743388379e9cf784c919d5d361768f",
+      "grasp_controller.py": "4eca770bed2fee839154d99d688e29db873103ab2ed172ff37feffe5582b032d",
+      "register_current_scene.py": "d96077c68d0c52888f42d4f79fad38ab9be25ed49150ada512468cf43cb318d6",
+      "box_segmentation.py": "0aa837c7b3b381ce5c7c864072600fd1781447239debad1831b6efe6ce937cdd",
+      "check_grasp_board.py": "5cc010982c504162145b501b0e55aca662750995e1bd30a47ca2bef58c3dc913",
+      "board_marker_pose.py": "1cb7f69f1b0a040c8ff79e693942e64fd6f914f1626a9f8e0dc564cb74e0b83e",
+      "detect_box_outline.py": "76343a8a0d3d6e9b0caffa324f7d052c7801e3f0261227068774bcaaee829986",
+      "fit_grasp_handeye.py": "01dcac116a0634c661525bcad549cdf491b6b6ffd9c76b123a540bc2b0d87aa7",
+      "grasp_visual_observer.py": "0ae7ac40b23a8b6d6a3af94537bd5d084adc73cea5af8e0fdcd93b8dd998dd97",
+      "box_rim_geometry.py": "a38a1350f3ba4a7f3e8fb2f0ab5ab37df6a1d01b81390055181769e47d3fa714",
+      "tcp_pose_planner.py": "436320b5af6e646c3399dee7fda795fde518a589b02bb8399bd49f39fa904da4",
+      "grasp_approach_policy.py": "d8bf961dc9f53795b3c72589d9c6c79336c45e5a18b8c894f76dce16c873f0c8",
+      "grasp_medicine.py": "809ec9f2a1670e96259729bba78dac7175a034eacab5a05fe15963243d7a296c"
+    }
+  },
+  "initial_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261207_034021_878649_seq60_acbab784_53d35040_commissioning.json"
+}

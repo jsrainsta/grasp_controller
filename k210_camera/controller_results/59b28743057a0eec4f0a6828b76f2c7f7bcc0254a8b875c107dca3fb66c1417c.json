@@ -1,0 +1,266 @@
+{
+  "type": "autonomous_grasp_result",
+  "version": 1,
+  "request_id": "single_20321_26304",
+  "run_id": "e0d3b6e864aa4cdcaf9f8d4f7a567270",
+  "target_id": "erythromycin",
+  "started_at": "2026-12-07T03:13:41.841514+00:00",
+  "status": "held_verified",
+  "grasp_confirmed": true,
+  "grasp_quality_validated": false,
+  "motion_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\grasp_motion_fixed_placement_trial.json",
+  "deduplicated": false,
+  "gpt_runtime_required": false,
+  "medicine_name": "红霉素软膏",
+  "jaw_target": 520,
+  "pipeline": {
+    "stages": [
+      {
+        "script": "observe_grasp_target.py",
+        "started_at": 1796613228.941034,
+        "returncode": 0,
+        "completed_at": 1796613242.3545241
+      },
+      {
+        "script": "register_current_scene.py",
+        "started_at": 1796613242.4020603,
+        "returncode": 0,
+        "completed_at": 1796613249.282889
+      },
+      {
+        "script": "approach_grasp_candidate.py",
+        "started_at": 1796613249.2841952,
+        "returncode": 0,
+        "completed_at": 1796613253.2623186
+      },
+      {
+        "script": "observe_grasp_target.py",
+        "started_at": 1796613253.2646859,
+        "returncode": 0,
+        "completed_at": 1796613266.0964434
+      },
+      {
+        "script": "register_current_scene.py",
+        "started_at": 1796613266.1436777,
+        "returncode": 0,
+        "completed_at": 1796613272.5334842
+      },
+      {
+        "script": "approach_grasp_candidate.py",
+        "started_at": 1796613272.5346699,
+        "returncode": 0,
+        "completed_at": 1796613285.158425
+      },
+      {
+        "script": "guarded_visual_approach.py",
+        "started_at": 1796613285.1858718,
+        "returncode": 0,
+        "completed_at": 1796613320.406862
+      },
+      {
+        "script": "verify_same_box_grasp.py",
+        "started_at": 1796613320.4373298,
+        "returncode": 0,
+        "completed_at": 1796613346.8658726
+      }
+    ],
+    "grasp_confirmed": true,
+    "trial_conditions": {
+      "mode": "execute",
+      "camera_port": "COM13",
+      "camera_baudrate": 921600,
+      "box_segmentation": "expv4s",
+      "first_frame_detector": "exp_v5_detect",
+      "target": {
+        "id": "erythromycin",
+        "name": "红霉素软膏",
+        "class_id": 1,
+        "dimensions_cm": [
+          10.5,
+          3.4,
+          2.5
+        ],
+        "close_target": 520
+      },
+      "motion_profile": {
+        "version": "same-box-adaptive-placement-trial",
+        "commissioning_only": true,
+        "object_id": "med_003",
+        "enabled_for_execution": true,
+        "grasp_region": {
+          "version": "same-box-lower-contact-v03",
+          "along_length_cm": 1.5,
+          "across_width_cm": 0.45,
+          "closure_across_width_cm": 0.5,
+          "tcp_height_range_cm": [
+            1.0,
+            2.25
+          ],
+          "tcp_height_target_cm": 2.0,
+          "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+        },
+        "preferred_nominal_pitch_deg": -80,
+        "nominal_pitch_range_deg": [
+          -90,
+          -60
+        ],
+        "adaptive_pitch_search": true,
+        "maximum_fixed_wrist_alignment_deg": 25,
+        "verify_hold_with_joint_feedback": true,
+        "reuse_preclosure_lift_baseline": true,
+        "open_jaw_minimum": 370,
+        "pregrasp_height_cm": 6.0,
+        "pregrasp_min_top_clearance_cm": 2.5,
+        "minimum_nominal_pad_height_cm": 1.0,
+        "maximum_near_corrections": 8,
+        "maximum_coarse_joint_delta": 60,
+        "whole_path_precheck": true,
+        "maximum_near_step_cm": 3.2,
+        "reuse_fresh_stationary_frame_s": 30,
+        "grasp_quality_validated": false,
+        "note": "Opt-in adaptive same-box trial with higher initial hover and a broad nominal pitch search. Physical contact and grasp quality are unverified."
+      },
+      "calibration_sha256": "39d7eaad1596a16af9f209fe710fe000a09fe99a724bc55fbee6fa179d194fed",
+      "core_source_sha256": {
+        "observe_grasp_target.py": "df237d474058657db0cd51d9b8cd3fb1a18711b674a2329033802a57bd8905b5",
+        "approach_grasp_candidate.py": "1cbd9fbce9b8acd508f06341b5b527090237e2bd76557868571be370357aa94b",
+        "guarded_visual_approach.py": "077ad064869b5fa48982d87c61bc62f1b90417862f31a8307f2bd482aec476a3",
+        "verify_same_box_grasp.py": "3022f6eac677ec321346b9d6adc0e8e70be5a0df2d712874939799f58dada61e",
+        "run_current_box_trial.py": "0bd0d70e51e242802abc01262cd003b31e743388379e9cf784c919d5d361768f",
+        "grasp_controller.py": "4eca770bed2fee839154d99d688e29db873103ab2ed172ff37feffe5582b032d",
+        "register_current_scene.py": "d96077c68d0c52888f42d4f79fad38ab9be25ed49150ada512468cf43cb318d6",
+        "box_segmentation.py": "0aa837c7b3b381ce5c7c864072600fd1781447239debad1831b6efe6ce937cdd",
+        "check_grasp_board.py": "5cc010982c504162145b501b0e55aca662750995e1bd30a47ca2bef58c3dc913",
+        "board_marker_pose.py": "1cb7f69f1b0a040c8ff79e693942e64fd6f914f1626a9f8e0dc564cb74e0b83e",
+        "detect_box_outline.py": "76343a8a0d3d6e9b0caffa324f7d052c7801e3f0261227068774bcaaee829986",
+        "fit_grasp_handeye.py": "01dcac116a0634c661525bcad549cdf491b6b6ffd9c76b123a540bc2b0d87aa7",
+        "grasp_visual_observer.py": "0ae7ac40b23a8b6d6a3af94537bd5d084adc73cea5af8e0fdcd93b8dd998dd97",
+        "box_rim_geometry.py": "a38a1350f3ba4a7f3e8fb2f0ab5ab37df6a1d01b81390055181769e47d3fa714",
+        "tcp_pose_planner.py": "436320b5af6e646c3399dee7fda795fde518a589b02bb8399bd49f39fa904da4",
+        "grasp_approach_policy.py": "d8bf961dc9f53795b3c72589d9c6c79336c45e5a18b8c894f76dce16c873f0c8",
+        "grasp_medicine.py": "809ec9f2a1670e96259729bba78dac7175a034eacab5a05fe15963243d7a296c"
+      }
+    },
+    "initial_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261207_031357_147371_seq33_9a96bd72_d147be3e_commissioning.json",
+    "registered_scene": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261207_031421_371573_seq34_1258d037_392e597c_commissioning_registered.json",
+    "nominal_scene_geometry": {
+      "box_top_center_base_cm": [
+        18.339854328183,
+        -1.6702101643020277,
+        -1.9621808159497354
+      ],
+      "support_at_box_center_base_cm": [
+        18.338159396234705,
+        -1.736725017260328,
+        -4.461295239408899
+      ],
+      "support_down_normal_base": [
+        -0.0006779727793186686,
+        -0.02660594118332007,
+        -0.9996457693836653
+      ]
+    },
+    "board_pose_rmse_px": 0.4802875768914061,
+    "box_alignment_deg": 3.741941041816709,
+    "high_start": {
+      "high_start_targets": {
+        "3": 159,
+        "4": 147,
+        "5": 420,
+        "6": 496
+      },
+      "starting_clearance_cm": 2.449195069973284,
+      "source_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261207_031357_147371_seq33_9a96bd72_d147be3e_commissioning_registered.json",
+      "requested_pitch_change_deg": 0,
+      "precheck_profile": "primary",
+      "request": {
+        "request_id": "high_start_a786055a3c7a4572957b2f1428b292ed",
+        "targets": [
+          {
+            "id": 3,
+            "position": 159
+          },
+          {
+            "id": 4,
+            "position": 147
+          },
+          {
+            "id": 5,
+            "position": 420
+          },
+          {
+            "id": 6,
+            "position": 496
+          }
+        ],
+        "duration_ms": 20
+      },
+      "task": {
+        "task_id": "7a49162b6dfc4d71bd542cd8f42fbbee",
+        "request_id": "high_start_a786055a3c7a4572957b2f1428b292ed",
+        "type": "move",
+        "status": "reached",
+        "created_at": "2026-12-07T03:14:10.846+00:00",
+        "updated_at": "2026-12-07T03:14:12.156+00:00",
+        "targets": {
+          "3": 159,
+          "4": 147,
+          "5": 420,
+          "6": 496
+        },
+        "feedback_confirmed": true,
+        "physically_stopped": null,
+        "consecutive_samples": 2,
+        "message": "连续位置反馈处于目标容差内；不代表夹持成功或末端 XYZ 精度保证",
+        "acceptance": {
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        },
+        "feedback_delay_s": 0.5,
+        "position_feedback": {
+          "observed_at": "2026-12-07T03:14:12.156+00:00",
+          "joint_positions": {
+            "1": 383,
+            "2": 498,
+            "3": 163,
+            "4": 142,
+            "5": 418,
+            "6": 496
+          },
+          "target_errors": {
+            "3": 4,
+            "4": -5,
+            "5": -2,
+            "6": 0
+          },
+          "within_tolerance": true,
+          "position_tolerance": 10,
+          "required_samples": 2,
+          "joint_position_tolerances": {
+            "5": 15
+          }
+        }
+      },
+      "measured_joints": {
+        "1": 383,
+        "2": 498,
+        "3": 163,
+        "4": 142,
+        "5": 419,
+        "6": 496
+      },
+      "measured_clearance_cm": 2.8036196113249696,
+      "observation_after_lift": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261207_031421_371573_seq34_1258d037_392e597c_commissioning.json"
+    },
+    "selected_motion_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\grasp_motion_fixed_placement_trial.json",
+    "motion_profile_selection": {
+      "mode": "primary"
+    },
+    "verification": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\grasp_trial_20261207_111521_68c4f6.json",
+    "jaw_target": 520
+  },
+  "completed_at": "2026-12-07T03:15:47.308026+00:00"
+}

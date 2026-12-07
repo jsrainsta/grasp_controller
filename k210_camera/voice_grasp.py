@@ -94,17 +94,22 @@ class VoiceRouter:
             # UART reads can split a two-byte command or combine several commands.
             self.pending.extend(data)
             while self.pending:
-                if self.pending[0] not in (1,5):
+                if self.pending[0]==4:
+                    # Temporary single-byte bottle trigger; keep 01 04 compatible.
+                    self.pending.pop(0)
+                    kind,number=1,4
+                elif self.pending[0] not in (1,5):
                     code=self.pending.pop(0)
                     self.log('ignored_unknown_byte',hex=f'{code:02X}',message='等待两字节指令01 01～01 04或05 01；不是ASCII文本')
                     continue
-                if len(self.pending)<2:break
-                kind,number=self.pending[:2]
-                if not (kind==1 and number in COMMANDS or kind==5 and number==1):
-                    self.pending.pop(0)
-                    self.log('ignored_invalid_command',hex=f'{kind:02X} {number:02X}',message='无效指令，继续查找下一条')
-                    continue
-                del self.pending[:2]
+                else:
+                    if len(self.pending)<2:break
+                    kind,number=self.pending[:2]
+                    if not (kind==1 and number in COMMANDS or kind==5 and number==1):
+                        self.pending.pop(0)
+                        self.log('ignored_invalid_command',hex=f'{kind:02X} {number:02X}',message='无效指令，继续查找下一条')
+                        continue
+                    del self.pending[:2]
                 code=(kind,number)
                 target=medicine_by_id(COMMANDS[number]) if kind==1 else None
                 name=target['name'] if target else '张开夹爪'

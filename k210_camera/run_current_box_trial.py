@@ -56,6 +56,8 @@ def main():
     p.add_argument('--stow-service',help=argparse.SUPPRESS)
     p.add_argument('--stow-run-id',help=argparse.SUPPRESS)
     p.add_argument('--motion-profile',type=Path)
+    from pregrasp_options import add_pregrasp_options
+    add_pregrasp_options(p)
     p.add_argument('--board-profile',type=Path,help='指定板配置，默认按初图自动识别')
     p.add_argument('--fallback-motion-profile',type=Path)
     resume=p.add_mutually_exclusive_group()
@@ -269,6 +271,7 @@ def run_trial(a,camera):
         fallback_args=['--fallback-motion-profile',a.fallback_motion_profile] if a.fallback_motion_profile else []
         approach_args=(*common,'--tcp-profile',ROOT/'calibration_boards/grasp_tcp_hover_candidate_20261105.json',
                        *motion_args,*fallback_args,*execute_args)
+        approach_args=(*approach_args,'--single-segment-pregrasp' if a.single_segment_pregrasp else '--multi-segment-pregrasp')
         high_args=[] if a.saved_plane else ['--high-start']
         high_start=run('approach_grasp_candidate.py',registered,*approach_args,*high_args)
         if high_start:

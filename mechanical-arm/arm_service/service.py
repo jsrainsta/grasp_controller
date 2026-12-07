@@ -22,6 +22,7 @@ from .protocol import (Command, RESET_POSITIONS, decode_offsets,
                        group_frame_payload, group_run_payload, move_payload, offset_payload)
 from .transport import MockTransport, SerialTransport, TransportError
 from .validation import gripper_parameters
+from .smooth_motion import smooth_targets
 
 LOG = logging.getLogger(__name__)
 
@@ -43,6 +44,7 @@ class ArmService:
         self._shutdown = threading.Event()
         self._cancel_upload = threading.Event()
         self._thread = None
+        self._smooth_thread = None
         self._connected = False
         self._last_error = None
         self._device = None
@@ -75,6 +77,9 @@ class ArmService:
     def close(self) -> None:
         self._shutdown.set()
         self._cancel_upload.set()
+        smooth_thread=self._smooth_thread
+        if smooth_thread is not None and smooth_thread is not threading.current_thread():
+            smooth_thread.join(timeout=self.settings.write_timeout_s+self.settings.query_timeout_s+2)
         thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=self.settings.query_timeout_s + self.settings.write_timeout_s + 2)
@@ -170,7 +175,7 @@ class ArmService:
 
     def _query_allowed(self) -> None:
         task = self._active()
-        if self._uploading or (task is not None and task["type"] == "group"):
+        if self._uploading or (task is not None and (task["type"] == "group" or task.get("_smoothing"))):
             raise ArmError("query_blocked", "当前任务期间仅支持缓存查询与停止；新串口查询可能中断固件动作")
 
     def _write_allowed(self, feature: str | None = None) -> None:
@@ -331,6 +336,8 @@ class ArmService:
         return self._position_result(fresh=True)
 
     def _record_position_feedback(self, task: dict, positions: dict) -> None:
+        if task.get("_smoothing"):
+            return
         acceptance = task["acceptance"]
         errors = {int(key): positions[int(key)] - value for key, value in task["targets"].items()}
         joint_tolerances = acceptance.get("joint_position_tolerances", {})
@@ -452,6 +459,8 @@ class ArmService:
             task = self._active()
             if (self._shutdown.is_set() or not task
                     or task["type"] not in {"move", "reset", "coordinate", "gripper_close"} or task["status"] != "sent"):
+                return
+            if task.get("_smoothing"):
                 return
             if self._motion_timed_out(task):
                 return
@@ -587,6 +596,7 @@ class ArmService:
                     "capabilities": {"hardware_verified": False, "writes_enabled": self.settings.mode == "mock" or self.settings.allow_hardware_writes,
                                      "enabled_features": list(self.settings.enabled_features),
                                      "direct_duration_ms": 20, "absolute_xyz": False,
+                                     "host_smooth_move_supported": True,
                                      "coordinate_hardware_supported": True,
                                      "coordinate_backend": "host_ik", "coordinate_preview_supported": True,
                                      "cartesian_feedback": False, "coordinate_model_calibrated": False,
@@ -597,6 +607,7 @@ class ArmService:
                                      "stop_all_joints_confirmed": False, "group_completion_feedback": False},
                     "servo_limits": [{"id": key, "min": value[0], "max": value[1]} for key, value in self.settings.limits().items()],
                     "feedback_settings": {"poll_interval_s": self.settings.poll_interval_s,
+                                          "move_feedback_delay_s": getattr(self.settings,"move_feedback_delay_s",.5),
                                           "position_tolerance": self.settings.position_tolerance,
                                           "reached_samples": self.settings.reached_samples},
                     "gripper_settings": self._gripper_settings(),
@@ -767,7 +778,7 @@ class ArmService:
         return self._command(request_id, {"command": "gripper_close", **parameters}, action)
 
     def move(self, request_id: str, targets: dict[int, int], duration_ms: int = 20,
-             position_tolerance: int | None = None) -> dict:
+             position_tolerance: int | None = None, *, smooth_duration_ms: int = 0) -> dict:
         def action():
             with self._lock:
                 if position_tolerance is not None and (type(position_tolerance) is not int
@@ -776,6 +787,11 @@ class ArmService:
                 self._idle()
                 self._write_allowed()
                 self._check_targets(targets)
+                if type(smooth_duration_ms) is not int or not 0 <= smooth_duration_ms <= 6000:
+                    raise ArmError("invalid_request","smooth_duration_ms 必须为 0～6000 的整数",422)
+                if smooth_duration_ms:
+                    self._read_positions()
+                    start=dict(self._positions)
                 task = self._new_task("move", request_id, targets)
                 if position_tolerance is not None:
                     task["acceptance"]["position_tolerance"] = position_tolerance
@@ -783,11 +799,53 @@ class ArmService:
                 # Normal moves allow ID5 its separately measured tolerance.
                 if 5 in targets and task["acceptance"]["position_tolerance"] >= 10:
                     task["acceptance"]["joint_position_tolerances"] = {"5": 15}
-                self._exchange(Command.MOVE, move_payload(targets, duration_ms))
+                if smooth_duration_ms:
+                    task.update(_smoothing=True,smoothing={"state":"streaming","duration_ms":smooth_duration_ms,
+                                "frames_sent":0,"interval_s":.12,"start_positions":start},
+                                message="平滑预接近：连续下发中间目标，末段后确认最终到位")
+                    self._smooth_thread=threading.Thread(target=self._stream_smooth_move,
+                        args=(task,start,dict(targets),smooth_duration_ms),name="arm-smooth-move",daemon=True)
+                    self._smooth_thread.start()
+                else:
+                    self._exchange(Command.MOVE, move_payload(targets, duration_ms))
+                    self._query_not_before=time.monotonic()+getattr(self.settings,"move_feedback_delay_s",.5)
+                    task['feedback_delay_s']=getattr(self.settings,"move_feedback_delay_s",.5)
                 return {"status": "sent", "task": self._public_task(task), "duration_ms": 20,
                         "duration_guaranteed": False}
         return self._command(request_id, {"command": "move", "targets": targets, "duration_ms": duration_ms,
-                                          "position_tolerance": position_tolerance}, action)
+                                          "position_tolerance": position_tolerance,
+                                          "smooth_duration_ms": smooth_duration_ms}, action)
+
+    def _stream_smooth_move(self, task, start, targets, duration_ms):
+        try:
+            for waypoint in smooth_targets(start,targets,duration_ms):
+                # No catch-up burst after a slow write; no reads between frames.
+                if self._shutdown.wait(.12):
+                    return
+                with self._lock:
+                    if self._active() is not task or task['status']!='sent' or self._shutdown.is_set():
+                        return
+                    self._exchange(Command.MOVE,move_payload(waypoint,20))
+                    task['smoothing']['frames_sent']+=1
+            with self._lock:
+                if self._active() is task and task['status']=='sent':
+                    task['smoothing']['state']='waiting_final_feedback'
+                    task['_smoothing']=False
+                    task['_started_mono']=time.monotonic()
+                    self._query_not_before=time.monotonic()+getattr(self.settings,"move_feedback_delay_s",.5)
+                    task['message']='平滑目标已全部下发，等待最终位置反馈'
+        except Exception as error:
+            with self._lock:
+                task['smoothing'].update(state='failed',error=str(error))
+                task['_smoothing']=False
+                if self._active() is task:
+                    self._unknown_task('平滑运动下发中断；未自动重发或复位')
+                LOG.exception('平滑运动下发中断')
+        finally:
+            with self._lock:
+                if task.get('_smoothing'):
+                    task['_smoothing']=False
+                    task['smoothing']['state']='interrupted'
 
     def reset(self, request_id: str) -> dict:
         def action():

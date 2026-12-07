@@ -5,6 +5,13 @@ from voice_grasp import VoiceRouter, execution_config, send_error_voice, ERROR_V
 
 
 class VoiceTests(unittest.TestCase):
+    def test_temporary_single_byte_bottle_trigger(self):
+        calls=[]
+        router=VoiceRouter(lambda event:(calls.append(event) or {'status':'ok'}),lambda *a,**k:None,execute=True)
+        router.feed(b'\x04');router.wait()
+        self.assertEqual(len(calls),1)
+        self.assertEqual(calls[0]['target_id'],'omeprazole_bottle')
+
     def setUp(self):
         self.logs=[];self.calls=[]
         self.log=lambda kind,**data:self.logs.append((kind,data))

@@ -62,7 +62,8 @@ def route(service, method: str, path: str, query: dict, data=None):
             command = parse_command(name, data)
             rid = command["request_id"]
             if name == "move":
-                result = service.move(rid, command["targets"], command["duration_ms"], command["position_tolerance"])
+                result = service.move(rid, command["targets"], command["duration_ms"], command["position_tolerance"],
+                                      smooth_duration_ms=command["smooth_duration_ms"])
             elif name == "task_release":
                 result = service.release_task(rid, task_match[1], command["confirm_stationary"])
             elif name == "gripper_close":

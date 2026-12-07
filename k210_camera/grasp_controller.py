@@ -10,6 +10,7 @@ from pathlib import Path
 from datetime import datetime,timezone
 from grasp_start_state import start_state_error,OPEN_JAW_POSITION,WRIST_POSITION,WRIST_TOLERANCE
 from grasp_motion_profile import load_motion_profile
+from pregrasp_options import add_pregrasp_options,pregrasp_mode_argument
 from grasp_medicine import ACYCLOVIR_ID, LEGACY_ACYCLOVIR_ID, medicine, medicine_by_id
 
 ROOT=Path(__file__).resolve().parent
@@ -177,6 +178,7 @@ class Coordinator:
                 command.extend(['--board-profile',self.config['board_profile']])
             if self.config.get('strength') is not None:
                 command.extend(['--strength',str(self.config['strength'])])
+        command.append(pregrasp_mode_argument(self.config))
         close_only=self.config.get('close_only') is True
         if close_only and not preview:
             command.append('--close-only')
@@ -352,6 +354,7 @@ def main():
     resume.add_argument('--resume-hover',type=Path,help='接续已完成的悬停，不重复先前预接近动作')
     resume.add_argument('--resume-approach',type=Path,help='接续已确认运动的视觉阶段，不重复先前动作')
     p.add_argument('--execute',action='store_true')
+    add_pregrasp_options(p,default=None)
     p.add_argument('--yolo',metavar='药名',help='首图使用三类药盒检测模型')
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
     a=p.parse_args()
@@ -359,6 +362,8 @@ def main():
         if not (a.once and a.execute):
             p.error('--strength 需要与 --once 和 --execute 一起使用')
     c=load_config(a.config)
+    if a.single_segment_pregrasp is not None:
+        c['single_segment_pregrasp']=a.single_segment_pregrasp
     if a.strength is not None:
         c['strength']=a.strength
     if a.yolo is not None:
