@@ -1,7 +1,9 @@
 """Audit every historical box correction and export grouped train/validation/test data."""
+import argparse
 from collections import Counter, defaultdict
 from hashlib import sha256
 from io import BytesIO
+from itertools import combinations
 import json
 import math
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -10,7 +12,52 @@ from PIL import Image
 from export_demos import ROOT, TASKS, action_windows, basename, checked_image, closure_passed, read_json
 
 
+def horizontal_class(action):
+    return "positive" if action[0] >= .2 else "negative" if action[0] <= -.2 else "near_zero"
+
+
+def add_horizontal_holdouts(rows):
+    """Keep historical test dates held out and add independent horizontal episodes."""
+    candidates = defaultdict(list)
+    for row in rows:
+        if row["split"] == "train" and row["target"] == "med_003":
+            candidates[row["episode"]].append(row)
+    directions = {
+        episode: Counter(horizontal_class(r["action_cm"]) for r in group)
+        for episode, group in candidates.items()
+    }
+    lateral = [episode for episode, counts in directions.items()
+               if counts["positive"] or counts["negative"]]
+    pairs = [
+        (a, b) for a, b in combinations(sorted(lateral), 2)
+        if candidates[a][0]["day"] != candidates[b][0]["day"]
+        and all(directions[a][key] + directions[b][key] for key in ("positive", "negative"))
+    ]
+    options = []
+    for val, test in combinations(pairs, 2):
+        if set(val) & set(test):
+            continue
+        held = set(val + test)
+        train = sum((directions[e] for e in lateral if e not in held), Counter())
+        if min(train["positive"], train["negative"]) < 2:
+            continue
+        a, b = (sum((directions[e] for e in part), Counter()) for part in (val, test))
+        coverage = min(a["positive"], a["negative"], b["positive"], b["negative"])
+        options.append((coverage, min(train["positive"], train["negative"]), val, test))
+    if not options:
+        raise ValueError("Not enough independent positive and negative X episodes")
+    _, _, val, test = max(options)
+    for row in rows:
+        if row["episode"] in val:
+            row["split"] = "val"
+        elif row["episode"] in test:
+            row["split"] = "test"
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lateral", action="store_true", help="Build the audited horizontal correction dataset")
+    lateral = parser.parse_args().lateral
     camera = ROOT / "k210_camera"
     reports = camera / "vision_grasp_results"
     images = {}
@@ -42,7 +89,10 @@ def main():
             actual = [b - a for a, b in zip(before["tcp"], after["tcp"])]
             gap = math.dist(plan, actual)
             agrees = sum(a * b for a, b in zip(plan, actual)) > 0
-            if not (closed or complete or (gap <= .75 and agrees)):
+            verified = gap <= .75 and agrees
+            if lateral and horizontal_class(plan) != "near_zero":
+                verified = verified and abs(actual[0]) >= .2 and plan[0] * actual[0] > 0
+            if not (verified or (not lateral and (closed or complete))):
                 reasons["unverified_step_disagrees_with_observation"] += 1
                 continue
             joints = [before["joints"].get(str(j)) for j in range(1, 7)]
@@ -78,6 +128,8 @@ def main():
             row["split"] = "val"
         if row["target"] == "med_003" and row["day"] == "2026-12-04":
             row["split"] = "test"
+    if lateral:
+        add_horizontal_holdouts(rows)
     kept, occupied = [], set()
     for split in ("test", "val", "train"):
         groups = defaultdict(list)
@@ -108,10 +160,17 @@ def main():
             steps=len(part), episodes=len({r["episode"] for r in part}),
             targets=dict(Counter(r["target"] for r in part)),
             quality=dict(Counter(r["quality"] for r in part)),
-            x_mm=dict(Counter("positive" if r["action_cm"][0] >= .2 else "negative"
-                              if r["action_cm"][0] <= -.2 else "near_zero" for r in part)),
+            x_mm=dict(Counter(horizontal_class(r["action_cm"]) for r in part)),
         )
-    output = ROOT / "VLA/runs/smolvla_full_corrections.zip"
+        if lateral:
+            x_counts = summary["counts"][split]["x_mm"]
+            if set(x_counts) != {"positive", "negative", "near_zero"}:
+                raise ValueError(f"{split} lost coverage after deduplication: {x_counts}")
+            summary["counts"][split]["x_by_target"] = {
+                target: dict(Counter(horizontal_class(r["action_cm"]) for r in part if r["target"] == target))
+                for target in sorted({r["target"] for r in part})
+            }
+    output = ROOT / "VLA/runs" / ("smolvla_lateral_corrections.zip" if lateral else "smolvla_full_corrections.zip")
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for digest in sorted({row["image_sha256"] for row in kept}):
