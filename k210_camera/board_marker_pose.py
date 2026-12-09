@@ -4,6 +4,8 @@ No inferred ChArUco intersections are required. Uses decoded marker centers,
 spatial support, full marker-outline cross-checks, and positive-depth PnP.
 """
 import cv2
+
+BOARD_POSE_RMSE_LIMIT_PX = 1.0
 import numpy as np
 
 def marker_plane_candidates_with_contrast(gray,K,D,board,detector,*,allow_three=False,
@@ -173,7 +175,7 @@ def marker_plane_candidates(gray,K,D,board,detector,*,allow_three=False,
         outer=cv2.projectPoints(allobj,rv,tv,K,D)[0].reshape(-1,2)
         outer_error=float(np.max(np.linalg.norm(outer-allpixels,axis=1)))
         diagnostics.append({'center_rmse_px':error,'outer_corner_max_px':outer_error})
-        if error>.6 or outer_error>3.5:continue
+        if error>BOARD_POSE_RMSE_LIMIT_PX or outer_error>3.5:continue
         if cross_check_subset or corner_layout:
             held_out=held_out_marker_errors(obj,pixels,allobj.reshape(-1,4,3),
                                             allpixels.reshape(-1,4,2),K,D,rv,tv,use_corners=corner_layout)

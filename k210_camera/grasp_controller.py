@@ -163,6 +163,8 @@ class Coordinator:
             command.extend(['--yolo',target['name']])
         if self.config.get('vla'):
             command.append('--vla')
+        if self.config.get('vla_raw'):
+            command.append('--vla-raw')
         if self.config.get('strength') is not None:
             command.extend(['--strength',str(self.config['strength'])])
         if self.config.get('resume_hover'):
@@ -354,6 +356,7 @@ def main():
     group.add_argument('--check',action='store_true',help='仅检查本机文件/依赖，不连接硬件')
     group.add_argument('--preview',action='store_true',help='拍照并检查当前场景路径，不发送机械臂运动')
     group.add_argument('--once',metavar='ARRIVAL_ID',help='一次到站OK，ID重复不会重发动作')
+    group.add_argument('--once-auto',action='store_true',help='运行一次，自动生成新的到站请求编号')
     group.add_argument('--listen',action='store_true',help='从标准输入逐行接收到站JSON；也可直接输入OK')
     group.add_argument('--prepare-empty',action='store_true',help='明确确认已取出物体后，只张开1号夹爪到起点')
     p.add_argument('--confirm-empty',action='store_true')
@@ -365,7 +368,12 @@ def main():
     p.add_argument('--yolo',metavar='药名',help='首图使用三类药盒检测模型')
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
     p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
+    p.add_argument('--vla-raw',action='store_true',help='启用 VLA 原始位移，跳过软件限幅和阶段方向覆盖')
     a=p.parse_args()
+    if a.once_auto:
+        a.once=('vla_' if a.vla else 'manual_')+uuid.uuid4().hex
+    if a.vla_raw:
+        a.vla=True
     if a.vla and not (a.once and a.execute):
         p.error('--vla 需要与 --once 和 --execute 一起使用')
     if a.strength is not None:
@@ -373,6 +381,7 @@ def main():
             p.error('--strength 需要与 --once 和 --execute 一起使用')
     c=load_config(a.config)
     c['vla']=a.vla
+    c['vla_raw']=a.vla_raw
     if a.single_segment_pregrasp is not None:
         c['single_segment_pregrasp']=a.single_segment_pregrasp
     if a.strength is not None:

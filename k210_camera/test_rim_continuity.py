@@ -1,7 +1,7 @@
 """Temporal tie breaking uses only image-supported, near-best candidates."""
 import unittest
 import numpy as np
-from box_rim_geometry import refine_grounded_rim
+from box_rim_geometry import refine_grounded_rim,refine_grounded_rim_from_previous
 
 
 class TwoRims:
@@ -23,6 +23,24 @@ class TwoRims:
 
 
 class ContinuityTests(unittest.TestCase):
+    def test_original_success_is_kept_even_when_previous_seed_differs(self):
+        prior=np.eye(4);prior[0,3]=.2
+        old=refine_grounded_rim(TwoRims(),np.eye(4),prior_pose=prior)
+        new=refine_grounded_rim_from_previous(TwoRims(),np.eye(4),prior_pose=prior)
+        np.testing.assert_array_equal(old[0],new[0])
+        self.assertEqual(new[1]['search_seed'],'initial_scene_prediction')
+
+    def test_previous_seed_is_used_only_after_original_has_no_candidate(self):
+        class Edge:
+            def measure(self,pose):
+                if not np.allclose(pose[:3,:3],np.eye(3)) or abs(pose[0,3]-1.2)>1e-6 or abs(pose[1,3])>1e-6:return None
+                return {'coverage':[.8,.7,.8,None],'distances':[1.,1.,1.,None]}
+        prior=np.eye(4);prior[0,3]=1.2
+        self.assertIsNone(refine_grounded_rim(Edge(),np.eye(4),prior_pose=prior,allow_cropped=True))
+        result=refine_grounded_rim_from_previous(Edge(),np.eye(4),prior_pose=prior,allow_cropped=True)
+        self.assertIsNotNone(result)
+        self.assertEqual(result[1]['search_seed'],'previous_confirmed_pose_fallback')
+
     def test_mask_can_select_near_tie_but_cannot_rescue_weak_edges(self):
         def positive(corners):
             return corners[0,0]>0

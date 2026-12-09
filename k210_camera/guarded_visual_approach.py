@@ -39,6 +39,13 @@ def compensated_targets(goal,previous,actual,limits):
     return result
 
 
+def raw_vla_delta(raw_mm):
+    delta=np.asarray(raw_mm,dtype=float)
+    if delta.shape!=(3,) or not np.all(np.isfinite(delta)):
+        raise ValueError('VLA 原始位移不是三个有效数字，未下发动作')
+    return delta/10
+
+
 def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
     delta=np.asarray(raw_mm,dtype=float)/10
     # Limit experimental motions while allowing the next observation to correct them.
@@ -58,7 +65,7 @@ def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
     return delta, alignment and not retreat and abs(float(delta@up))<1e-5
 
 
-def main(argv=None, camera_session=None):
+def main(argv=None, camera_session=None, *, vla_policy=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
     p.add_argument('--port',default='COM7');p.add_argument('--execute',action='store_true')
@@ -69,7 +76,9 @@ def main(argv=None, camera_session=None):
     p.add_argument('--hover-report',type=Path,help='同一场景预接近的近图，避免阶段切换丢失近景关键帧')
     p.add_argument('--seed-approach',type=Path,help='只加载本轮已验收图像，不重发旧运动')
     p.add_argument('--vla',action='store_true',help='使用本机 SmolVLA 生成近景位移')
+    p.add_argument('--vla-raw',action='store_true',help='VLA 原始位移，不做软件限幅或自动缩步')
     a=p.parse_args(argv)
+    if a.vla_raw:a.vla=True
     if a.vla and (not a.execute or a.motion_backend!='tcp_pose_ik'):
         p.error('--vla 需要 --execute 和 tcp_pose_ik')
     motion=load_motion_profile(a.motion_profile)
@@ -99,7 +108,7 @@ def main(argv=None, camera_session=None):
             raise RuntimeError('当前反馈不稳定')
     runner=SimpleNamespace(target=observation_target(observer.observation) or
                            {'id':'med_003','name':'阿昔洛韦乳膏'})
-    policy=None
+    policy=vla_policy
     try:
         if a.hover_report:
             hover=json.loads(a.hover_report.read_text(encoding='utf-8'))
@@ -212,25 +221,31 @@ def main(argv=None, camera_session=None):
                         from vla_near_policy import NearPolicy
                         policy=NearPolicy()
                     raw=policy.predict(visual['image'],state['joint_median'],runner.target['id'])
-                    delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready)
+                    report['vla_loading']={'load_seconds':policy.load_seconds,
+                                           'first_use_wait_seconds':policy.load_wait_seconds}
+                    if a.vla_raw:
+                        delta=raw_vla_delta(raw)
+                        horizontal_vla=False
+                    else:
+                        delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready)
                     report.setdefault('vla_steps',[]).append(dict(
                         iteration=iteration,image=visual['image'],model=policy.candidate,
-                        predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase']))
-                    print('VLA 建议 XYZ (mm)：',raw,'，限幅后 (mm)：',np.round(delta*10,2).tolist(),flush=True)
+                        predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase'],raw_mode=a.vla_raw))
+                    print('VLA 建议 XYZ (mm)：',raw,'，原始位移直用 (mm)：' if a.vla_raw else '，限幅后 (mm)：',np.round(delta*10,2).tolist(),flush=True)
                     save()
                 requested_rise=float(delta@up)
                 if not a.vla and requested_rise>1e-6:
                     raise RuntimeError('当前高度或对齐误差已需要回抬，结束本轮细接近')
                 if iteration==a.max_steps:
                     raise RuntimeError(f'达到{a.max_steps}步接近预算，未满足接近门槛')
-                if motion.get('adaptive_pitch_search') and requested_rise<0 and height<=3.5:
+                if not a.vla_raw and motion.get('adaptive_pitch_search') and requested_rise<0 and height<=3.5:
                     # Leave room for the measured downward overshoot near contact.
                     downward_limit=.30 if height<=2.8 else .50
                     delta+=up*max(0.,-downward_limit-requested_rise)
                 delta=np.round(delta,1) if not a.vla else delta
                 if a.vla and np.linalg.norm(delta)<1e-5:
                     raise RuntimeError('VLA 建议限幅后没有可执行位移，机械臂保持当前位置')
-                if np.linalg.norm(delta)>motion['maximum_near_step_cm']+.05 or (not a.vla and np.linalg.norm(delta)<.15 and pose_ready):
+                if (not a.vla_raw and np.linalg.norm(delta)>motion['maximum_near_step_cm']+.05) or (not a.vla and np.linalg.norm(delta)<.15 and pose_ready):
                     raise RuntimeError('本步不满足有限位移门槛')
                 preview=None
                 if a.motion_backend=='tcp_pose_ik':
@@ -248,15 +263,21 @@ def main(argv=None, camera_session=None):
                             previous_joint_delta={str(v['id']):v['position']-last_move['start_joint_positions'][str(v['id'])]
                                                   for v in last_targets}
                     minimum_height=motion['minimum_nominal_pad_height_cm']
-                    if decision['phase']=='horizontal_alignment_at_clearance':
+                    if not a.vla_raw and decision['phase']=='horizontal_alignment_at_clearance':
                         minimum_height=max(minimum_height,min(3.0,height))
                     if horizontal_vla:
-                        minimum_height=max(minimum_height,height)
+                        # A horizontal endpoint still needs a curved, rounded joint path.
+                        # Allow 0.5 mm nominal sag without weakening the existing floor.
+                        minimum_height=max(minimum_height,height-.05)
+                        report['vla_horizontal_path_clearance']={
+                            'start_height_cm':height,'allowed_sag_cm':.05,
+                            'minimum_path_height_cm':minimum_height}
+                        save()
                     try:
                         planned=choose_step(model,positions,delta,observer.tcp['offset_tool_cm'],limits,height,up,
                             minimum_height,motion['preferred_nominal_pitch_deg'],motion['nominal_pitch_range_deg'],
                             joint_bias=joint_bias,previous_joint_delta=previous_joint_delta,
-                            horizontal_only=horizontal_vla)
+                            horizontal_only=horizontal_vla,allow_step_scaling=not a.vla_raw)
                     except ValueError as alignment_error:
                         if a.vla or decision['phase']!='horizontal_alignment_at_clearance' or height>3.5:
                             raise
@@ -351,7 +372,7 @@ def main(argv=None, camera_session=None):
     except BaseException as error:
         report.update(phase='failed',failure_reason=str(error));raise
     finally:
-        if policy is not None:
+        if policy is not None and vla_policy is None:
             policy.close()
         save();print('本轮记录：',output,flush=True)
 

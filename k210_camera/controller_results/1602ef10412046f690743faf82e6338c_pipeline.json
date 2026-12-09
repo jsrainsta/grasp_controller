@@ -1,0 +1,248 @@
+{
+  "stages": [
+    {
+      "script": "observe_grasp_target.py",
+      "started_at": 1796807149.9423947,
+      "returncode": 0,
+      "completed_at": 1796807164.9945116
+    },
+    {
+      "script": "register_current_scene.py",
+      "started_at": 1796807165.0577185,
+      "returncode": 0,
+      "completed_at": 1796807172.3604949
+    },
+    {
+      "script": "approach_grasp_candidate.py",
+      "started_at": 1796807172.36185,
+      "returncode": 0,
+      "completed_at": 1796807176.1524818
+    },
+    {
+      "script": "observe_grasp_target.py",
+      "started_at": 1796807176.155197,
+      "returncode": 0,
+      "completed_at": 1796807186.1595292
+    },
+    {
+      "script": "register_current_scene.py",
+      "started_at": 1796807186.2180626,
+      "returncode": 0,
+      "completed_at": 1796807192.5071478
+    },
+    {
+      "script": "approach_grasp_candidate.py",
+      "started_at": 1796807192.5086038,
+      "returncode": 0,
+      "completed_at": 1796807205.2513068
+    },
+    {
+      "script": "guarded_visual_approach.py",
+      "started_at": 1796807205.2819033,
+      "returncode": 0,
+      "completed_at": 1796807259.2063272
+    },
+    {
+      "script": "verify_same_box_grasp.py",
+      "started_at": 1796807259.2395759,
+      "returncode": 1,
+      "error": "ValueError: 两次验收图均未通过观测：试提图盒边支持多个不同位姿，无法确认离面",
+      "completed_at": 1796807284.8097231
+    }
+  ],
+  "grasp_confirmed": false,
+  "trial_conditions": {
+    "mode": "execute",
+    "camera_port": "COM13",
+    "camera_baudrate": 921600,
+    "box_segmentation": "expv4s",
+    "first_frame_detector": "exp_v5_detect",
+    "target": {
+      "id": "erythromycin",
+      "name": "红霉素软膏",
+      "class_id": 1,
+      "dimensions_cm": [
+        10.5,
+        3.4,
+        2.5
+      ],
+      "close_target": 520
+    },
+    "motion_profile": {
+      "version": "same-box-adaptive-placement-trial",
+      "commissioning_only": true,
+      "object_id": "med_003",
+      "enabled_for_execution": true,
+      "grasp_region": {
+        "version": "same-box-lower-contact-v03",
+        "along_length_cm": 1.5,
+        "across_width_cm": 0.45,
+        "closure_across_width_cm": 0.5,
+        "tcp_height_range_cm": [
+          1.0,
+          2.25
+        ],
+        "tcp_height_target_cm": 2.0,
+        "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+      },
+      "preferred_nominal_pitch_deg": -80,
+      "nominal_pitch_range_deg": [
+        -90,
+        -60
+      ],
+      "adaptive_pitch_search": true,
+      "maximum_fixed_wrist_alignment_deg": 25,
+      "verify_hold_with_joint_feedback": true,
+      "reuse_preclosure_lift_baseline": true,
+      "open_jaw_minimum": 370,
+      "pregrasp_height_cm": 6.0,
+      "pregrasp_min_top_clearance_cm": 2.5,
+      "minimum_nominal_pad_height_cm": 1.0,
+      "maximum_near_corrections": 8,
+      "maximum_coarse_joint_delta": 60,
+      "whole_path_precheck": true,
+      "maximum_near_step_cm": 3.2,
+      "reuse_fresh_stationary_frame_s": 30,
+      "grasp_quality_validated": false,
+      "note": "Opt-in adaptive same-box trial with higher initial hover and a broad nominal pitch search. Physical contact and grasp quality are unverified."
+    },
+    "calibration_sha256": "39d7eaad1596a16af9f209fe710fe000a09fe99a724bc55fbee6fa179d194fed",
+    "core_source_sha256": {
+      "observe_grasp_target.py": "df237d474058657db0cd51d9b8cd3fb1a18711b674a2329033802a57bd8905b5",
+      "approach_grasp_candidate.py": "8fcaf0d83440a8bc389da8b4184ba6b56767299d826d0f111cea9e9d4e970850",
+      "guarded_visual_approach.py": "c55e50d4616455fc02806bf6961d80d93af7e6f7916a8030526e3b85e48996ca",
+      "verify_same_box_grasp.py": "3022f6eac677ec321346b9d6adc0e8e70be5a0df2d712874939799f58dada61e",
+      "run_current_box_trial.py": "510632057bfe9b3dc7820fe510f82ca27f9f8d36a433c05e2f584e565cac55e9",
+      "grasp_controller.py": "96da2b2bfdbf75ed50c3fe78d6e71333ed8ee76d4494ed8ee7a6effadda9e794",
+      "register_current_scene.py": "156a1c90eb067093dac8d0ac7b98cb37cea101cfb519f60d3cfd410e15ea36a7",
+      "box_segmentation.py": "0aa837c7b3b381ce5c7c864072600fd1781447239debad1831b6efe6ce937cdd",
+      "check_grasp_board.py": "5cc010982c504162145b501b0e55aca662750995e1bd30a47ca2bef58c3dc913",
+      "board_marker_pose.py": "ff748666b83b1f664e9ab98cecc5391787b8b5706c73146f8891a65664e6ba0c",
+      "detect_box_outline.py": "76343a8a0d3d6e9b0caffa324f7d052c7801e3f0261227068774bcaaee829986",
+      "fit_grasp_handeye.py": "01dcac116a0634c661525bcad549cdf491b6b6ffd9c76b123a540bc2b0d87aa7",
+      "grasp_visual_observer.py": "72162e97b799720987e6dbc54cae47cc9e61e90a27bc072652a87c3a4f9b7c1c",
+      "box_rim_geometry.py": "81a801ccd0eb0798d9260621eb5dcbdba2d628a0cba79b7e394c7ceb9102d0a5",
+      "tcp_pose_planner.py": "62c281f6b38e91eccb8af01f86bdd2664c6a94eb7040ab84e08081274bea688f",
+      "grasp_approach_policy.py": "d8bf961dc9f53795b3c72589d9c6c79336c45e5a18b8c894f76dce16c873f0c8",
+      "grasp_medicine.py": "809ec9f2a1670e96259729bba78dac7175a034eacab5a05fe15963243d7a296c"
+    }
+  },
+  "initial_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261209_090559_368559_seq55_4d7080aa_d67664ba_commissioning.json",
+  "registered_scene": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261209_090621_229449_seq56_562586d7_919102b9_commissioning_registered.json",
+  "nominal_scene_geometry": {
+    "box_top_center_base_cm": [
+      19.192387993599237,
+      4.802126323093425,
+      -2.2035014058813505
+    ],
+    "support_at_box_center_base_cm": [
+      19.080064244706982,
+      4.74419365914147,
+      -4.700304798598169
+    ],
+    "support_down_normal_base": [
+      -0.04492949955690156,
+      -0.023173065580781783,
+      -0.9987213570867274
+    ]
+  },
+  "board_pose_rmse_px": 0.679015459225565,
+  "box_alignment_deg": 13.194200300587598,
+  "high_start": {
+    "high_start_targets": {
+      "3": 152,
+      "4": 154,
+      "5": 423,
+      "6": 505
+    },
+    "starting_clearance_cm": 2.192094869344589,
+    "source_observation": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261209_090559_368559_seq55_4d7080aa_d67664ba_commissioning_registered.json",
+    "requested_pitch_change_deg": 0,
+    "precheck_profile": "primary",
+    "request": {
+      "request_id": "high_start_6f726ced9bba476c8e44f4ba8c7a95e5",
+      "targets": [
+        {
+          "id": 3,
+          "position": 152
+        },
+        {
+          "id": 4,
+          "position": 154
+        },
+        {
+          "id": 5,
+          "position": 423
+        },
+        {
+          "id": 6,
+          "position": 505
+        }
+      ],
+      "duration_ms": 20
+    },
+    "task": {
+      "task_id": "18fc5de0025a421dae4311e9c53117d7",
+      "request_id": "high_start_6f726ced9bba476c8e44f4ba8c7a95e5",
+      "type": "move",
+      "status": "reached",
+      "created_at": "2026-12-09T09:06:13.663+00:00",
+      "updated_at": "2026-12-09T09:06:14.973+00:00",
+      "targets": {
+        "3": 152,
+        "4": 154,
+        "5": 423,
+        "6": 505
+      },
+      "feedback_confirmed": true,
+      "physically_stopped": null,
+      "consecutive_samples": 2,
+      "message": "连续位置反馈处于目标容差内；不代表夹持成功或末端 XYZ 精度保证",
+      "acceptance": {
+        "position_tolerance": 10,
+        "required_samples": 2,
+        "joint_position_tolerances": {
+          "5": 15
+        }
+      },
+      "feedback_delay_s": 0.5,
+      "position_feedback": {
+        "observed_at": "2026-12-09T09:06:14.973+00:00",
+        "joint_positions": {
+          "1": 385,
+          "2": 497,
+          "3": 156,
+          "4": 148,
+          "5": 421,
+          "6": 505
+        },
+        "target_errors": {
+          "3": 4,
+          "4": -6,
+          "5": -2,
+          "6": 0
+        },
+        "within_tolerance": true,
+        "position_tolerance": 10,
+        "required_samples": 2,
+        "joint_position_tolerances": {
+          "5": 15
+        }
+      }
+    },
+    "measured_joints": {
+      "1": 385,
+      "2": 497,
+      "3": 156,
+      "4": 148,
+      "5": 421,
+      "6": 504
+    },
+    "measured_clearance_cm": 2.7798116285682997,
+    "observation_after_lift": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\vision_grasp_results\\photo_20261209_090621_229449_seq56_562586d7_919102b9_commissioning.json"
+  },
+  "selected_motion_profile": "C:\\Users\\10766\\Desktop\\grasp_controller_handoff_20261109\\k210_camera\\grasp_motion_fixed_placement_trial.json",
+  "motion_profile_selection": {
+    "mode": "primary"
+  }
+}

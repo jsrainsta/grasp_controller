@@ -11,7 +11,7 @@ from check_grasp_board import GRASP_BOARD_PROFILE, LARGE_GRASP_BOARD_PROFILE, RO
 from fit_grasp_handeye import transform,discrepancy,robot_frame
 from jpeg_integrity import check_jpeg
 from sample_grasp_handeye import nominal_model
-from box_rim_geometry import RimEvidence,face_corners,lift_rim_pose,refine_grounded_rim
+from box_rim_geometry import RimEvidence,face_corners,lift_rim_pose,refine_grounded_rim_from_previous
 from box_segmentation import match_region, optional_image_masks, polygon_mask
 from board_marker_pose import marker_plane_candidates_with_contrast
 
@@ -259,14 +259,14 @@ class GraspVisualObserver:
                          if self.last_camera is not None and self.last_object is not None else self.template)
             nominal=inverse(camera)@self.template
             prior=inverse(camera)@prior_world
-            fit=refine_grounded_rim(evidence,nominal,allow_cropped=True,prior_pose=prior)
+            fit=refine_grounded_rim_from_previous(evidence,nominal,allow_cropped=True,prior_pose=prior)
             retried=False
             if fit is None and 'detection' not in self.observation and 'target' not in self.observation:
                 masks=optional_image_masks(path)
                 if masks:
                     def confirmed(corners):
                         return match_region(masks,polygon_mask(gray.shape,corners),.85) is not None
-                    fit=refine_grounded_rim(evidence,nominal,allow_cropped=True,prior_pose=prior,
+                    fit=refine_grounded_rim_from_previous(evidence,nominal,allow_cropped=True,prior_pose=prior,
                                             accept_face=confirmed)
                     retried=fit is not None
             if fit is None:
@@ -274,6 +274,7 @@ class GraspVisualObserver:
             C,rim=fit
             obj_rmse=rim['mean_edge_distance_px']
             tracked={'status':'visible_rim_measured','edge_coverage':rim['coverage'],
+                     'search_seed':rim.get('search_seed','initial_scene_prediction'),
                      'edge_mean_distance_px':rim['distances'],
                      'candidate_selection':rim.get('candidate_selection','lowest_edge_distance'),
                      'prior_translation_delta_cm':rim.get('prior_translation_delta_cm'),

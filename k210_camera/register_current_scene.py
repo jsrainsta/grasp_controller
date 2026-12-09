@@ -11,7 +11,7 @@ from check_grasp_board import LARGE_GRASP_BOARD_PROFILE,ROOT,inspect,make_board
 from fit_grasp_handeye import camera_candidates, discrepancy
 from observe_grasp_target import clipped_box_top,locate
 from box_rim_geometry import RimEvidence,face_corners,refine_grounded_rim
-from board_marker_pose import marker_plane_candidates_with_contrast
+from board_marker_pose import marker_plane_candidates_with_contrast,BOARD_POSE_RMSE_LIMIT_PX
 from grasp_medicine import confirmed_target, observation_target
 from grasp_motion_profile import DEFAULT_FIXED_WRIST_ALIGNMENT_DEG,load_motion_profile
 
@@ -54,7 +54,7 @@ def robust_board_pose_candidates(board,K,D,*,minimum_hull_fraction=None):
         solutions.append((T,error))
     metadata={'raw_corner_count':len(ids),'pose_inlier_count':int(keep.sum()),
               'rejected_corner_ids':ids[~keep].tolist(),'inlier_ratio':float(keep.mean()),
-              'ransac_threshold_px':1.5,'pose_rmse_limit_px':.6,'raw_evidence_retained':True,**coverage}
+              'ransac_threshold_px':1.5,'pose_rmse_limit_px':BOARD_POSE_RMSE_LIMIT_PX,'raw_evidence_retained':True,**coverage}
     return sorted(solutions,key=lambda row:row[1]),metadata
 
 class BoardPoseAmbiguous(ValueError):
@@ -139,12 +139,13 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
             try:
                 alternate,corner_validation=robust_board_pose_candidates(
                     b,K,D,minimum_hull_fraction=1/3 if large_board else None)
-                if alternate and alternate[0][1]<=.6 and (len(alternate)==1 or alternate[1][1]-alternate[0][1]>=.5):
+                if alternate and alternate[0][1]<=BOARD_POSE_RMSE_LIMIT_PX and (len(alternate)==1 or alternate[1][1]-alternate[0][1]>=.5):
                     solutions,pose_validation=alternate,{'method':'robust_charuco_fallback','marker_diagnostics':pose_validation,'corner_diagnostics':corner_validation}
                     method='robust_charuco_fallback'
             except ValueError as error:pose_validation['charuco_fallback_rejection']=str(error)
         if not solutions:raise ValueError('真实编码标记和角点均未提供可靠板位姿：'+json.dumps(pose_validation,ensure_ascii=False))
-        if solutions[0][1]>.6:raise ValueError('本帧板位姿残差不合格')
+        if solutions[0][1]>BOARD_POSE_RMSE_LIMIT_PX:
+            raise ValueError(f'本帧板位姿重投影误差 {solutions[0][1]:.3f} 像素，超过上限 {BOARD_POSE_RMSE_LIMIT_PX:.1f} 像素')
         if len(solutions)>1 and solutions[1][1]-solutions[0][1]<.5:raise BoardPoseAmbiguous('本帧板位姿仍存在歧义')
         cal=copy.deepcopy(json.loads(Path(o['calibration']).read_text(encoding='utf-8')))
         best=next(c for c in cal['candidates'] if c['mount_hypothesis']=='pitch_tool')

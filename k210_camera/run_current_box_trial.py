@@ -45,6 +45,7 @@ def main():
     p.add_argument('--yolo',metavar='药名')
     p.add_argument('--strength',type=int,metavar='闭合目标')
     p.add_argument('--vla',action='store_true',help='近景纠偏使用本机 SmolVLA')
+    p.add_argument('--vla-raw',action='store_true',help='使用 VLA 原始位移，不做软件限幅')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
     p.add_argument('--calibration',type=Path,required=True)
     mode=p.add_mutually_exclusive_group(required=True)
@@ -65,6 +66,7 @@ def main():
     resume.add_argument('--resume-hover',type=Path,help='只接续同场景已完成的预接近，不重发旧动作')
     resume.add_argument('--resume-approach',type=Path,help='只接续同场景、所有运动结果已确认的视觉阶段')
     a=p.parse_args()
+    if a.vla_raw:a.vla=True
     if a.vla and not a.execute:
         p.error('--vla 需要 --execute')
     if a.strength is not None and not a.execute:
@@ -90,12 +92,20 @@ def main():
     target=medicine(a.yolo) if a.yolo else None
     runner=SimpleNamespace(target=target) if target else None
     from box_segmentation import close_worker, preload_detector
+    vla_policy=None
     try:
+        if a.vla:
+            from vla_near_policy import NearPolicy
+            vla_policy=NearPolicy()
+            vla_policy.start()
         if target and not (a.resume_hover or a.resume_approach):
             preload_detector()
         with VisionTaskSession(a.port,target['id'] if target else 'med_003',images=images,
                                baudrate=a.camera_baudrate,boot_wait=a.camera_boot_wait,runner=runner) as camera:
-            report=run_trial(a,camera)
+            if vla_policy is None:
+                report=run_trial(a,camera)
+            else:
+                report=run_trial(a,camera,vla_policy=vla_policy)
             if verifier is not None:
                 if report.get('closure_confirmed') is not True:
                     raise RuntimeError('闭爪反馈未通过')
@@ -107,10 +117,14 @@ def main():
                 report.update(status='stowed_verified',grasp_confirmed=True)
                 a.result.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     finally:
-        close_worker()
+        try:
+            if vla_policy is not None:
+                vla_policy.close()
+        finally:
+            close_worker()
 
 
-def run_trial(a,camera):
+def run_trial(a,camera,*,vla_policy=None):
     from grasp_medicine import confirmed_target, medicine, observation_target
     from grasp_motion_profile import load_motion_profile
     from observe_grasp_target import main as observe
@@ -171,6 +185,8 @@ def run_trial(a,camera):
                     box_alignment_deg=scene['grasp_scope']['long_axis_to_radial_deg'])
             elif script=='approach_grasp_candidate.py':
                 outcome=approach(list(map(str,args)),camera,on_plan=select_motion,on_high_start=record_high_start)
+            elif script=='guarded_visual_approach.py' and vla_policy is not None:
+                correct(list(map(str,args)),camera,vla_policy=vla_policy)
             else:
                 camera_stages[script](list(map(str,args)),camera)
             row['returncode']=0
@@ -304,6 +320,7 @@ def run_trial(a,camera):
             print('悬停近图已保存，机械臂保持在悬停位。记录：',hover,flush=True)
             return
     vla_args=('--vla',) if getattr(a,'vla',False) else ()
+    if getattr(a,'vla_raw',False):vla_args=('--vla','--vla-raw')
     run('guarded_visual_approach.py',*common,'--observation',registered,'--hover-report',hover,*seed_args,*motion_args,*vla_args,'--execute')
     approach_report=newest('visual_approach_*.json',start,lambda d:Path(d.get('source','')).resolve()==registered.resolve() and d.get('completed'))
     close_args=['--close-only'] if a.close_only else []

@@ -206,6 +206,19 @@ def associated(corners, identity_polygons):
                for polygon in identity_polygons)
 
 
+def refine_grounded_rim_from_previous(evidence, nominal, *, prior_pose=None, **kwargs):
+    """Keep original successes; retry current edges around the last measured pose."""
+    seeds=[('initial_scene_prediction',nominal)]
+    if prior_pose is not None and not np.allclose(prior_pose,nominal):
+        seeds.append(('previous_confirmed_pose_fallback',prior_pose))
+    for source,seed in seeds:
+        result=refine_grounded_rim(evidence,seed,prior_pose=prior_pose,**kwargs)
+        if result is not None:
+            pose,rim=result
+            return pose,{**rim,'search_seed':source}
+    return None
+
+
 def refine_grounded_rim(evidence, nominal, *, allow_cropped=False, prior_pose=None, accept_face=None):
     """Use the previous pose only to bound the search for current edge evidence."""
     accepted=[]

@@ -6,6 +6,7 @@ from pathlib import Path
 from queue import Empty, Queue
 import subprocess
 from threading import Thread
+from time import monotonic
 
 
 class NearPolicy:
@@ -48,21 +49,32 @@ class NearPolicy:
                 print(line.rstrip(), flush=True)
                 continue
             if isinstance(value, dict):
+                if "ready" in value:
+                    value["load_seconds"] = monotonic() - self.started_at
                 self.lines.put(value)
         self.lines.put(None)
 
     def start(self):
+        if self.process is not None:
+            return
+        self.started_at = monotonic()
         self.process = subprocess.Popen(
             self.args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             text=True, encoding="utf-8", env=self.env,
         )
         Thread(target=self._read, daemon=True).start()
+        print("VLA 已开始后台加载。", flush=True)
 
     def predict(self, image, joints, target):
         if self.process is None:
             self.start()
         if not hasattr(self, "candidate"):
-            self.candidate = self._response(120)["ready"]
+            waiting_at = monotonic()
+            ready = self._response(max(0., 120 - (waiting_at - self.started_at)))
+            self.candidate = ready["ready"]
+            self.load_seconds = ready["load_seconds"]
+            self.load_wait_seconds = monotonic() - waiting_at
+            print(f"VLA 加载耗时 {self.load_seconds:.2f} 秒，首次使用等待 {self.load_wait_seconds:.2f} 秒。", flush=True)
         state = [joints[str(i)] for i in range(1, 7)]
         request = {"image": str(Path(image).resolve()), "state": state, "target": target}
         self.process.stdin.write(json.dumps(request) + "\n")

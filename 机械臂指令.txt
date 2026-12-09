@@ -37,7 +37,10 @@ set "GRASP_YOLO_PYTHON=D:\anaconda3\envs\py39\python.exe"   （同一窗口里�
 --multi-segment-pregrasp  旧版多段预接近
 
 启用近图VLA：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once "vla_$([guid]::NewGuid().ToString('N'))" --execute --vla --yolo "阿昔洛韦乳膏"
+.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla --yolo "阿昔洛韦乳膏"
+
+不对VLA限幅：
+.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once raw_%RANDOM%_%RANDOM% --execute --yolo "红霉素软膏" --vla-raw
 
 预览：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --preview --yolo "阿昔洛韦乳膏"
