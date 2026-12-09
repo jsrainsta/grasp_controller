@@ -11,7 +11,8 @@ from check_grasp_board import LARGE_GRASP_BOARD_PROFILE,ROOT,inspect,make_board
 from fit_grasp_handeye import camera_candidates, discrepancy
 from observe_grasp_target import clipped_box_top,locate
 from box_rim_geometry import RimEvidence,face_corners,refine_grounded_rim
-from board_marker_pose import marker_plane_candidates_with_contrast,BOARD_POSE_RMSE_LIMIT_PX
+from board_marker_pose import (BOARD_POSE_RMSE_LIMIT_PX, DEFAULT_OUTER_CORNER_LIMIT_PX,
+                               marker_plane_candidates_with_contrast)
 from grasp_medicine import confirmed_target, observation_target
 from grasp_motion_profile import DEFAULT_FIXED_WRIST_ALIGNMENT_DEG,load_motion_profile
 
@@ -130,7 +131,8 @@ def register(path,output_dir=None,*,motion=None,saved_plane=False,previous_regis
         parameters=cv2.aruco.DetectorParameters();parameters.cornerRefinementMethod=cv2.aruco.CORNER_REFINE_SUBPIX
         solutions,pose_validation=marker_plane_candidates_with_contrast(
             cv2.cvtColor(image,cv2.COLOR_BGR2GRAY),K,D,board,cv2.aruco.ArucoDetector(board.getDictionary(),parameters),
-            allow_isolated_outlier=True,allow_wide_inlier_support=large_board)
+            allow_isolated_outlier=True,allow_wide_inlier_support=large_board,
+            outer_corner_limit_px=4.0 if large_board else DEFAULT_OUTER_CORNER_LIMIT_PX)
         method='decoded_marker_centers'
         # The visibility check fits distorted pixels. For the large board let
         # the pose solver assess coverage on its own undistorted inlier set.

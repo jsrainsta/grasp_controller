@@ -4,22 +4,26 @@ No inferred ChArUco intersections are required. Uses decoded marker centers,
 spatial support, full marker-outline cross-checks, and positive-depth PnP.
 """
 import cv2
-
-BOARD_POSE_RMSE_LIMIT_PX = 1.0
 import numpy as np
 
+BOARD_POSE_RMSE_LIMIT_PX = 1.0
+DEFAULT_OUTER_CORNER_LIMIT_PX = 3.5
+
 def marker_plane_candidates_with_contrast(gray,K,D,board,detector,*,allow_three=False,
-                                          allow_isolated_outlier=False,allow_wide_inlier_support=False):
+                                          allow_isolated_outlier=False,allow_wide_inlier_support=False,
+                                          outer_corner_limit_px=DEFAULT_OUTER_CORNER_LIMIT_PX):
     poses,metadata=marker_plane_candidates(gray,K,D,board,detector,allow_three=allow_three,
                                           allow_isolated_outlier=allow_isolated_outlier,
-                                          allow_wide_inlier_support=allow_wide_inlier_support)
+                                          allow_wide_inlier_support=allow_wide_inlier_support,
+                                          outer_corner_limit_px=outer_corner_limit_px)
     subset_accepted=metadata.get('layout_acceptance')=='large_board_cross_checked_subset'
     if poses and not subset_accepted:
         return poses,metadata
     enhanced=cv2.createCLAHE(clipLimit=2.0,tileGridSize=(8,8)).apply(gray)
     retry,retry_meta=marker_plane_candidates(enhanced,K,D,board,detector,allow_three=allow_three,
                                             allow_isolated_outlier=allow_isolated_outlier,
-                                            allow_wide_inlier_support=allow_wide_inlier_support)
+                                            allow_wide_inlier_support=allow_wide_inlier_support,
+                                            outer_corner_limit_px=outer_corner_limit_px)
     if retry and not (poses and retry_meta.get('layout_acceptance')=='large_board_cross_checked_subset'):
         retry_meta['image_preprocessing']='clahe'
         retry_meta['raw_marker_rejection']=metadata.get('rejection')
@@ -29,7 +33,7 @@ def marker_plane_candidates_with_contrast(gray,K,D,board,detector,*,allow_three=
     remeasured,remeasured_meta=marker_plane_candidates(
         gray,K,D,board,EnlargedContourDetector(board),allow_three=allow_three,
         allow_isolated_outlier=allow_isolated_outlier,allow_wide_inlier_support=True,
-        allow_corner_layout=allow_three)
+        allow_corner_layout=allow_three,outer_corner_limit_px=outer_corner_limit_px)
     if remeasured:
         remeasured_meta['image_preprocessing']='2x_contour_corner_refinement'
         return remeasured,remeasured_meta
@@ -79,7 +83,7 @@ def held_out_marker_errors(obj, pixels, corners, observed_corners, K, D, rv, tv,
 
 def marker_plane_candidates(gray,K,D,board,detector,*,allow_three=False,
                             allow_isolated_outlier=False,allow_wide_inlier_support=False,
-                            allow_corner_layout=False):
+                            allow_corner_layout=False,outer_corner_limit_px=DEFAULT_OUTER_CORNER_LIMIT_PX):
     corners,ids,_=detector.detectMarkers(gray)
     lookup={int(j):i for i,j in enumerate(board.getIds())}
     pairs=[];kept_ids=[]
@@ -175,7 +179,7 @@ def marker_plane_candidates(gray,K,D,board,detector,*,allow_three=False,
         outer=cv2.projectPoints(allobj,rv,tv,K,D)[0].reshape(-1,2)
         outer_error=float(np.max(np.linalg.norm(outer-allpixels,axis=1)))
         diagnostics.append({'center_rmse_px':error,'outer_corner_max_px':outer_error})
-        if error>BOARD_POSE_RMSE_LIMIT_PX or outer_error>3.5:continue
+        if error>BOARD_POSE_RMSE_LIMIT_PX or outer_error>outer_corner_limit_px:continue
         if cross_check_subset or corner_layout:
             held_out=held_out_marker_errors(obj,pixels,allobj.reshape(-1,4,3),
                                             allpixels.reshape(-1,4,2),K,D,rv,tv,use_corners=corner_layout)
@@ -191,6 +195,7 @@ def marker_plane_candidates(gray,K,D,board,detector,*,allow_three=False,
         if any(np.linalg.norm(C[:3,3]-p[:3,3])<.1 and np.linalg.norm(cv2.Rodrigues(C[:3,:3]@p[:3,:3].T)[0])<np.radians(.5) for p,e in result):continue
         result.append((C,error))
     meta['candidate_errors']=diagnostics
+    meta['outer_corner_limit_px']=outer_corner_limit_px
     if cross_check_subset:
         if result:
             meta['layout_acceptance']='large_board_cross_checked_subset'
