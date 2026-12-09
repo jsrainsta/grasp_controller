@@ -137,6 +137,11 @@ class Coordinator:
     def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
         target=self.event_target(event)
         bottle=bool(target and target.get('shape')=='upright_cylinder')
+        if self.config.get('vla'):
+            if bottle:
+                raise ValueError('--vla 目前只支持药盒')
+            from vla_near_policy import NearPolicy
+            NearPolicy()
         if bottle and (auto_stow or self.config.get('resume_hover') or self.config.get('resume_approach')):
             raise ValueError('药瓶试验尚不支持药盒接续记录或自动收臂；请单独完成本轮药瓶试验')
         port=resolve_port(self.config['camera_port'])
@@ -156,6 +161,8 @@ class Coordinator:
                  '--preview' if preview else '--execute']
         if target:
             command.extend(['--yolo',target['name']])
+        if self.config.get('vla'):
+            command.append('--vla')
         if self.config.get('strength') is not None:
             command.extend(['--strength',str(self.config['strength'])])
         if self.config.get('resume_hover'):
@@ -357,11 +364,15 @@ def main():
     add_pregrasp_options(p,default=None)
     p.add_argument('--yolo',metavar='药名',help='首图使用三类药盒检测模型')
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
+    p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
     a=p.parse_args()
+    if a.vla and not (a.once and a.execute):
+        p.error('--vla 需要与 --once 和 --execute 一起使用')
     if a.strength is not None:
         if not (a.once and a.execute):
             p.error('--strength 需要与 --once 和 --execute 一起使用')
     c=load_config(a.config)
+    c['vla']=a.vla
     if a.single_segment_pregrasp is not None:
         c['single_segment_pregrasp']=a.single_segment_pregrasp
     if a.strength is not None:

@@ -39,6 +39,25 @@ def compensated_targets(goal,previous,actual,limits):
     return result
 
 
+def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
+    delta=np.asarray(raw_mm,dtype=float)/10
+    # Limit experimental motions while allowing the next observation to correct them.
+    length=np.linalg.norm(delta)
+    maximum=min(1.2,motion['maximum_near_step_cm'])
+    if length>maximum:
+        delta*=maximum/length
+    vertical=float(delta@up)
+    alignment=decision['phase'] in ('horizontal_alignment_at_clearance',
+        'horizontal_alignment_before_descent','raise_before_lateral_realign','raise_to_alignment_clearance')
+    retreat=decision['phase'] in ('raise_before_lateral_realign','raise_to_alignment_clearance')
+    if retreat:
+        delta=up*max(0.,vertical)
+    else:
+        downward_limit=0. if alignment or not pose_ready else min(.6,max(0.,height-motion['minimum_nominal_pad_height_cm']-.3))
+        delta+=up*max(0.,-downward_limit-vertical)
+    return delta, alignment and not retreat and abs(float(delta@up))<1e-5
+
+
 def main(argv=None, camera_session=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
@@ -49,7 +68,10 @@ def main(argv=None, camera_session=None):
     p.add_argument('--observation',type=Path)
     p.add_argument('--hover-report',type=Path,help='同一场景预接近的近图，避免阶段切换丢失近景关键帧')
     p.add_argument('--seed-approach',type=Path,help='只加载本轮已验收图像，不重发旧运动')
+    p.add_argument('--vla',action='store_true',help='使用本机 SmolVLA 生成近景位移')
     a=p.parse_args(argv)
+    if a.vla and (not a.execute or a.motion_backend!='tcp_pose_ik'):
+        p.error('--vla 需要 --execute 和 tcp_pose_ik')
     motion=load_motion_profile(a.motion_profile)
     a.max_steps=motion['maximum_near_corrections'] if a.max_steps is None else min(a.max_steps,motion['maximum_near_corrections'])
     if not 1<=a.max_steps<=10:raise ValueError('本次试验最多10步')
@@ -77,6 +99,7 @@ def main(argv=None, camera_session=None):
             raise RuntimeError('当前反馈不稳定')
     runner=SimpleNamespace(target=observation_target(observer.observation) or
                            {'id':'med_003','name':'阿昔洛韦乳膏'})
+    policy=None
     try:
         if a.hover_report:
             hover=json.loads(a.hover_report.read_text(encoding='utf-8'))
@@ -181,8 +204,22 @@ def main(argv=None, camera_session=None):
                 report['approach_decision']=decision;save()
                 delta=observer.Y[:3,:3]@np.array(decision['delta_board_cm'])
                 up=-observer.Y[:3,2]
+                horizontal_vla=False
+                if a.vla:
+                    if iteration==a.max_steps:
+                        raise RuntimeError(f'达到{a.max_steps}步接近预算，未满足接近门槛')
+                    if policy is None:
+                        from vla_near_policy import NearPolicy
+                        policy=NearPolicy()
+                    raw=policy.predict(visual['image'],state['joint_median'],runner.target['id'])
+                    delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready)
+                    report.setdefault('vla_steps',[]).append(dict(
+                        iteration=iteration,image=visual['image'],model=policy.candidate,
+                        predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase']))
+                    print('VLA 建议 XYZ (mm)：',raw,'，限幅后 (mm)：',np.round(delta*10,2).tolist(),flush=True)
+                    save()
                 requested_rise=float(delta@up)
-                if requested_rise>1e-6:
+                if not a.vla and requested_rise>1e-6:
                     raise RuntimeError('当前高度或对齐误差已需要回抬，结束本轮细接近')
                 if iteration==a.max_steps:
                     raise RuntimeError(f'达到{a.max_steps}步接近预算，未满足接近门槛')
@@ -190,8 +227,10 @@ def main(argv=None, camera_session=None):
                     # Leave room for the measured downward overshoot near contact.
                     downward_limit=.30 if height<=2.8 else .50
                     delta+=up*max(0.,-downward_limit-requested_rise)
-                delta=np.round(delta,1)
-                if np.linalg.norm(delta)>motion['maximum_near_step_cm']+.05 or (np.linalg.norm(delta)<.15 and pose_ready):
+                delta=np.round(delta,1) if not a.vla else delta
+                if a.vla and np.linalg.norm(delta)<1e-5:
+                    raise RuntimeError('VLA 建议限幅后没有可执行位移，机械臂保持当前位置')
+                if np.linalg.norm(delta)>motion['maximum_near_step_cm']+.05 or (not a.vla and np.linalg.norm(delta)<.15 and pose_ready):
                     raise RuntimeError('本步不满足有限位移门槛')
                 preview=None
                 if a.motion_backend=='tcp_pose_ik':
@@ -211,12 +250,15 @@ def main(argv=None, camera_session=None):
                     minimum_height=motion['minimum_nominal_pad_height_cm']
                     if decision['phase']=='horizontal_alignment_at_clearance':
                         minimum_height=max(minimum_height,min(3.0,height))
+                    if horizontal_vla:
+                        minimum_height=max(minimum_height,height)
                     try:
                         planned=choose_step(model,positions,delta,observer.tcp['offset_tool_cm'],limits,height,up,
                             minimum_height,motion['preferred_nominal_pitch_deg'],motion['nominal_pitch_range_deg'],
-                            joint_bias=joint_bias,previous_joint_delta=previous_joint_delta)
+                            joint_bias=joint_bias,previous_joint_delta=previous_joint_delta,
+                            horizontal_only=horizontal_vla)
                     except ValueError as alignment_error:
-                        if decision['phase']!='horizontal_alignment_at_clearance' or height>3.5:
+                        if a.vla or decision['phase']!='horizontal_alignment_at_clearance' or height>3.5:
                             raise
                         horizontal_delta=observer.Y[:3,:2]@np.array(decision['delta_board_cm'][:2])
                         try:
@@ -308,7 +350,10 @@ def main(argv=None, camera_session=None):
             else:raise RuntimeError('接近循环异常结束')
     except BaseException as error:
         report.update(phase='failed',failure_reason=str(error));raise
-    finally:save();print('本轮记录：',output,flush=True)
+    finally:
+        if policy is not None:
+            policy.close()
+        save();print('本轮记录：',output,flush=True)
 
 
 if __name__=='__main__':main()

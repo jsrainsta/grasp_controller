@@ -44,6 +44,7 @@ def main():
     p.add_argument('--camera-boot-wait',type=float,default=5)
     p.add_argument('--yolo',metavar='药名')
     p.add_argument('--strength',type=int,metavar='闭合目标')
+    p.add_argument('--vla',action='store_true',help='近景纠偏使用本机 SmolVLA')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
     p.add_argument('--calibration',type=Path,required=True)
     mode=p.add_mutually_exclusive_group(required=True)
@@ -64,6 +65,8 @@ def main():
     resume.add_argument('--resume-hover',type=Path,help='只接续同场景已完成的预接近，不重发旧动作')
     resume.add_argument('--resume-approach',type=Path,help='只接续同场景、所有运动结果已确认的视觉阶段')
     a=p.parse_args()
+    if a.vla and not a.execute:
+        p.error('--vla 需要 --execute')
     if a.strength is not None and not a.execute:
         p.error('--strength 需要 --execute')
     if a.saved_plane and not (a.preview or a.hover_only):
@@ -300,7 +303,8 @@ def run_trial(a,camera):
             save()
             print('悬停近图已保存，机械臂保持在悬停位。记录：',hover,flush=True)
             return
-    run('guarded_visual_approach.py',*common,'--observation',registered,'--hover-report',hover,*seed_args,*motion_args,'--execute')
+    vla_args=('--vla',) if getattr(a,'vla',False) else ()
+    run('guarded_visual_approach.py',*common,'--observation',registered,'--hover-report',hover,*seed_args,*motion_args,*vla_args,'--execute')
     approach_report=newest('visual_approach_*.json',start,lambda d:Path(d.get('source','')).resolve()==registered.resolve() and d.get('completed'))
     close_args=['--close-only'] if a.close_only else []
     if getattr(a,'strength',None) is not None:
