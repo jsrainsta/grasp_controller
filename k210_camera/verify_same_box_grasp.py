@@ -349,5 +349,7 @@ def main(argv=None, camera_session=None):
         if result['phase']!='holding_not_verified':result['phase']='failed'
         raise
     finally:save();print('闭合与试提记录：',output,flush=True)
+    return output
+
 
 if __name__=='__main__':main()

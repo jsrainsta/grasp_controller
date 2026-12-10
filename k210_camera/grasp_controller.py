@@ -135,6 +135,10 @@ class Coordinator:
         self.config=config;self.directory=Path(config['results_dir']);self.directory.mkdir(parents=True,exist_ok=True)
         self.runner=runner or self.run_pipeline
     def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
+        if self.config.get('vla_version') == '1.1':
+            from vla_v11_trial import run_pipeline
+            return run_pipeline(self.config, self.directory/(record['run_id']+'_pipeline.json'),
+                                self.instruction(event), preview=preview)
         target=self.event_target(event)
         bottle=bool(target and target.get('shape')=='upright_cylinder')
         if self.config.get('vla'):
@@ -241,6 +245,10 @@ class Coordinator:
             return result
         if result.get('grasp_confirmed') is not True:raise RuntimeError('流程未提供持物验收通过证据')
         return result
+    def instruction(self,event):
+        from vla_text_grounding import validate_instruction
+        return validate_instruction(event.get('instruction', self.config.get('instruction')))
+
     def event_target(self,event):
         if 'medicine_name' in event:
             target=medicine(event['medicine_name'])
@@ -258,23 +266,29 @@ class Coordinator:
             raise ValueError('事件须为arrival且status=OK')
         key=event.get('request_id')
         if not isinstance(key,str) or not 1<=len(key)<=128:raise ValueError('必须提供1..128字符的唯一到站request_id')
-        target=self.event_target(event)
+        versioned=self.config.get('vla_version') == '1.1'
+        instruction=self.instruction(event) if versioned else None
+        target=None if versioned else self.event_target(event)
         profile_id=target['id'] if target else LEGACY_ACYCLOVIR_ID
-        target_id=event.get('target_id',profile_id)
+        target_id=None if versioned else event.get('target_id',profile_id)
         if target and profile_id==LEGACY_ACYCLOVIR_ID and 'target_id' not in event:
             target_id=ACYCLOVIR_ID
         with ControllerLock(self.directory/'controller.lock'):
             path=self.directory/(hashlib.sha256(key.encode()).hexdigest()+'.json')
             if path.exists():
                 old=json.loads(path.read_text(encoding='utf-8'))
-                if medicine_by_id(old.get('target_id',LEGACY_ACYCLOVIR_ID))['id']!=profile_id:
-                    raise ValueError('request_id 已用于另一种药盒')
-                return {**old,'target_id':target_id,'deduplicated':True}
+                if versioned:
+                    if old.get('vla_version') != '1.1' or old.get('instruction') != instruction:
+                        raise ValueError('request_id 已用于其他指令或流程')
+                elif old.get('vla_version') or medicine_by_id(old.get('target_id',LEGACY_ACYCLOVIR_ID))['id']!=profile_id:
+                    raise ValueError('request_id 已用于其他目标或流程')
+                return {**old,'target_id':old.get('target_id') if versioned else target_id,'deduplicated':True}
             r={'type':'autonomous_grasp_result','version':1,'request_id':key,'run_id':uuid.uuid4().hex,
                'target_id':target_id,'started_at':now(),'status':'running','grasp_confirmed':False,
                'grasp_quality_validated':False,
                'motion_profile':self.config.get('motion_profile'),
                'deduplicated':False,'gpt_runtime_required':False}
+            if versioned:r.update(vla_version='1.1',instruction=instruction)
             if target:r['medicine_name']=target['name']
             def save():
                 tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf-8');os.replace(tmp,path)
@@ -283,7 +297,15 @@ class Coordinator:
                 result=self.runner(event,r)
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
-                if (target and target.get('shape')=='upright_cylinder' and isinstance(result,dict)
+                if versioned and isinstance(result,dict) and result.get('status')=='vla11_held_candidate':
+                    selected=result['target']
+                    r.update(status='vla11_held_candidate',target_id=selected['id'],medicine_name=selected['name'],
+                             model_hold_confirmed=True,travel_allowed=False,pipeline=result)
+                elif versioned and isinstance(result,dict) and result.get('grasp_confirmed') is True:
+                    selected=result['target']
+                    r.update(status='held_verified',target_id=selected['id'],medicine_name=selected['name'],
+                             grasp_confirmed=True,pipeline=result)
+                elif (target and target.get('shape')=='upright_cylinder' and isinstance(result,dict)
                         and result.get('status')=='bottle_trial_completed'):
                     r.update(status='bottle_trial_completed',closure_confirmed=True,grasp_confirmed=False,
                              travel_allowed=False,pipeline=result,
@@ -369,9 +391,22 @@ def main():
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
     p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
     p.add_argument('--vla-raw',action='store_true',help='启用 VLA 原始位移，跳过软件限幅和阶段方向覆盖')
+    p.add_argument('--vla--1.1',dest='vla11',action='store_true',help='选择 VLA 1.1 自然语言抓取流程')
+    p.add_argument('--instruction',help='本轮自然语言取物指令')
+    p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
+    p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
     a=p.parse_args()
+    if a.vla11:
+        if a.vla or a.vla_raw or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
+            p.error('--vla--1.1 使用 --instruction，且须从新场景开始')
+        if not (a.check or a.preview or a.listen or a.once or a.once_auto):
+            p.error('请选择 VLA 1.1 运行方式')
+        if a.instruction is None and not (a.check or a.listen):
+            p.error('--vla--1.1 需要 --instruction')
+    elif a.instruction is not None or a.vla_support_z_cm is not None or a.vla_no_board:
+        p.error('--instruction、--vla-no-board 和 --vla-support-z-cm 属于 --vla--1.1')
     if a.once_auto:
-        a.once=('vla_' if a.vla else 'manual_')+uuid.uuid4().hex
+        a.once=('vla11_' if a.vla11 else 'vla_' if a.vla else 'manual_')+uuid.uuid4().hex
     if a.vla_raw:
         a.vla=True
     if a.vla and not (a.once and a.execute):
@@ -382,6 +417,28 @@ def main():
     c=load_config(a.config)
     c['vla']=a.vla
     c['vla_raw']=a.vla_raw
+    c.pop('vla_version',None)
+    if a.vla11:
+        from vla_v11_trial import VersionedWorker,check_support
+        from vla_text_grounding import validate_instruction
+        if a.instruction is not None:
+            try:validate_instruction(a.instruction)
+            except ValueError as error:p.error(str(error))
+        c.update(vla_version='1.1',instruction=a.instruction,vla_no_board=a.vla_no_board)
+        if a.vla_support_z_cm is not None and not a.vla_no_board:
+            p.error('使用现场标定板时由首图测出台面高度；手填 Z 仅用于 --vla-no-board')
+        if a.vla_support_z_cm is not None:
+            c['vla_support_z_cm']=check_support(a.vla_support_z_cm)
+        if a.execute and a.vla_no_board and not a.check:
+            try:check_support(c.get('vla_support_z_cm'))
+            except ValueError as error:p.error(str(error))
+        if a.check:
+            VersionedWorker(c)
+            print(json.dumps({'vla_version':'1.1','local_files_ready':True,
+                              'live_board':not a.vla_no_board,'support_z_cm':c.get('vla_support_z_cm'),
+                              'hardware_commands_sent':False},
+                             ensure_ascii=False,indent=2))
+            return
     if a.single_segment_pregrasp is not None:
         c['single_segment_pregrasp']=a.single_segment_pregrasp
     if a.strength is not None:
@@ -412,7 +469,10 @@ def main():
     coordinator=Coordinator(c)
     if a.once:
         r=coordinator.handle({'type':'arrival','status':'OK','request_id':a.once})
-        print(json.dumps(terminal_result(r),ensure_ascii=False,indent=2));sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
+        print(json.dumps(terminal_result(r),ensure_ascii=False,indent=2))
+        if r['status']=='vla11_held_candidate':
+            sys.exit(2)
+        sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
     print('等待到站OK；每行一个JSON事件或OK。相同request_id不会重复抓取。',flush=True)
     for line in sys.stdin:
         if not line.strip():continue

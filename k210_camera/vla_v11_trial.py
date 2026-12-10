@@ -1,0 +1,501 @@
+"""Opt-in V1.1 grasp sequence with live board registration by default."""
+from datetime import datetime
+import json
+import math
+from pathlib import Path
+import time
+from types import SimpleNamespace
+import uuid
+
+import numpy as np
+
+from collect_grasp_reference import read_arm
+from fit_grasp_handeye import robot_frame
+from grasp_medicine import MEDICINES, loaded_jaw_band, medicine
+from grasp_motion_profile import load_motion_profile, pitch_in_profile
+from grasp_start_state import require_start_state
+from jpeg_integrity import check_jpeg
+from medicine_match import normalise_text
+from sample_grasp_handeye import call, nominal_model
+from tcp_pose_planner import choose_step, plan_step
+from verify_same_box_grasp import stable_hold_feedback, stable_loaded
+from vision_task import VisionTaskSession
+from vla_near_policy import NearPolicy
+from vla_text_grounding import Grounding, validate_instruction
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+class VersionedWorker(NearPolicy):
+    def __init__(self, config):
+        import os
+        from queue import Queue
+        root = Path(os.getenv("GRASP_VLA_ROOT", r"E:\medicine_vla"))
+        first = Path(os.getenv("GRASP_VLA11_MODEL", str(root / "training/V1.1_first_frame_20261210_run2")))
+        python = root / ".venv/Scripts/python.exe"
+        script = ROOT.parent / "VLA/vla_v11_worker.py"
+        full = root / "training/V1.0_20261210_refined"
+        required = [python, script, first / "evaluation.json", first / "target.safetensors",
+                    first / "hover.safetensors", full / "manifest.json"]
+        required += [full / f"{name}.safetensors" for name in ("fine_stage", "lift", "verify")]
+        near = root / "models/latest/smolvla-medarm"
+        required += [near / name for name in ("config.json", "model.safetensors",
+                     "selected.json", "policy_preprocessor.json", "policy_postprocessor.json")]
+        for path in required:
+            if not path.is_file():
+                raise ValueError(f"缺少 VLA 1.1 文件 {path}")
+        self.args = [str(python), "-B", "-X", "utf8", str(script), str(root), str(first)]
+        self.env = {**os.environ, "HF_HOME": str(root / "hf-cache"), "HF_HUB_OFFLINE": "1",
+                    "TEMP": str(root / "tmp"), "TMP": str(root / "tmp")}
+        self.process = None
+        self.lines = Queue()
+        self.ready = False
+        self.load_wait_seconds = 0.
+        self.load_seconds = 0.
+
+    def query(self, stage, **values):
+        if not self.ready:
+            started = time.monotonic()
+            ready = self._response(120)
+            self.load_wait_seconds = time.monotonic() - started
+            self.load_seconds = ready["load_seconds"]
+            self.ready = True
+        self.process.stdin.write(json.dumps({"stage": stage, **values}) + "\n")
+        self.process.stdin.flush()
+        return self._response(120 if stage in ("near", "near_action") else 35)
+
+
+    def predict(self, image, joints, target):
+        index = getattr(self, "near_index", 0)
+        self.near_index = index + 1
+        reply = self.query("near_action", image=str(image), target=target, index=index,
+                           state=[joints[str(i)] for i in range(1, 7)])
+        self.candidate = reply["candidate"]
+        return vector(reply["delta_mm"], 3).tolist()
+
+
+def supported_profile(selection, instruction):
+    text = normalise_text(selection["text"])
+    request = normalise_text(instruction)
+    matches = [name for _, name, _, _ in MEDICINES
+               if normalise_text(name) in request
+               and (text == normalise_text(name) or
+                    (len(text) >= 5 and len(normalise_text(name)) - len(text) <= 1
+                     and text in normalise_text(name)))]
+    return medicine(matches[0]) if len(matches) == 1 else None
+
+
+def check_support(z):
+    if type(z) not in (int, float) or not math.isfinite(z) or not -40 <= z <= 25:
+        raise ValueError("VLA 1.1 路径计算需要本轮支撑面在机械臂底座坐标里的 Z（cm），请用 --vla-support-z-cm 填写实测值")
+    return float(z)
+
+
+def vector(values, size):
+    data = np.asarray(values, dtype=float)
+    if data.shape != (size,) or not np.isfinite(data).all():
+        raise ValueError("VLA 输出缺少有限的动作或位置坐标")
+    return data
+
+
+def servo_values(state):
+    return [state["joint_median"][str(i)] for i in range(1, 7)]
+
+
+class Trial:
+    def __init__(self, config, output, instruction, *, preview, worker_factory=VersionedWorker,
+                 reader=read_arm, sender=call):
+        self.config, self.output = config, output
+        self.arm_url = config["arm_url"]
+        self.reader, self.sender = reader, sender
+        self.preview = preview
+        self.instruction = validate_instruction(instruction)
+        self.use_board = not config.get("vla_no_board", False)
+        self.support = config.get("vla_support_z_cm")
+        self.box_top = None
+        if config.get("auto_stow") or config.get("close_only"):
+            raise ValueError("VLA 1.1 单轮试验需要独立的试提验收流程")
+        if not preview and not self.use_board:
+            self.support = check_support(self.support)
+        self.report = {"vla_version": "1.1", "instruction": self.instruction, "grasp_confirmed": False,
+                       "status": "starting", "hardware_motion_sent": False, "observations": [],
+                       "live_board": self.use_board,
+                       "commands": [], "report_path": str(output)}
+        self.motion_path = config.get("motion_profile")
+        self.motion = load_motion_profile(config.get("motion_profile"))
+        self.model = nominal_model()
+        self.offset = json.loads((ROOT / "calibration_boards/grasp_tcp_hover_candidate_20261105.json")
+                                 .read_text(encoding="utf-8"))["offset_tool_cm"]
+        self.up = np.array([0., 0., 1.])
+        self.worker = worker_factory(config)
+
+    def save(self):
+        self.output.write_text(json.dumps(self.report, ensure_ascii=False, indent=2, allow_nan=False),
+                               encoding="utf-8")
+
+    def read(self):
+        return self.reader(self.arm_url)
+
+    def pose(self, joints):
+        frame = robot_frame(joints, self.model, "pitch_tool")
+        point = frame[:3, 3] + frame[:3, :3] @ self.offset
+        pitch = math.degrees(math.atan2(frame[2, 0], frame[2, 2]))
+        return point, pitch
+
+    def observe(self, camera, stage):
+        self.report["stage"] = stage
+        self.save()
+        before = self.read()
+        photo = camera.capture(f"vla11_{uuid.uuid4().hex}")
+        if photo.get("status") != "captured":
+            raise ValueError(photo.get("error") or "没有收到相机照片")
+        image = Path(photo["image_path"])
+        integrity = check_jpeg(image)
+        after = self.read()
+        if not integrity["valid"]:
+            raise ValueError("JPEG 校验失败 " + str(integrity))
+        if max(abs(x-y) for x, y in zip(servo_values(before), servo_values(after))) > 3:
+            raise ValueError("曝光期间关节反馈发生变化")
+        if self.use_board and any(
+                any(v > 6 for v in reading["joint_span"].values()) or
+                any(v > 2 for v in reading["joint_mad"].values())
+                for reading in (before, after)):
+            raise ValueError("拍照前后关节读数不稳定")
+        packet = {"stage": stage, "image": str(image), "state": servo_values(after),
+                  "before": before, "after": after, "integrity": integrity}
+        self.report["observations"].append(packet)
+        self.save()
+        return packet, after
+
+    def limits(self, state):
+        return {r["id"]: (r["min"], r["max"]) for r in state["status"]["data"]["servo_limits"]}
+
+    def move(self, targets, state, purpose, tolerance=10):
+        limits = self.limits(state)
+        if any(int(j) not in limits or not limits[int(j)][0] <= value <= limits[int(j)][1]
+               for j, value in targets.items()):
+            raise ValueError("动作目标超出实时舵机限位")
+        body = {"request_id": f"vla11_{uuid.uuid4().hex}", "duration_ms": 20,
+                "position_tolerance": tolerance,
+                "targets": [{"id": int(j), "position": int(v)} for j, v in targets.items()]}
+        entry = {"purpose": purpose, "request": body}
+        self.report["commands"].append(entry)
+        self.report["hardware_motion_sent"] = True
+        self.save()
+        task = self.sender(self.arm_url, "move", body)["task"]
+        deadline = time.monotonic() + 24
+        while task["status"] == "sent" and time.monotonic() < deadline:
+            time.sleep(.25)
+            task = self.sender(self.arm_url, "tasks/" + task["task_id"])
+        entry["task"] = task
+        self.save()
+        if task["status"] != "reached":
+            raise RuntimeError("动作结果未确认，停止后续操作")
+        actual = self.read()
+        if max(abs(actual["joint_median"][j] - value) for j, value in targets.items()) > tolerance:
+            raise RuntimeError("新关节回读未达到下发目标")
+        return actual
+
+    def hover_paths(self, goal, state, target):
+        from approach_grasp_candidate import path_margin
+        from plan_fixed_box_grasp import ik
+
+        start = state["joint_median"]
+        xyz = goal[:3] / 10
+        height = target["dimensions_cm"][2]
+        top = self.box_top if self.use_board else np.array([0., 0., self.support + height])
+        clearance = self.motion["pregrasp_min_top_clearance_cm"]
+        raise_cm = max(0., clearance + .15 - float((xyz - top) @ self.up))
+        xyz += raise_cm * self.up
+        self.report["hover_execution_xyz_cm"] = xyz.tolist()
+        self.report["hover_clearance_raise_cm"] = raise_cm
+        profiles = [self.motion]
+        if self.config.get("fallback_motion_profile"):
+            profiles.append(load_motion_profile(self.config["fallback_motion_profile"]))
+        limits = self.limits(state)
+        current, current_pitch = self.pose(start)
+        current_gap = float((current - top) @ self.up)
+        recovery = None
+        if current_gap < clearance:
+            if current_gap < clearance - 1.1:
+                raise ValueError("起始名义净空低于现有高台面抬升范围")
+            for angle in (0, 1, 2, 3, 4):
+                try:
+                    recovery = plan_step(self.model, start, self.up * (clearance-current_gap+.45),
+                                         current_pitch+angle, self.offset, limits, current_gap,
+                                         self.up, current_gap)
+                except ValueError:
+                    continue
+                break
+            if recovery is None:
+                raise ValueError("从当前位姿无法规划原地抬升")
+            start = {**start, **recovery["targets"]}
+        for profile in profiles:
+            low, high = profile["nominal_pitch_range_deg"]
+            pitches = sorted(set(range(math.ceil(low), math.floor(high)+1)) | {
+                float(np.clip(goal[3], low, high))}, key=lambda angle: abs(angle-goal[3]))
+            for pitch in pitches:
+                theta = math.radians(pitch)
+                tool = xyz.copy()
+                for _ in range(6):
+                    yaw = math.atan2(tool[1], tool[0])
+                    c, s = math.cos(yaw), math.sin(yaw)
+                    ct, st = math.cos(theta), math.sin(theta)
+                    rotation = np.array([[c*ct,-s,-c*st], [s*ct,c,-s*st], [st,0,ct]])
+                    tool = xyz - rotation @ self.offset
+                for solution in ik(tool, pitch, self.model.to_config()):
+                    end = {**start, **solution["illustrative_joint_positions_not_for_execution"]}
+                    try:
+                        path_margin(start, end, self.model, top, self.up, limits, self.offset, clearance)
+                    except ValueError:
+                        continue
+                    joints = ("3", "4", "5", "6")
+                    length = max(abs(end[j]-start[j]) for j in joints)
+                    count = max(1, math.ceil(length / profile["maximum_coarse_joint_delta"]))
+                    self.motion_path = (self.config.get("motion_profile") if profile is profiles[0]
+                                        else self.config["fallback_motion_profile"])
+                    self.motion = profile
+                    self.report["initial_raise"] = recovery
+                    return [{j: round(start[j]+(end[j]-start[j])*i/count) for j in joints}
+                            for i in range(1, count+1)]
+        raise ValueError("VLA 悬停目标在当前关节限位与净空下无可用路径")
+
+    def near_motion(self, state, proposal, region):
+        joints = state["joint_median"]
+        point, _ = self.pose(joints)
+        delta = vector(proposal["delta_mm"], 3) / 10
+        horizontal = proposal["phase"] == "align_horizontally"
+        if horizontal:
+            delta[2] = 0.
+        else:
+            delta[2] = float(np.clip(delta[2], -.5, .5))
+        limit = self.motion["maximum_near_step_cm"]
+        delta *= min(1., limit / max(np.linalg.norm(delta), 1e-9))
+        height = point[2] - self.support
+        minimum = max(self.motion["minimum_nominal_pad_height_cm"],
+                      height-.05 if horizontal else region["tcp_height_range_cm"][0])
+        return choose_step(self.model, joints, delta, self.offset, self.limits(state), height, self.up,
+                           minimum, self.motion["preferred_nominal_pitch_deg"],
+                           self.motion["nominal_pitch_range_deg"], horizontal_only=horizontal)
+
+    def register_board(self, frame, selection, target):
+        import hashlib
+        from register_current_scene import register
+
+        self.report["stage"] = "register_board"
+        self.save()
+        profile = self.config.get("board_profile")
+        image = Path(frame["image"])
+        calibration = Path(self.config["calibration"])
+        cal = json.loads(calibration.read_text(encoding="utf-8"))
+        mount = next(c for c in cal["candidates"] if c["mount_hypothesis"] == "pitch_tool")
+        camera = (robot_frame(frame["before"]["joint_median"], self.model, "pitch_tool")
+                  @ np.asarray(mount["T_mount_camera_cm"]))
+        box = {"xyxy": selection["box"], "class_id": target["class_id"],
+               "confidence": selection["text_confidence"]}
+        observation = {"type": "commissioning_box_observation", "image": str(image.resolve()),
+                       "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+                       "before": frame["before"], "after": frame["after"],
+                       "jpeg_integrity": frame["integrity"], "ocr": {},
+                       "calibration": str(calibration.resolve()), "arm_motion_commands_sent": False,
+                       "detection": {"target": target, "selected": box, "boxes": [box],
+                                     "status": "target_found", "source": "vla11"},
+                       "geometry": {"T_base_camera_cm": camera.tolist()}}
+        path = self.output.with_name(self.output.stem + "_first_frame.json")
+        path.write_text(json.dumps(observation, ensure_ascii=False, indent=2), encoding="utf-8")
+        registered = register(path, motion=self.motion, board_profile=Path(profile) if profile else None)
+        scene = json.loads(registered.read_text(encoding="utf-8"))["scene_registration"]
+        geometry = scene["nominal_scene_geometry"]
+        self.box_top = vector(geometry["box_top_center_base_cm"], 3)
+        self.up = -vector(geometry["support_down_normal_base"], 3)
+        self.up /= np.linalg.norm(self.up)
+        self.report.update(registered_scene=str(registered), board_pose_rmse_px=scene["board_pnp_rmse_px"])
+        self.save()
+        return registered
+
+    def grasp_with_board(self, camera, registered):
+        from guarded_visual_approach import main as correct
+        from verify_same_box_grasp import main as verify
+
+        self.report["stage"] = "near"
+        self.save()
+        frame, _ = self.observe(camera, "hover_observation")
+        handoff = self.output.with_name(self.output.stem + "_hover.json")
+        handoff.write_text(json.dumps({"source": str(registered), "hover_motion_completed": True,
+                                       "captures": [frame]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        common = ["--port", camera.port, "--arm-url", self.arm_url, "--execute"]
+        motion = ["--motion-profile", self.motion_path] if self.motion_path else []
+        self.report["stage"] = "near"
+        self.save()
+        approach = correct([*common, *motion, "--observation", str(registered),
+                            "--hover-report", str(handoff), "--vla"], camera, vla_policy=self.worker)
+        self.report.update(stage="verify", approach_report=str(approach))
+        self.save()
+        strength = ["--strength", str(self.config["strength"])] if "strength" in self.config else []
+        result = verify([str(approach), *common, *strength], camera)
+        self.report.update(verification=str(result), **{
+            key: value for key, value in json.loads(result.read_text(encoding="utf-8")).items()
+            if key in ("grasp_confirmed", "grasp_quality_validated", "jaw_target")})
+        if not self.report["grasp_confirmed"]:
+            raise RuntimeError("标定板验收没有确认持物")
+        self.report.update(status="held_verified", stage="complete")
+        self.save()
+        return self.report
+
+    def run(self, camera):
+        grounding = Grounding()
+        first, state = self.observe(camera, "identify")
+        require_start_state(state["joint_median"], motion=self.motion)
+        proposals = self.worker.query("propose", image=first["image"])["boxes"]
+        selection = grounding.select(first["image"], self.instruction, [item["box"] for item in proposals])
+        target = supported_profile(selection, self.instruction)
+        self.report.update(selection=selection, target=target)
+        self.save()
+        if target is None:
+            self.report["status"] = "identified_without_grasp_profile"
+            self.save()
+            if self.preview:
+                return self.report
+            raise ValueError("已按文字定位药盒。该盒型尚缺已验证的抓取配置和动作权重")
+        registered = self.register_board(first, selection, target) if self.use_board else None
+        self.report["stage"] = "hover"
+        self.save()
+        xyz, pitch = self.pose(state["joint_median"])
+        reply = self.worker.query("hover", **first_values(first), box=selection["box"],
+                                  target=target["id"], start=[*(xyz*10), pitch])
+        goal = vector(reply["goal"], 4)
+        self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()
+        if self.use_board or self.support is not None:
+            if not self.use_board:
+                self.support = check_support(self.support)
+                self.report["support_z_cm"] = self.support
+            self.report["hover_waypoints"] = self.hover_paths(goal, state, target)
+        if self.preview:
+            self.report["status"] = "hover_preview" if "hover_waypoints" in self.report else "proposal_preview"
+            self.save()
+            return self.report
+        self.save()
+        recovery = self.report.get("initial_raise")
+        if recovery is not None:
+            self.report["stage"] = "initial_raise"
+            self.save()
+            state = self.move(recovery["targets"], state, "initial_raise")
+        self.report["stage"] = "hover"
+        self.save()
+        top = self.box_top if self.use_board else np.array([0., 0., self.support + target["dimensions_cm"][2]])
+        for waypoint in self.report["hover_waypoints"]:
+            from approach_grasp_candidate import path_margin
+            joints = state["joint_median"]
+            path_margin(joints, {**joints, **waypoint}, self.model,
+                        top, self.up,
+                        self.limits(state), self.offset, self.motion["pregrasp_min_top_clearance_cm"])
+            state = self.move(waypoint, state, "pre_approach")
+        if self.use_board:
+            return self.grasp_with_board(camera, registered)
+        return self.grasp(camera, grounding, target)
+
+    def grasp(self, camera, grounding, target):
+        from grasp_medicine import motion_for_box
+        region = motion_for_box(self.motion, {"geometry": {"assumed_box_dimensions_cm":
+                                                            target["dimensions_cm"]}})["grasp_region"]
+        for index in range(self.motion["maximum_near_corrections"] + 1):
+            frame, state = self.observe(camera, "near")
+            proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index)
+            frame["proposal"] = proposal
+            self.save()
+            if proposal["phase"] == "ready_for_closure_check":
+                point, pitch = self.pose(state["joint_median"])
+                lo, hi = region["tcp_height_range_cm"]
+                if not lo <= point[2]-self.support <= hi or not pitch_in_profile(pitch, self.motion):
+                    raise ValueError("VLA 建议闭爪时的回读姿态超出接触区间")
+                # Confirm the medicine remains visible at the closing pose.
+                selected = grounding.select(frame["image"], "夹取" + target["name"])
+                cx = (selected["box"][0] + selected["box"][2])/2
+                if abs(cx - 320) > 35:
+                    raise ValueError("闭爪前目标投影偏离夹爪中轴")
+                frame["closure_evidence"] = selected
+                self.save()
+                return self.lift(camera, target, frame, state)
+            if (proposal["phase"] not in ("align_horizontally", "descend_small_step")
+                    or index == self.motion["maximum_near_corrections"]):
+                raise ValueError("近图模型请求暂停或已用完纠偏步数")
+            plan = self.near_motion(state, proposal, region)
+            frame["motion_preview"] = plan
+            self.save()
+            self.move(plan["targets"], state, "near_correction")
+
+    def lift(self, camera, target, baseline, state):
+        self.report["stage"] = "close"
+        self.save()
+        require_start_state(state["joint_median"], motion=self.motion)
+        goal = self.config.get("strength", target["close_target"])
+        lo, hi = self.limits(state)[1]
+        if not lo <= goal <= hi:
+            raise ValueError("闭爪目标超出夹爪舵机限位")
+        self.report["jaw_target"] = goal
+        joints = state["joint_median"]
+        point, pitch = self.pose(joints)
+        delta = vector(self.worker.query("lift", **first_values(baseline), target=target["id"])["delta_mm"], 3) / 10
+        if not 1.3 <= delta[2] <= 2.7 or np.linalg.norm(delta[:2]) > .45:
+            raise ValueError("VLA 试提建议超出已验证的试提范围")
+        args = (self.model, joints, delta, pitch, self.offset, self.limits(state),
+                point[2]-self.support, self.up, self.motion["minimum_nominal_pad_height_cm"])
+        self.report["preclosure_lift_preview"] = plan_step(*args)
+        self.save()
+        state = self.move({"1": goal}, state, "close", tolerance=40)
+        band = loaded_jaw_band(goal)
+        samples = [next(v["position"] for v in sample["data"]["joint_positions"] if v["id"] == 1)
+                   for sample in state["pose_samples"]]
+        self.report["jaw_samples"] = samples
+        self.save()
+        if not stable_loaded(samples, band):
+            raise ValueError(f"闭爪读数 {samples} 没有通过稳定持物范围 {band}")
+        self.report["stage"] = "lift"
+        joints = state["joint_median"]
+        point, pitch = self.pose(joints)
+        plan = plan_step(self.model, joints, delta, pitch, self.offset, self.limits(state),
+                         point[2]-self.support, self.up, self.motion["minimum_nominal_pad_height_cm"])
+        self.report["lift_plan"] = plan
+        self.save()
+        self.move(plan["targets"], state, "lift")
+        after, lifted = self.observe(camera, "verify")
+        time.sleep(3)
+        held = self.read()
+        verification = self.worker.query("verify", **first_values(after), target=target["id"],
+                                         previous=baseline["image"], previous_state=baseline["state"])
+        self.report["verification"] = verification
+        self.report["stable_hold_feedback"] = stable_hold_feedback(lifted, held, band)
+        self.save()
+        self.report["closure_confirmed"] = True
+        self.report["trial_lift_completed"] = True
+        if not verification["confirmed"] or not self.report["stable_hold_feedback"]:
+            raise ValueError("试提后未得到模型与舵机读数共同确认的持物证据")
+        # The verifier was trained on a small holdout. Report its evidence
+        # separately for commissioning and leave travel authorization to the supervisor.
+        self.report.update(status="vla11_held_candidate", model_hold_confirmed=True, travel_allowed=False)
+        self.save()
+        return self.report
+
+
+def first_values(frame):
+    return {key: frame[key] for key in ("image", "state")}
+
+
+def run_pipeline(config, output, instruction, *, preview):
+    from grasp_controller import resolve_port
+    trial = Trial(config, output, instruction, preview=preview)
+    trial.save()
+    try:
+        trial.worker.start()
+        with VisionTaskSession(resolve_port(config["camera_port"]), "vla11",
+                               images=ROOT/"vision_grasp_images"/datetime.now().strftime("%Y%m%d"),
+                               baudrate=config["camera_baudrate"], boot_wait=config.get("camera_boot_wait", 5),
+                               runner=SimpleNamespace(target={"id": "vla11", "name": instruction})) as camera:
+            return trial.run(camera)
+    except Exception as error:
+        trial.report.update(status="failed", error=str(error))
+        trial.save()
+        raise RuntimeError(f"VLA 1.1 {trial.report.get('stage', 'startup')} 阶段停止：{error}。记录 {output}") from error
+    finally:
+        trial.worker.close()

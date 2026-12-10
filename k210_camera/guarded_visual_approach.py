@@ -376,5 +376,7 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
             policy.close()
         save();print('本轮记录：',output,flush=True)
 
+    return output
+
 
 if __name__=='__main__':main()
