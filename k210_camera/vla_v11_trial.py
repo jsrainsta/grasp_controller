@@ -6,12 +6,14 @@ from pathlib import Path
 import time
 from types import SimpleNamespace
 import uuid
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, ProxyHandler, build_opener
 
 import numpy as np
 
 from collect_grasp_reference import read_arm
 from fit_grasp_handeye import robot_frame
-from grasp_medicine import MEDICINES, loaded_jaw_band, medicine
+from grasp_medicine import MEDICINES, loaded_jaw_band, medicine, medicine_by_id
 from grasp_motion_profile import load_motion_profile, pitch_in_profile
 from grasp_start_state import require_start_state
 from jpeg_integrity import check_jpeg
@@ -75,6 +77,41 @@ class VersionedWorker(NearPolicy):
         return vector(reply["delta_mm"], 3).tolist()
 
 
+class ResidentWorker(VersionedWorker):
+    def __init__(self, port):
+        self.url = f"http://127.0.0.1:{port}"
+        self.opener = build_opener(ProxyHandler({}))
+        self.load_seconds = 0.
+        self.load_wait_seconds = 0.
+
+    def request(self, path, timeout, payload=None):
+        body = None if payload is None else json.dumps(payload).encode("utf-8")
+        request = Request(self.url + path, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with self.opener.open(request, timeout=timeout) as response:
+                return json.load(response)
+        except HTTPError as error:
+            with error:
+                detail = json.load(error).get("error", str(error))
+            raise RuntimeError(f"VLA 常驻服务返回错误：{detail}") from error
+        except (URLError, TimeoutError, OSError, ValueError) as error:
+            raise RuntimeError(f"VLA 常驻服务 {self.url} 未应答，请确认终端 A 已显示 READY") from error
+
+    def start(self):
+        ready = self.request("/ready", 5)
+        if ready.get("ready") != "1.1":
+            raise RuntimeError(f"{self.url} 返回的 VLA 版本不匹配")
+        print(f"已连接 VLA 1.1 常驻服务 {self.url}", flush=True)
+
+    def query(self, stage, **values):
+        return self.request("/infer", 120 if stage in ("near", "near_action") else 35,
+                            {"stage": stage, **values})
+
+    def close(self):
+        # The service belongs to the other terminal, outside this trial.
+        pass
+
+
 def supported_profile(selection, instruction):
     text = normalise_text(selection["text"])
     request = normalise_text(instruction)
@@ -111,6 +148,7 @@ class Trial:
         self.reader, self.sender = reader, sender
         self.preview = preview
         self.instruction = validate_instruction(instruction)
+        self.version = config.get("vla_version", "1.1")
         self.use_board = not config.get("vla_no_board", False)
         self.support = config.get("vla_support_z_cm")
         self.box_top = None
@@ -118,7 +156,7 @@ class Trial:
             raise ValueError("VLA 1.1 单轮试验需要独立的试提验收流程")
         if not preview and not self.use_board:
             self.support = check_support(self.support)
-        self.report = {"vla_version": "1.1", "instruction": self.instruction, "grasp_confirmed": False,
+        self.report = {"vla_version": self.version, "instruction": self.instruction, "grasp_confirmed": False,
                        "status": "starting", "hardware_motion_sent": False, "observations": [],
                        "live_board": self.use_board,
                        "commands": [], "report_path": str(output)}
@@ -128,7 +166,8 @@ class Trial:
         self.offset = json.loads((ROOT / "calibration_boards/grasp_tcp_hover_candidate_20261105.json")
                                  .read_text(encoding="utf-8"))["offset_tool_cm"]
         self.up = np.array([0., 0., 1.])
-        self.worker = worker_factory(config)
+        port = config.get("vla_server_port")
+        self.worker = ResidentWorker(port) if port is not None else worker_factory(config)
 
     def save(self):
         self.output.write_text(json.dumps(self.report, ensure_ascii=False, indent=2, allow_nan=False),
@@ -344,12 +383,17 @@ class Trial:
         return self.report
 
     def run(self, camera):
-        grounding = Grounding()
+        if self.version == "1.15":
+            from vla_grounding_v115 import Grounding115
+            grounding = Grounding115()
+        else:
+            grounding = Grounding()
         first, state = self.observe(camera, "identify")
         require_start_state(state["joint_median"], motion=self.motion)
         proposals = self.worker.query("propose", image=first["image"])["boxes"]
         selection = grounding.select(first["image"], self.instruction, [item["box"] for item in proposals])
-        target = supported_profile(selection, self.instruction)
+        profile_id = selection.get("profile_id") if self.version == "1.15" else None
+        target = medicine_by_id(profile_id) if profile_id else supported_profile(selection, self.instruction)
         self.report.update(selection=selection, target=target)
         self.save()
         if target is None:
@@ -496,6 +540,6 @@ def run_pipeline(config, output, instruction, *, preview):
     except Exception as error:
         trial.report.update(status="failed", error=str(error))
         trial.save()
-        raise RuntimeError(f"VLA 1.1 {trial.report.get('stage', 'startup')} 阶段停止：{error}。记录 {output}") from error
+        raise RuntimeError(f"VLA {trial.version} {trial.report.get('stage', 'startup')} 阶段停止：{error}。记录 {output}") from error
     finally:
         trial.worker.close()

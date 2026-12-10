@@ -1,9 +1,12 @@
 """GPU worker for V1.1 box proposals, hover and near/lift decisions."""
 import argparse
+from collections import OrderedDict
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
 import sys
+from time import monotonic
 
 from PIL import Image
 import numpy as np
@@ -29,7 +32,7 @@ class Policy:
         self.encoder = v1.Encoder(Path(self.meta["base"]), backbone)
         self.target = self.load(first, "target", 3, 5)
         self.hover = self.load(first, "hover", 13, 4)
-        self.cache = {}
+        self.cache = OrderedDict()
 
     def load(self, path, name, inputs, outputs):
         model = v11.Predictor(self.meta["channels"], inputs, outputs).cuda()
@@ -43,8 +46,13 @@ class Policy:
             delta = self.near_action(image, req)
             return {"delta_mm": delta, "candidate": self.near[0]}
         for path in (image, req.get("previous")):
-            if path and path not in self.cache:
+            if not path:
+                continue
+            if path not in self.cache:
                 self.cache[path] = self.encoder.images([path])[0]
+            self.cache.move_to_end(path)
+            if len(self.cache) > 32:
+                self.cache.popitem(last=False)
         if stage == "propose":
             rows = [{"image": image, "target": medicine} for medicine in v11.MEDICINES]
             confidence, boxes = v11.targets(self.target, v11.selection_input(rows, self.cache))
@@ -95,15 +103,84 @@ class Policy:
         return self.near
 
 
+class InferenceHandler(BaseHTTPRequestHandler):
+    def reply(self, payload, status=200):
+        body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:
+            pass
+
+    def do_GET(self):
+        if self.path == "/ready":
+            self.reply({"ready": "1.1", "load_seconds": self.server.load_seconds})
+        else:
+            self.reply({"error": "Unknown endpoint"}, 404)
+
+    def do_POST(self):
+        if self.path != "/infer":
+            self.reply({"error": "Unknown endpoint"}, 404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if self.headers.get_content_type() != "application/json" or not 0 < size <= 65536:
+                raise ValueError("Expected a JSON request of at most 64 KiB")
+            self.connection.settimeout(5)
+            request = json.loads(self.rfile.read(size))
+            if not isinstance(request, dict):
+                raise ValueError("Expected a JSON object")
+            # Camera paths are unique per capture. A caller can also reuse a
+            # filename, so invalidate stale features when its file changes.
+            for key in ("image", "previous"):
+                path = request.get(key)
+                if path:
+                    path = str(Path(path).resolve())
+                    stamp = Path(path).stat().st_mtime_ns
+                    request[key] = path
+                    if self.server.image_stamps.get(path) != stamp:
+                        self.server.policy.cache.pop(path, None)
+                    self.server.image_stamps[path] = stamp
+                    self.server.image_stamps.move_to_end(path)
+                    if len(self.server.image_stamps) > 32:
+                        self.server.image_stamps.popitem(last=False)
+            self.reply(self.server.policy.process(request))
+        except Exception as error:
+            self.reply({"error": str(error)}, 400)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("first", type=Path)
+    parser.add_argument("first", nargs="?", type=Path)
+    parser.add_argument("--serve", type=int, metavar="PORT", help="Keep models loaded on 127.0.0.1")
     args = parser.parse_args()
+    if args.serve is not None and not 1 <= args.serve <= 65535:
+        parser.error("--serve requires a port from 1 to 65535")
     os.environ["HF_HUB_OFFLINE"] = "1"
     root = args.root
-    model = Policy(args.first, root / "training/V1.0_20261210_refined",
-                   root / "models/latest/smolvla-medarm", root / "models/smolvlm2-4cde9d2")
+    os.environ.setdefault("HF_HOME", str(root / "hf-cache"))
+    first = args.first or Path(os.getenv("GRASP_VLA11_MODEL", str(root / "training/V1.1_first_frame_20261210_run2")))
+    paths = (first, root / "training/V1.0_20261210_refined", root / "models/latest/smolvla-medarm",
+             root / "models/smolvlm2-4cde9d2")
+    if args.serve is not None:
+        with HTTPServer(("127.0.0.1", args.serve), InferenceHandler) as server:
+            started = monotonic()
+            print("正在加载首图、预接近和近图模型", flush=True)
+            server.policy = Policy(*paths)
+            server.policy.load_near()
+            server.image_stamps = OrderedDict()
+            server.load_seconds = monotonic() - started
+            print(f"READY VLA 1.1 http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+        return
+    model = Policy(*paths)
     print(json.dumps({"ready": "1.1"}), flush=True)
     for line in sys.stdin:
         try:

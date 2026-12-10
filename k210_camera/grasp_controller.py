@@ -135,7 +135,7 @@ class Coordinator:
         self.config=config;self.directory=Path(config['results_dir']);self.directory.mkdir(parents=True,exist_ok=True)
         self.runner=runner or self.run_pipeline
     def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
-        if self.config.get('vla_version') == '1.1':
+        if self.config.get('vla_version') in ('1.1', '1.15'):
             from vla_v11_trial import run_pipeline
             return run_pipeline(self.config, self.directory/(record['run_id']+'_pipeline.json'),
                                 self.instruction(event), preview=preview)
@@ -266,7 +266,7 @@ class Coordinator:
             raise ValueError('事件须为arrival且status=OK')
         key=event.get('request_id')
         if not isinstance(key,str) or not 1<=len(key)<=128:raise ValueError('必须提供1..128字符的唯一到站request_id')
-        versioned=self.config.get('vla_version') == '1.1'
+        versioned=self.config.get('vla_version') in ('1.1', '1.15')
         instruction=self.instruction(event) if versioned else None
         target=None if versioned else self.event_target(event)
         profile_id=target['id'] if target else LEGACY_ACYCLOVIR_ID
@@ -278,7 +278,7 @@ class Coordinator:
             if path.exists():
                 old=json.loads(path.read_text(encoding='utf-8'))
                 if versioned:
-                    if old.get('vla_version') != '1.1' or old.get('instruction') != instruction:
+                    if old.get('vla_version') != self.config['vla_version'] or old.get('instruction') != instruction:
                         raise ValueError('request_id 已用于其他指令或流程')
                 elif old.get('vla_version') or medicine_by_id(old.get('target_id',LEGACY_ACYCLOVIR_ID))['id']!=profile_id:
                     raise ValueError('request_id 已用于其他目标或流程')
@@ -288,7 +288,7 @@ class Coordinator:
                'grasp_quality_validated':False,
                'motion_profile':self.config.get('motion_profile'),
                'deduplicated':False,'gpt_runtime_required':False}
-            if versioned:r.update(vla_version='1.1',instruction=instruction)
+            if versioned:r.update(vla_version=self.config['vla_version'],instruction=instruction)
             if target:r['medicine_name']=target['name']
             def save():
                 tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf-8');os.replace(tmp,path)
@@ -391,22 +391,26 @@ def main():
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
     p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
     p.add_argument('--vla-raw',action='store_true',help='启用 VLA 原始位移，跳过软件限幅和阶段方向覆盖')
-    p.add_argument('--vla--1.1',dest='vla11',action='store_true',help='选择 VLA 1.1 自然语言抓取流程')
+    versions=p.add_mutually_exclusive_group()
+    versions.add_argument('--vla--1.1',dest='vla_version',action='store_const',const='1.1')
+    versions.add_argument('--vla--1.15',dest='vla_version',action='store_const',const='1.15',
+                          help='支持药名片段、近音、颜色和左右位置')
+    p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 1.1，指定服务端口')
     p.add_argument('--instruction',help='本轮自然语言取物指令')
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
     p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
     a=p.parse_args()
-    if a.vla11:
+    if a.vla_version:
         if a.vla or a.vla_raw or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
-            p.error('--vla--1.1 使用 --instruction，且须从新场景开始')
+            p.error('版本化 VLA 使用 --instruction，且须从新场景开始')
         if not (a.check or a.preview or a.listen or a.once or a.once_auto):
             p.error('请选择 VLA 1.1 运行方式')
         if a.instruction is None and not (a.check or a.listen):
-            p.error('--vla--1.1 需要 --instruction')
-    elif a.instruction is not None or a.vla_support_z_cm is not None or a.vla_no_board:
-        p.error('--instruction、--vla-no-board 和 --vla-support-z-cm 属于 --vla--1.1')
+            p.error('版本化 VLA 需要 --instruction')
+    elif a.instruction is not None or a.vla_support_z_cm is not None or a.vla_no_board or a.vla_server_port is not None:
+        p.error('--instruction、--vla-no-board、--vla-support-z-cm 和 --vla-server-port 需要 --vla--1.1 或 --vla--1.15')
     if a.once_auto:
-        a.once=('vla11_' if a.vla11 else 'vla_' if a.vla else 'manual_')+uuid.uuid4().hex
+        a.once=(('vla'+a.vla_version.replace('.','')+'_') if a.vla_version else 'vla_' if a.vla else 'manual_')+uuid.uuid4().hex
     if a.vla_raw:
         a.vla=True
     if a.vla and not (a.once and a.execute):
@@ -418,13 +422,17 @@ def main():
     c['vla']=a.vla
     c['vla_raw']=a.vla_raw
     c.pop('vla_version',None)
-    if a.vla11:
-        from vla_v11_trial import VersionedWorker,check_support
+    if a.vla_version:
+        from vla_v11_trial import ResidentWorker,VersionedWorker,check_support
         from vla_text_grounding import validate_instruction
         if a.instruction is not None:
             try:validate_instruction(a.instruction)
             except ValueError as error:p.error(str(error))
-        c.update(vla_version='1.1',instruction=a.instruction,vla_no_board=a.vla_no_board)
+        c.update(vla_version=a.vla_version,instruction=a.instruction,vla_no_board=a.vla_no_board)
+        if a.vla_server_port is not None:
+            if not 1 <= a.vla_server_port <= 65535:
+                p.error('--vla-server-port 需要 1 至 65535 之间的整数')
+            c['vla_server_port']=a.vla_server_port
         if a.vla_support_z_cm is not None and not a.vla_no_board:
             p.error('使用现场标定板时由首图测出台面高度；手填 Z 仅用于 --vla-no-board')
         if a.vla_support_z_cm is not None:
@@ -433,8 +441,16 @@ def main():
             try:check_support(c.get('vla_support_z_cm'))
             except ValueError as error:p.error(str(error))
         if a.check:
-            VersionedWorker(c)
-            print(json.dumps({'vla_version':'1.1','local_files_ready':True,
+            if a.vla_version=='1.15':
+                from vla_grounding_v115 import load_model
+                load_model()
+            if a.vla_server_port is None:
+                VersionedWorker(c)
+                readiness={'local_files_ready':True}
+            else:
+                ResidentWorker(a.vla_server_port).start()
+                readiness={'resident_worker_ready':True}
+            print(json.dumps({'vla_version':a.vla_version,**readiness,
                               'live_board':not a.vla_no_board,'support_z_cm':c.get('vla_support_z_cm'),
                               'hardware_commands_sent':False},
                              ensure_ascii=False,indent=2))
