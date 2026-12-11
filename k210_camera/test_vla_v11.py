@@ -5,10 +5,22 @@ from unittest.mock import patch
 
 from grasp_controller import Coordinator
 from vla_text_grounding import pick_box, validate_instruction
-from vla_v11_trial import ResidentWorker, Trial, supported_profile
+from vla_v11_trial import ResidentWorker, Trial, supported_profile, v12_fragment_profile
 
 
 class VersionedGraspTests(TestCase):
+    def test_v12_resolves_truncated_ocr_only_with_matching_model_box(self):
+        box = [281., 94., 413., 408.]
+        selection = {"box": box, "text": "洛韦乳膏", "text_confidence": .9967,
+                     "text_polygon": [[350, 178], [384, 176], [390, 278], [357, 280]]}
+        instruction = "请把阿昔洛韦乳膏夹起来"
+        self.assertIsNone(supported_profile(selection, instruction))
+        candidate = {"box": box, "profile_id": "med_003"}
+        self.assertEqual(v12_fragment_profile(selection, [candidate], instruction)["id"], "med_003")
+        self.assertIsNone(v12_fragment_profile(selection, [], instruction))
+        self.assertIsNone(v12_fragment_profile(selection, [{**candidate, "profile_id": "erythromycin"}], instruction))
+        self.assertIsNone(v12_fragment_profile({**selection, "text": "乳膏"}, [candidate], instruction))
+
     def test_natural_grasp_phrasing_checks_unregistered_text(self):
         ocr = {"text": "示例新药药盒", "confidence": .98,
                "polygon": [[30, 30], [50, 30], [50, 55], [30, 55]]}
@@ -59,8 +71,10 @@ class VersionedGraspTests(TestCase):
             with patch.object(worker, "request", return_value={"ready": "1.1"}):
                 with self.assertRaisesRegex(RuntimeError, "版本不匹配"):
                     worker.start()
-            with patch.object(worker, "request", return_value={"ready": version}):
+            with patch.object(worker, "request", return_value={"ready": "1.1", "versions": ["1.1", version]}) as request:
                 worker.start()
+                worker.query("propose", image="frame.jpg")
+                self.assertEqual(request.call_args.args[2]["version"], version)
 
     def test_trial_runs_from_instruction_to_hold_report_with_simulated_io(self):
         from unittest.mock import Mock
@@ -77,7 +91,8 @@ class VersionedGraspTests(TestCase):
                 {"confirmed": True},
             ]
             joints = {"1": 385, "2": 496, "3": 156, "4": 140, "5": 425, "6": 505}
-            state = {"joint_median": joints, "status": {"data": {"servo_limits": [
+            state = {"joint_median": joints, "status": {"data": {
+                "capabilities": {"host_smooth_move_supported": True}, "servo_limits": [
                 {"id": i, "min": 100, "max": 900} for i in range(1, 7)]}}}
             closed = {**state, "joint_median": {**joints, "1": 490}, "pose_samples": [
                 {"data": {"joint_positions": [{"id": 1, "position": 490}]}} for _ in range(5)]}
@@ -96,14 +111,16 @@ class VersionedGraspTests(TestCase):
                 trial.observe = Mock(side_effect=[(dict(packet), state) for _ in range(4)])
                 trial.pose = Mock(side_effect=[(np.array([20, 0, 1]), -65)] * 1
                                   + [(np.array([20, 0, -3.2]), -65)] * 4)
-                trial.hover_paths = Mock(return_value=[])
+                trial.hover_paths = Mock(return_value=[{"3": 158}, {"3": 159}])
                 trial.near_motion = Mock(return_value=goal)
-                trial.move = Mock(side_effect=[state, closed, closed])
+                trial.move = Mock(side_effect=[state, state, closed, closed])
                 trial.read = Mock(return_value=closed)
                 result = trial.run(None)
             self.assertEqual(result["status"], "vla11_held_candidate")
             self.assertEqual([call.args[2] for call in trial.move.call_args_list],
-                             ["near_correction", "close", "lift"])
+                             ["pre_approach", "near_correction", "close", "lift"])
+            self.assertEqual(trial.move.call_args_list[0].args[0], {"3": 159})
+            self.assertEqual(trial.move.call_args_list[0].kwargs, {"smooth_duration_ms": 3000})
             self.assertFalse(result["travel_allowed"])
 
     def test_live_board_handoff_reuses_guarded_near_and_verifier(self):
@@ -128,6 +145,26 @@ class VersionedGraspTests(TestCase):
             self.assertIs(near.call_args.kwargs["vla_policy"], trial.worker)
             self.assertEqual(verify.call_args.args[0][0], str(approach))
             self.assertEqual(result["status"], "held_verified")
+            trial.raw = True
+            with patch("guarded_visual_approach.main", return_value=approach) as near, \
+                 patch("verify_same_box_grasp.main", return_value=verification):
+                trial.grasp_with_board(camera, registered)
+            self.assertIn("--vla-raw", near.call_args.args[0])
+
+    def test_no_board_raw_motion_preserves_model_delta(self):
+        import numpy as np
+        from unittest.mock import Mock
+        with TemporaryDirectory() as temp:
+            trial = Trial({"arm_url": "local", "vla_raw": True, "vla_no_board": True,
+                           "vla_support_z_cm": 0}, Path(temp) / "report.json",
+                          "夹取红霉素软膏", preview=True, worker_factory=lambda _: Mock())
+            trial.pose = Mock(return_value=(np.array([20., 0., 5.]), -65))
+            trial.limits = Mock(return_value={})
+            with patch("vla_v11_trial.choose_step") as choose:
+                trial.near_motion({"joint_median": {}},
+                                  {"phase": "align_horizontally", "delta_mm": [20., 30., -12.]}, {})
+            np.testing.assert_allclose(choose.call_args.args[2], [2., 3., -1.2])
+            self.assertEqual(choose.call_args.kwargs, {"horizontal_only": False, "allow_step_scaling": False})
 
     def test_versioned_hold_result_records_evidence_and_deduplicates(self):
         with TemporaryDirectory() as temp:

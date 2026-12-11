@@ -7,6 +7,15 @@ from tcp_pose_planner import choose_step
 
 
 class RawModeTests(unittest.TestCase):
+    def test_downward_proposal_at_low_clearance_requests_vertical_recovery(self):
+        raw=[-1.7831499576568604,-1.3030481338500977,-1.947873830795288]
+        up=np.array([0.,0.,1.])
+        motion={'maximum_near_step_cm':3.2,'minimum_nominal_pad_height_cm':2.2}
+        decision={'phase':'raise_before_lateral_realign','delta_board_cm':[0.,0.,-1.]}
+        delta,horizontal=bounded_vla_delta(raw,up,2.5788,motion,decision,True)
+        np.testing.assert_array_equal(delta,[0.,0.,1.])
+        self.assertFalse(horizontal)
+
     def test_original_downward_action_is_not_projected_or_clipped(self):
         action=[-3.3955888748,.7007527351,-12.3967666626]
         np.testing.assert_allclose(raw_vla_delta(action)*10,action)

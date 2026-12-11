@@ -279,7 +279,8 @@ class Coordinator:
             if path.exists():
                 old=json.loads(path.read_text(encoding='utf-8'))
                 if versioned:
-                    if old.get('vla_version') != self.config['vla_version'] or old.get('instruction') != instruction:
+                    if (old.get('vla_version') != self.config['vla_version'] or old.get('instruction') != instruction
+                            or bool(old.get('vla_raw')) != bool(self.config.get('vla_raw'))):
                         raise ValueError('request_id 已用于其他指令或流程')
                 elif old.get('vla_version') or medicine_by_id(old.get('target_id',LEGACY_ACYCLOVIR_ID))['id']!=profile_id:
                     raise ValueError('request_id 已用于其他目标或流程')
@@ -290,6 +291,7 @@ class Coordinator:
                'motion_profile':self.config.get('motion_profile'),
                'deduplicated':False,'gpt_runtime_required':False}
             if versioned:r.update(vla_version=self.config['vla_version'],instruction=instruction)
+            if self.config.get('vla_raw'):r['vla_raw']=True
             if target:r['medicine_name']=target['name']
             def save():
                 tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding='utf-8');os.replace(tmp,path)
@@ -391,7 +393,8 @@ def main():
     p.add_argument('--yolo',metavar='药名',help='首图使用三类药盒检测模型')
     p.add_argument('--strength',type=int,metavar='闭合目标',help='覆盖本次闭合舵机位置')
     p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
-    p.add_argument('--vla-raw',action='store_true',help='启用 VLA 原始位移，跳过软件限幅和阶段方向覆盖')
+    p.add_argument('--raw','--vla-raw',dest='vla_raw',action='store_true',
+                   help='使用 VLA 原始近景位移，跳过限幅、方向覆盖和自动缩步')
     versions=p.add_mutually_exclusive_group()
     for version, description in VERSIONS.items():
         versions.add_argument('--vla--'+version,dest='vla_version',action='store_const',
@@ -402,7 +405,7 @@ def main():
     p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
     a=p.parse_args()
     if a.vla_version:
-        if a.vla or a.vla_raw or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
+        if a.vla or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
             p.error('版本化 VLA 使用 --instruction，且须从新场景开始')
         if not (a.check or a.preview or a.listen or a.once or a.once_auto):
             p.error('请选择版本化 VLA 运行方式')
@@ -410,10 +413,10 @@ def main():
             p.error('版本化 VLA 需要 --instruction')
     elif a.instruction is not None or a.vla_support_z_cm is not None or a.vla_no_board or a.vla_server_port is not None:
         p.error('--instruction、--vla-no-board、--vla-support-z-cm 和 --vla-server-port 需要选择 --vla--版本')
+    if a.vla_raw and not a.vla_version:
+        a.vla=True
     if a.once_auto:
         a.once=(('vla'+a.vla_version.replace('.','')+'_') if a.vla_version else 'vla_' if a.vla else 'manual_')+uuid.uuid4().hex
-    if a.vla_raw:
-        a.vla=True
     if a.vla and not (a.once and a.execute):
         p.error('--vla 需要与 --once 和 --execute 一起使用')
     if a.strength is not None:
@@ -452,6 +455,7 @@ def main():
                 ResidentWorker(a.vla_server_port,a.vla_version).start()
                 readiness={'resident_worker_ready':True}
             print(json.dumps({'vla_version':a.vla_version,**readiness,
+                              'vla_raw':a.vla_raw,
                               'live_board':not a.vla_no_board,'support_z_cm':c.get('vla_support_z_cm'),
                               'hardware_commands_sent':False},
                              ensure_ascii=False,indent=2))

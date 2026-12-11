@@ -46,8 +46,11 @@ def raw_vla_delta(raw_mm):
     return delta/10
 
 
+VLA_RETREAT_PHASES = ('raise_before_lateral_realign', 'raise_to_alignment_clearance')
+
+
 def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
-    delta=np.asarray(raw_mm,dtype=float)/10
+    delta=raw_vla_delta(raw_mm)
     # Limit experimental motions while allowing the next observation to correct them.
     length=np.linalg.norm(delta)
     maximum=min(1.2,motion['maximum_near_step_cm'])
@@ -56,8 +59,11 @@ def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
     vertical=float(delta@up)
     alignment=decision['phase'] in ('horizontal_alignment_at_clearance',
         'horizontal_alignment_before_descent','raise_before_lateral_realign','raise_to_alignment_clearance')
-    retreat=decision['phase'] in ('raise_before_lateral_realign','raise_to_alignment_clearance')
+    retreat=decision['phase'] in VLA_RETREAT_PHASES
     if retreat:
+        if vertical <= 1e-5:
+            # A descent proposal cannot satisfy the measured clearance recovery.
+            vertical=min(maximum, max(0., -decision['delta_board_cm'][2]))
         delta=up*max(0.,vertical)
     else:
         downward_limit=0. if alignment or not pose_ready else min(.6,max(0.,height-motion['minimum_nominal_pad_height_cm']-.3))
@@ -206,7 +212,8 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                 pitch=nominal_model().forward({int(j):v for j,v in state['joint_median'].items()})['pitch_deg']
                 pose_ready=pitch_in_profile(pitch,motion)
                 print('视觉步',iteration,'TCP距支撑面cm：',round(height,2),'目标误差板坐标cm：',np.round(error,2).tolist(),flush=True)
-                if not motion['minimum_nominal_pad_height_cm']<=height<=12:raise RuntimeError('TCP高度超出本次试验范围')
+                if not np.isfinite(height) or height>12:
+                    raise RuntimeError(f'TCP观测高度无效或超过12 cm上限：{height:.2f} cm')
                 if decision['ready'] and pose_ready:
                     report.update(completed=True,phase='ready_for_separate_closure_check',final_observation=visual)
                     break
@@ -228,10 +235,15 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                         horizontal_vla=False
                     else:
                         delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready)
+                    clearance_recovery=(not a.vla_raw and decision['phase'] in VLA_RETREAT_PHASES
+                                        and float(raw_vla_delta(raw)@up)<=1e-5)
                     report.setdefault('vla_steps',[]).append(dict(
                         iteration=iteration,image=visual['image'],model=policy.candidate,
-                        predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase'],raw_mode=a.vla_raw))
-                    print('VLA 建议 XYZ (mm)：',raw,'，原始位移直用 (mm)：' if a.vla_raw else '，限幅后 (mm)：',np.round(delta*10,2).tolist(),flush=True)
+                        predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase'],raw_mode=a.vla_raw,
+                        clearance_recovery=clearance_recovery))
+                    label=('，原始位移直用 (mm)：' if a.vla_raw else
+                           '，净空恢复请求 XYZ (mm)：' if clearance_recovery else '，限幅后 (mm)：')
+                    print('VLA 建议 XYZ (mm)：',raw,label,np.round(delta*10,2).tolist(),flush=True)
                     save()
                 requested_rise=float(delta@up)
                 if not a.vla and requested_rise>1e-6:

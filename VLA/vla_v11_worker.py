@@ -1,4 +1,4 @@
-"""GPU worker for V1.1 box proposals, hover and near/lift decisions."""
+"""GPU worker for versioned box proposals, language, hover and near/lift decisions."""
 import argparse
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -24,27 +24,28 @@ from io import BytesIO
 
 
 class Policy:
-    def __init__(self, first, full, near, backbone, *, root, version):
+    def __init__(self, first, full, near, backbone, *, root, versions):
         self.full = full
         self.near_path = near
         self.backbone = backbone
         self.near = None
         self.meta = v1.read(first / "evaluation.json")
         self.metrics = v1.read(full / "manifest.json")["metrics"]
-        self.version = version
-        if version == "1.2":
+        self.versions = tuple(versions)
+        if "1.2" in versions:
             import train_first_frame_v12 as boxes
             path = root / "training" / BOX_DIR
             self.box_meta = v1.read(path / "evaluation.json")
             if Path(self.box_meta["base"]).resolve() != Path(self.meta["base"]).resolve():
                 raise ValueError("V1.2 首图权重与预接近模型使用的视觉底座不同")
             self.encoder = boxes.GridEncoder(Path(self.meta["base"]), backbone)
-            self.target = boxes.Dense(self.box_meta["width"]).cuda().eval()
-            self.target.load_state_dict(load_file(path / "box_head.safetensors"))
+            self.target_v12 = boxes.Dense(self.box_meta["width"]).cuda().eval()
+            self.target_v12.load_state_dict(load_file(path / "box_head.safetensors"))
         else:
             self.encoder = v1.Encoder(Path(self.meta["base"]), backbone)
+        if any(version != "1.2" for version in versions):
             self.target = self.load(first, "target", 3, 5)
-        if version == "1.16":
+        if {"1.16", "1.2"}.intersection(versions):
             from train_smolvla_language_v116 import make_head
             weights = load_file(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
             self.language = make_head(weights["0.weight"].numel()).eval()
@@ -60,12 +61,12 @@ class Policy:
         model.load_state_dict(load_file(path / f"{name}.safetensors"))
         return model
 
-    def process(self, req):
+    def process(self, req, version):
         stage = req["stage"]
-        if stage == "language" and self.version == "1.16":
+        if stage == "language" and version in ("1.16", "1.2"):
             return self.interpret(req["instruction"])
         image = req["image"]
-        if stage == "propose" and self.version == "1.2":
+        if stage == "propose" and version == "1.2":
             return self.propose_v12(image)
         if stage == "near_action":
             delta = self.near_action(image, req)
@@ -110,7 +111,7 @@ class Policy:
     def propose_v12(self, image):
         from train_first_frame_v12 import decode
         relative = self.box_meta["relative"]
-        scores, boxes = decode(self.target(self.encoder.features([image], relative=relative)),
+        scores, boxes = decode(self.target_v12(self.encoder.features([image], relative=relative)),
                                relative=relative)
         return {"boxes": [
             {"profile_id": key, "box": box.tolist(), "score": float(score)}
@@ -162,7 +163,8 @@ class InferenceHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/ready":
-            self.reply({"ready": self.server.policy.version, "load_seconds": self.server.load_seconds})
+            self.reply({"ready": self.server.policy.versions[0], "versions": self.server.policy.versions,
+                        "load_seconds": self.server.load_seconds})
         else:
             self.reply({"error": "Unknown endpoint"}, 404)
 
@@ -192,7 +194,10 @@ class InferenceHandler(BaseHTTPRequestHandler):
                     self.server.image_stamps.move_to_end(path)
                     if len(self.server.image_stamps) > 32:
                         self.server.image_stamps.popitem(last=False)
-            self.reply(self.server.policy.process(request))
+            version = request.get("version", self.server.policy.versions[0])
+            if version not in self.server.policy.versions:
+                raise ValueError(f"VLA {version} is not loaded by this service")
+            self.reply(self.server.policy.process(request, version))
         except Exception as error:
             self.reply({"error": str(error)}, 400)
 
@@ -201,14 +206,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("first", nargs="?", type=Path)
-    parser.add_argument("--version", choices=WORKER_VERSIONS, default="1.1")
+    parser.add_argument("--version", choices=WORKER_VERSIONS, help="Limit the worker to one version")
     parser.add_argument("--serve", type=int, metavar="PORT", help="Keep models loaded on 127.0.0.1")
     args = parser.parse_args()
     if args.serve is not None and not 1 <= args.serve <= 65535:
         parser.error("--serve requires a port from 1 to 65535")
     os.environ["HF_HUB_OFFLINE"] = "1"
     root = args.root
-    version = WORKER_VERSIONS[args.version]
+    version = WORKER_VERSIONS[args.version or "1.1"]
     os.environ.setdefault("HF_HOME", str(root / "hf-cache"))
     first = args.first or Path(os.getenv("GRASP_VLA11_MODEL", str(root / "training/V1.1_first_frame_20261210_run2")))
     paths = (first, root / "training/V1.0_20261210_refined", root / "models/latest/smolvla-medarm",
@@ -217,21 +222,22 @@ def main():
         with HTTPServer(("127.0.0.1", args.serve), InferenceHandler) as server:
             started = monotonic()
             print("正在加载首图、预接近和近图模型", flush=True)
-            server.policy = Policy(*paths, root=root, version=version)
+            versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
+            server.policy = Policy(*paths, root=root, versions=versions)
             server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started
-            print(f"READY VLA {args.version} http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)
+            print(f"READY VLA {', '.join(versions)} http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
         return
-    model = Policy(*paths, root=root, version=version)
+    model = Policy(*paths, root=root, versions=(version,))
     print(json.dumps({"ready": version}), flush=True)
     for line in sys.stdin:
         try:
-            answer = model.process(json.loads(line))
+            answer = model.process(json.loads(line), version)
         except Exception as error:
             answer = {"error": str(error)}
         print(json.dumps(answer, ensure_ascii=False, allow_nan=False), flush=True)

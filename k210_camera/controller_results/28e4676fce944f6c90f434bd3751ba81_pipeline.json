@@ -1,0 +1,88 @@
+{
+  "stages": [
+    {
+      "script": "observe_grasp_target.py",
+      "started_at": 1796973784.3263302,
+      "returncode": 1,
+      "error": "ValueError: YOLO 漏检，OCR 未确认指定药盒全名：红霉素软膏",
+      "completed_at": 1796973798.8244615
+    }
+  ],
+  "grasp_confirmed": false,
+  "trial_conditions": {
+    "mode": "execute",
+    "camera_port": "COM13",
+    "camera_baudrate": 921600,
+    "box_segmentation": "expv4s",
+    "first_frame_detector": "exp_v5_detect",
+    "target": {
+      "id": "erythromycin",
+      "name": "红霉素软膏",
+      "class_id": 1,
+      "dimensions_cm": [
+        10.5,
+        3.4,
+        2.5
+      ],
+      "close_target": 520
+    },
+    "motion_profile": {
+      "version": "same-box-adaptive-placement-trial",
+      "commissioning_only": true,
+      "object_id": "med_003",
+      "enabled_for_execution": true,
+      "grasp_region": {
+        "version": "same-box-lower-contact-v03",
+        "along_length_cm": 1.5,
+        "across_width_cm": 0.45,
+        "closure_across_width_cm": 0.5,
+        "tcp_height_range_cm": [
+          1.0,
+          2.25
+        ],
+        "tcp_height_target_cm": 2.0,
+        "basis": "Same low contact proxy as v0.3. The physical contact point needs field verification."
+      },
+      "preferred_nominal_pitch_deg": -80,
+      "nominal_pitch_range_deg": [
+        -90,
+        -60
+      ],
+      "adaptive_pitch_search": true,
+      "maximum_fixed_wrist_alignment_deg": 25,
+      "verify_hold_with_joint_feedback": true,
+      "reuse_preclosure_lift_baseline": true,
+      "open_jaw_minimum": 370,
+      "pregrasp_height_cm": 6.0,
+      "pregrasp_min_top_clearance_cm": 2.5,
+      "minimum_nominal_pad_height_cm": 1.0,
+      "maximum_near_corrections": 8,
+      "maximum_coarse_joint_delta": 60,
+      "whole_path_precheck": true,
+      "maximum_near_step_cm": 3.2,
+      "reuse_fresh_stationary_frame_s": 30,
+      "grasp_quality_validated": false,
+      "note": "Opt-in adaptive same-box trial with higher initial hover and a broad nominal pitch search. Physical contact and grasp quality are unverified."
+    },
+    "calibration_sha256": "39d7eaad1596a16af9f209fe710fe000a09fe99a724bc55fbee6fa179d194fed",
+    "core_source_sha256": {
+      "observe_grasp_target.py": "df237d474058657db0cd51d9b8cd3fb1a18711b674a2329033802a57bd8905b5",
+      "approach_grasp_candidate.py": "8fcaf0d83440a8bc389da8b4184ba6b56767299d826d0f111cea9e9d4e970850",
+      "guarded_visual_approach.py": "0cba1b2ee26a2f5e843d489abc44c0ec3ce38f1a6b05904e8496a0532b6749e5",
+      "verify_same_box_grasp.py": "2aa98499ac9fe155305f5d6c516b151d9a4f63763af41f67cb8d574e482d32af",
+      "run_current_box_trial.py": "510632057bfe9b3dc7820fe510f82ca27f9f8d36a433c05e2f584e565cac55e9",
+      "grasp_controller.py": "0912c2319bae1c75a172335351f32a44a6bcbdb21c1a9780c183c176441514bf",
+      "register_current_scene.py": "e1fdc07930d471526a852eb8380b393842a4babd1039a5b25540ee8518542632",
+      "box_segmentation.py": "0aa837c7b3b381ce5c7c864072600fd1781447239debad1831b6efe6ce937cdd",
+      "check_grasp_board.py": "5cc010982c504162145b501b0e55aca662750995e1bd30a47ca2bef58c3dc913",
+      "board_marker_pose.py": "9add860176cdc557dcb2893c570ef50052a91da567d098684015f6d101f9b2d9",
+      "detect_box_outline.py": "76343a8a0d3d6e9b0caffa324f7d052c7801e3f0261227068774bcaaee829986",
+      "fit_grasp_handeye.py": "01dcac116a0634c661525bcad549cdf491b6b6ffd9c76b123a540bc2b0d87aa7",
+      "grasp_visual_observer.py": "72162e97b799720987e6dbc54cae47cc9e61e90a27bc072652a87c3a4f9b7c1c",
+      "box_rim_geometry.py": "81a801ccd0eb0798d9260621eb5dcbdba2d628a0cba79b7e394c7ceb9102d0a5",
+      "tcp_pose_planner.py": "62c281f6b38e91eccb8af01f86bdd2664c6a94eb7040ab84e08081274bea688f",
+      "grasp_approach_policy.py": "d8bf961dc9f53795b3c72589d9c6c79336c45e5a18b8c894f76dce16c873f0c8",
+      "grasp_medicine.py": "809ec9f2a1670e96259729bba78dac7175a034eacab5a05fe15963243d7a296c"
+    }
+  }
+}

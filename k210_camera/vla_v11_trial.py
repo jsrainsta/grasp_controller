@@ -23,7 +23,7 @@ from tcp_pose_planner import choose_step, plan_step
 from verify_same_box_grasp import stable_hold_feedback, stable_loaded
 from vision_task import VisionTaskSession
 from vla_near_policy import NearPolicy
-from vla_text_grounding import Grounding, POSITION, validate_instruction
+from vla_text_grounding import Grounding, POSITION, encloses, validate_instruction
 from vla_versions import BOX_DIR, LANGUAGE_DIR, WORKER_VERSIONS
 
 
@@ -49,7 +49,7 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_first_frame_v12.py"))
         else:
             required.append(first / "target.safetensors")
-        if version == "1.16":
+        if version in ("1.16", "1.2"):
             required.append(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
             required.append(script.with_name("train_smolvla_language_v116.py"))
         required += [full / f"{name}.safetensors" for name in ("fine_stage", "lift", "verify")]
@@ -116,13 +116,17 @@ class ResidentWorker(VersionedWorker):
 
     def start(self):
         ready = self.request("/ready", 5)
-        if ready.get("ready") != self.worker_version:
-            raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，收到 {ready.get('ready')}")
+        versions = ready.get("versions", [ready.get("ready")])
+        if self.worker_version not in versions:
+            raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
+                               "请在服务终端按 Ctrl+C，再用原启动命令重启，省略 --version 以支持全部版本")
+        if self.worker_version == "1.2" and "versions" not in ready:
+            raise RuntimeError("VLA 1.2 常驻服务仍为旧版，请用新版脚本重启服务")
         print(f"已连接 VLA {self.version} 常驻服务 {self.url}", flush=True)
 
     def query(self, stage, **values):
         return self.request("/infer", 120 if stage in ("near", "near_action") else 35,
-                            {"stage": stage, **values})
+                            {"stage": stage, **values, "version": self.worker_version})
 
     def close(self):
         # The service belongs to the other terminal, outside this trial.
@@ -138,6 +142,26 @@ def supported_profile(selection, instruction):
                     (len(text) >= 5 and len(normalise_text(name)) - len(text) <= 1
                      and text in normalise_text(name)))]
     return medicine(matches[0]) if len(matches) == 1 else None
+
+
+def v12_fragment_profile(selection, proposals, instruction):
+    """Allow a longer truncation when the selected model box confirms the name."""
+    text = normalise_text(selection["text"])
+    if len(text) < 4 or selection["text_confidence"] < .90:
+        return None
+    matches = [(key, name) for key, name, *_ in MEDICINES if text in normalise_text(name)]
+    if len(matches) != 1:
+        return None
+    key, name = matches[0]
+    requested = {item for item, label, *_ in MEDICINES
+                 if normalise_text(label) in normalise_text(instruction)}
+    if requested != {key}:
+        return None
+    box = selection["box"]
+    matching_ids = {item["profile_id"] for item in proposals if item["box"] == box}
+    if matching_ids == {key} and encloses(box, selection["text_polygon"]):
+        return medicine(name)
+    return None
 
 
 def check_support(z):
@@ -166,6 +190,7 @@ class Trial:
         self.preview = preview
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
+        self.raw = config.get("vla_raw", False)
         self.use_board = not config.get("vla_no_board", False)
         self.support = config.get("vla_support_z_cm")
         self.box_top = None
@@ -174,6 +199,7 @@ class Trial:
         if not preview and not self.use_board:
             self.support = check_support(self.support)
         self.report = {"vla_version": self.version, "instruction": self.instruction, "grasp_confirmed": False,
+                       "vla_raw": self.raw,
                        "status": "starting", "hardware_motion_sent": False, "observations": [],
                        "live_board": self.use_board,
                        "commands": [], "report_path": str(output)}
@@ -227,7 +253,7 @@ class Trial:
     def limits(self, state):
         return {r["id"]: (r["min"], r["max"]) for r in state["status"]["data"]["servo_limits"]}
 
-    def move(self, targets, state, purpose, tolerance=10):
+    def move(self, targets, state, purpose, tolerance=10, *, smooth_duration_ms=0):
         limits = self.limits(state)
         if any(int(j) not in limits or not limits[int(j)][0] <= value <= limits[int(j)][1]
                for j, value in targets.items()):
@@ -235,6 +261,8 @@ class Trial:
         body = {"request_id": f"vla11_{uuid.uuid4().hex}", "duration_ms": 20,
                 "position_tolerance": tolerance,
                 "targets": [{"id": int(j), "position": int(v)} for j, v in targets.items()]}
+        if smooth_duration_ms:
+            body["smooth_duration_ms"] = smooth_duration_ms
         entry = {"purpose": purpose, "request": body}
         self.report["commands"].append(entry)
         self.report["hardware_motion_sent"] = True
@@ -321,19 +349,19 @@ class Trial:
         joints = state["joint_median"]
         point, _ = self.pose(joints)
         delta = vector(proposal["delta_mm"], 3) / 10
-        horizontal = proposal["phase"] == "align_horizontally"
-        if horizontal:
-            delta[2] = 0.
-        else:
-            delta[2] = float(np.clip(delta[2], -.5, .5))
-        limit = self.motion["maximum_near_step_cm"]
-        delta *= min(1., limit / max(np.linalg.norm(delta), 1e-9))
+        horizontal = not self.raw and proposal["phase"] == "align_horizontally"
+        if not self.raw:
+            delta[2] = 0. if horizontal else float(np.clip(delta[2], -.5, .5))
+            limit = self.motion["maximum_near_step_cm"]
+            delta *= min(1., limit / max(np.linalg.norm(delta), 1e-9))
         height = point[2] - self.support
-        minimum = max(self.motion["minimum_nominal_pad_height_cm"],
-                      height-.05 if horizontal else region["tcp_height_range_cm"][0])
+        minimum = self.motion["minimum_nominal_pad_height_cm"]
+        if not self.raw:
+            minimum = max(minimum, height-.05 if horizontal else region["tcp_height_range_cm"][0])
         return choose_step(self.model, joints, delta, self.offset, self.limits(state), height, self.up,
                            minimum, self.motion["preferred_nominal_pitch_deg"],
-                           self.motion["nominal_pitch_range_deg"], horizontal_only=horizontal)
+                           self.motion["nominal_pitch_range_deg"], horizontal_only=horizontal,
+                           allow_step_scaling=not self.raw)
 
     def register_board(self, frame, selection, target):
         import hashlib
@@ -384,8 +412,9 @@ class Trial:
         motion = ["--motion-profile", self.motion_path] if self.motion_path else []
         self.report["stage"] = "near"
         self.save()
+        vla_mode = "--vla-raw" if self.raw else "--vla"
         approach = correct([*common, *motion, "--observation", str(registered),
-                            "--hover-report", str(handoff), "--vla"], camera, vla_policy=self.worker)
+                            "--hover-report", str(handoff), vla_mode], camera, vla_policy=self.worker)
         self.report.update(stage="verify", approach_report=str(approach))
         self.save()
         strength = ["--strength", str(self.config["strength"])] if "strength" in self.config else []
@@ -401,23 +430,24 @@ class Trial:
 
     def run(self, camera):
         request = self.instruction
-        if self.version in ("1.15", "1.16"):
+        exact_names = {key for key, name, *_ in MEDICINES if name in request}
+        use_language = self.version == "1.16" or (self.version == "1.2" and not exact_names)
+        if self.version == "1.15" or use_language:
             from vla_grounding_v115 import Grounding115
             grounding = Grounding115()
         else:
             grounding = Grounding()
-        if self.version == "1.16":
+        if use_language:
             self.report["stage"] = "language"
             result = self.worker.query("language", instruction=request)
             profile_id = result["profile_id"]
             self.report["language"] = result
             self.save()
             if profile_id is None:
-                raise ValueError("V1.16 无法确认目标药品，请补充药名")
+                raise ValueError("语言模型无法确认目标药品，请补充药名")
             requested = medicine_by_id(profile_id)
-            exact_names = {key for key, name, *_ in MEDICINES if name in request}
             if exact_names and exact_names != {requested["id"]}:
-                raise ValueError("V1.16 的判断与指令中的完整药名不符")
+                raise ValueError("语言模型的判断与指令中的完整药名不符")
             side = POSITION.search(request)
             request = "夹取" + (side.group() + "的" if side else "") + requested["name"]
         first, state = self.observe(camera, "identify")
@@ -427,11 +457,17 @@ class Trial:
         selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
         selected_id = selection.get("profile_id")
         target = medicine_by_id(selected_id) if selected_id else supported_profile(selection, request)
-        if self.version == "1.16" and (target is None or target["id"] != requested["id"]):
-            raise ValueError("照片中没有确认 V1.16 判断的药品")
+        if target is None and self.version == "1.2":
+            target = v12_fragment_profile(selection, proposals, request)
+            if target:
+                selection["profile_evidence"] = "v12_box_and_unique_ocr_fragment"
         self.report.update(selection=selection, target=target)
         self.save()
+        if use_language and (target is None or target["id"] != requested["id"]):
+            raise ValueError("照片中没有确认语言模型判断的药品")
         if target is None:
+            if exact_names:
+                raise ValueError(f"已登记药品的首图核对未通过：盒面 OCR 读到「{selection['text']}」，无法确认所选框对应指令中的药品")
             self.report["status"] = "identified_without_grasp_profile"
             self.save()
             if self.preview:
@@ -445,16 +481,26 @@ class Trial:
                                   target=target["id"], start=[*(xyz*10), pitch])
         goal = vector(reply["goal"], 4)
         self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()
+        waypoints = []
+        smooth = 0
         if self.use_board or self.support is not None:
+            from approach_grasp_candidate import execution_waypoints
             if not self.use_board:
                 self.support = check_support(self.support)
                 self.report["support_z_cm"] = self.support
-            self.report["hover_waypoints"] = self.hover_paths(goal, state, target)
+            planned = self.hover_paths(goal, state, target)
+            single = self.config.get("single_segment_pregrasp", True)
+            waypoints = execution_waypoints(planned, single)
+            smooth = 3000 if single else 0
+            self.report.update(hover_waypoints=waypoints, original_segment_count=len(planned),
+                               single_segment_pregrasp=single, smooth_duration_ms=smooth)
         if self.preview:
             self.report["status"] = "hover_preview" if "hover_waypoints" in self.report else "proposal_preview"
             self.save()
             return self.report
         self.save()
+        if smooth and waypoints and not state["status"]["data"].get("capabilities", {}).get("host_smooth_move_supported"):
+            raise RuntimeError("机械臂服务未声明支持平滑移动，无法执行单段预接近")
         recovery = self.report.get("initial_raise")
         if recovery is not None:
             self.report["stage"] = "initial_raise"
@@ -463,13 +509,13 @@ class Trial:
         self.report["stage"] = "hover"
         self.save()
         top = self.box_top if self.use_board else np.array([0., 0., self.support + target["dimensions_cm"][2]])
-        for waypoint in self.report["hover_waypoints"]:
+        for waypoint in waypoints:
             from approach_grasp_candidate import path_margin
             joints = state["joint_median"]
             path_margin(joints, {**joints, **waypoint}, self.model,
                         top, self.up,
                         self.limits(state), self.offset, self.motion["pregrasp_min_top_clearance_cm"])
-            state = self.move(waypoint, state, "pre_approach")
+            state = self.move(waypoint, state, "pre_approach", smooth_duration_ms=smooth)
         if self.use_board:
             return self.grasp_with_board(camera, registered)
         return self.grasp(camera, grounding, target)
