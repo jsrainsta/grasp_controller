@@ -10,6 +10,7 @@ from time import monotonic
 
 from PIL import Image
 import numpy as np
+import torch
 from safetensors.torch import load_file
 
 import train_first_frame_v11 as v11
@@ -17,20 +18,40 @@ import train_full_chain_v1 as v1
 from replay_smolvla_local import load_predictor
 from annotate_near_images import CONTEXT, encode_centerline
 from export_demos import TASKS
+from vla_versions import BOX_DIR, LANGUAGE_DIR, WORKER_VERSIONS
 
 from io import BytesIO
 
 
 class Policy:
-    def __init__(self, first, full, near, backbone):
+    def __init__(self, first, full, near, backbone, *, root, version):
         self.full = full
         self.near_path = near
         self.backbone = backbone
         self.near = None
         self.meta = v1.read(first / "evaluation.json")
         self.metrics = v1.read(full / "manifest.json")["metrics"]
-        self.encoder = v1.Encoder(Path(self.meta["base"]), backbone)
-        self.target = self.load(first, "target", 3, 5)
+        self.version = version
+        if version == "1.2":
+            import train_first_frame_v12 as boxes
+            path = root / "training" / BOX_DIR
+            self.box_meta = v1.read(path / "evaluation.json")
+            if Path(self.box_meta["base"]).resolve() != Path(self.meta["base"]).resolve():
+                raise ValueError("V1.2 首图权重与预接近模型使用的视觉底座不同")
+            self.encoder = boxes.GridEncoder(Path(self.meta["base"]), backbone)
+            self.target = boxes.Dense(self.box_meta["width"]).cuda().eval()
+            self.target.load_state_dict(load_file(path / "box_head.safetensors"))
+        else:
+            self.encoder = v1.Encoder(Path(self.meta["base"]), backbone)
+            self.target = self.load(first, "target", 3, 5)
+        if version == "1.16":
+            from train_smolvla_language_v116 import make_head
+            weights = load_file(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
+            self.language = make_head(weights["0.weight"].numel()).eval()
+            self.language.load_state_dict(weights)
+            self.tokenizer = self.encoder.vision.processor.tokenizer
+            self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
+            self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
         self.cache = OrderedDict()
 
@@ -41,7 +62,11 @@ class Policy:
 
     def process(self, req):
         stage = req["stage"]
+        if stage == "language" and self.version == "1.16":
+            return self.interpret(req["instruction"])
         image = req["image"]
+        if stage == "propose" and self.version == "1.2":
+            return self.propose_v12(image)
         if stage == "near_action":
             delta = self.near_action(image, req)
             return {"delta_mm": delta, "candidate": self.near[0]}
@@ -81,6 +106,26 @@ class Policy:
             return {"delta_mm": self.scores("lift", image_features, state).tolist()}
         raise ValueError(f"Unknown stage '{stage}'")
 
+    @torch.inference_mode()
+    def propose_v12(self, image):
+        from train_first_frame_v12 import decode
+        relative = self.box_meta["relative"]
+        scores, boxes = decode(self.target(self.encoder.features([image], relative=relative)),
+                               relative=relative)
+        return {"boxes": [
+            {"profile_id": key, "box": box.tolist(), "score": float(score)}
+            for key, box, score in zip(v11.MEDICINES, boxes[0], scores[0])
+            if score >= self.box_meta["threshold"] and np.isfinite(box).all()
+            and box[0] < box[2] and box[1] < box[3]
+        ]}
+
+    @torch.inference_mode()
+    def interpret(self, instruction):
+        from train_smolvla_language_v116 import representations
+        encoded = representations(self.encoder.vision.vlm, self.tokenizer, [instruction])
+        index = int(self.language(encoded).argmax(1).item())
+        return {"profile_id": v11.MEDICINES[index] if index < len(v11.MEDICINES) else None}
+
     def near_action(self, image, req):
         candidate, predict = self.load_near()
         task = TASKS[req["target"]]
@@ -117,7 +162,7 @@ class InferenceHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/ready":
-            self.reply({"ready": "1.1", "load_seconds": self.server.load_seconds})
+            self.reply({"ready": self.server.policy.version, "load_seconds": self.server.load_seconds})
         else:
             self.reply({"error": "Unknown endpoint"}, 404)
 
@@ -156,12 +201,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("first", nargs="?", type=Path)
+    parser.add_argument("--version", choices=WORKER_VERSIONS, default="1.1")
     parser.add_argument("--serve", type=int, metavar="PORT", help="Keep models loaded on 127.0.0.1")
     args = parser.parse_args()
     if args.serve is not None and not 1 <= args.serve <= 65535:
         parser.error("--serve requires a port from 1 to 65535")
     os.environ["HF_HUB_OFFLINE"] = "1"
     root = args.root
+    version = WORKER_VERSIONS[args.version]
     os.environ.setdefault("HF_HOME", str(root / "hf-cache"))
     first = args.first or Path(os.getenv("GRASP_VLA11_MODEL", str(root / "training/V1.1_first_frame_20261210_run2")))
     paths = (first, root / "training/V1.0_20261210_refined", root / "models/latest/smolvla-medarm",
@@ -170,18 +217,18 @@ def main():
         with HTTPServer(("127.0.0.1", args.serve), InferenceHandler) as server:
             started = monotonic()
             print("正在加载首图、预接近和近图模型", flush=True)
-            server.policy = Policy(*paths)
+            server.policy = Policy(*paths, root=root, version=version)
             server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started
-            print(f"READY VLA 1.1 http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)
+            print(f"READY VLA {args.version} http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
         return
-    model = Policy(*paths)
-    print(json.dumps({"ready": "1.1"}), flush=True)
+    model = Policy(*paths, root=root, version=version)
+    print(json.dumps({"ready": version}), flush=True)
     for line in sys.stdin:
         try:
             answer = model.process(json.loads(line))

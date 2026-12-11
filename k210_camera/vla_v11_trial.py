@@ -23,7 +23,8 @@ from tcp_pose_planner import choose_step, plan_step
 from verify_same_box_grasp import stable_hold_feedback, stable_loaded
 from vision_task import VisionTaskSession
 from vla_near_policy import NearPolicy
-from vla_text_grounding import Grounding, validate_instruction
+from vla_text_grounding import Grounding, POSITION, validate_instruction
+from vla_versions import BOX_DIR, LANGUAGE_DIR, WORKER_VERSIONS
 
 
 ROOT = Path(__file__).resolve().parent
@@ -38,16 +39,28 @@ class VersionedWorker(NearPolicy):
         python = root / ".venv/Scripts/python.exe"
         script = ROOT.parent / "VLA/vla_v11_worker.py"
         full = root / "training/V1.0_20261210_refined"
-        required = [python, script, first / "evaluation.json", first / "target.safetensors",
-                    first / "hover.safetensors", full / "manifest.json"]
+        version = config.get("vla_version", "1.1")
+        self.worker_version = WORKER_VERSIONS[version]
+        required = [python, script, first / "evaluation.json", first / "hover.safetensors",
+                    full / "manifest.json"]
+        if version == "1.2":
+            required += [root / "training" / BOX_DIR / name
+                         for name in ("evaluation.json", "box_head.safetensors")]
+            required.append(script.with_name("train_first_frame_v12.py"))
+        else:
+            required.append(first / "target.safetensors")
+        if version == "1.16":
+            required.append(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
+            required.append(script.with_name("train_smolvla_language_v116.py"))
         required += [full / f"{name}.safetensors" for name in ("fine_stage", "lift", "verify")]
         near = root / "models/latest/smolvla-medarm"
         required += [near / name for name in ("config.json", "model.safetensors",
                      "selected.json", "policy_preprocessor.json", "policy_postprocessor.json")]
         for path in required:
             if not path.is_file():
-                raise ValueError(f"缺少 VLA 1.1 文件 {path}")
-        self.args = [str(python), "-B", "-X", "utf8", str(script), str(root), str(first)]
+                raise ValueError(f"缺少 VLA {version} 文件 {path}")
+        self.args = [str(python), "-B", "-X", "utf8", str(script), str(root), str(first),
+                     "--version", self.worker_version]
         self.env = {**os.environ, "HF_HOME": str(root / "hf-cache"), "HF_HUB_OFFLINE": "1",
                     "TEMP": str(root / "tmp"), "TMP": str(root / "tmp")}
         self.process = None
@@ -60,6 +73,8 @@ class VersionedWorker(NearPolicy):
         if not self.ready:
             started = time.monotonic()
             ready = self._response(120)
+            if ready.get("ready") != self.worker_version:
+                raise RuntimeError(f"本地 VLA 进程版本不匹配，期望 {self.worker_version}，收到 {ready.get('ready')}")
             self.load_wait_seconds = time.monotonic() - started
             self.load_seconds = ready["load_seconds"]
             self.ready = True
@@ -78,8 +93,10 @@ class VersionedWorker(NearPolicy):
 
 
 class ResidentWorker(VersionedWorker):
-    def __init__(self, port):
+    def __init__(self, port, version="1.1"):
         self.url = f"http://127.0.0.1:{port}"
+        self.version = version
+        self.worker_version = WORKER_VERSIONS[version]
         self.opener = build_opener(ProxyHandler({}))
         self.load_seconds = 0.
         self.load_wait_seconds = 0.
@@ -99,9 +116,9 @@ class ResidentWorker(VersionedWorker):
 
     def start(self):
         ready = self.request("/ready", 5)
-        if ready.get("ready") != "1.1":
-            raise RuntimeError(f"{self.url} 返回的 VLA 版本不匹配")
-        print(f"已连接 VLA 1.1 常驻服务 {self.url}", flush=True)
+        if ready.get("ready") != self.worker_version:
+            raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，收到 {ready.get('ready')}")
+        print(f"已连接 VLA {self.version} 常驻服务 {self.url}", flush=True)
 
     def query(self, stage, **values):
         return self.request("/infer", 120 if stage in ("near", "near_action") else 35,
@@ -167,7 +184,7 @@ class Trial:
                                  .read_text(encoding="utf-8"))["offset_tool_cm"]
         self.up = np.array([0., 0., 1.])
         port = config.get("vla_server_port")
-        self.worker = ResidentWorker(port) if port is not None else worker_factory(config)
+        self.worker = ResidentWorker(port, self.version) if port is not None else worker_factory(config)
 
     def save(self):
         self.output.write_text(json.dumps(self.report, ensure_ascii=False, indent=2, allow_nan=False),
@@ -383,17 +400,35 @@ class Trial:
         return self.report
 
     def run(self, camera):
-        if self.version == "1.15":
+        request = self.instruction
+        if self.version in ("1.15", "1.16"):
             from vla_grounding_v115 import Grounding115
             grounding = Grounding115()
         else:
             grounding = Grounding()
+        if self.version == "1.16":
+            self.report["stage"] = "language"
+            result = self.worker.query("language", instruction=request)
+            profile_id = result["profile_id"]
+            self.report["language"] = result
+            self.save()
+            if profile_id is None:
+                raise ValueError("V1.16 无法确认目标药品，请补充药名")
+            requested = medicine_by_id(profile_id)
+            exact_names = {key for key, name, *_ in MEDICINES if name in request}
+            if exact_names and exact_names != {requested["id"]}:
+                raise ValueError("V1.16 的判断与指令中的完整药名不符")
+            side = POSITION.search(request)
+            request = "夹取" + (side.group() + "的" if side else "") + requested["name"]
         first, state = self.observe(camera, "identify")
         require_start_state(state["joint_median"], motion=self.motion)
         proposals = self.worker.query("propose", image=first["image"])["boxes"]
-        selection = grounding.select(first["image"], self.instruction, [item["box"] for item in proposals])
-        profile_id = selection.get("profile_id") if self.version == "1.15" else None
-        target = medicine_by_id(profile_id) if profile_id else supported_profile(selection, self.instruction)
+        self.report["first_frame_proposals"] = proposals
+        selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
+        selected_id = selection.get("profile_id")
+        target = medicine_by_id(selected_id) if selected_id else supported_profile(selection, request)
+        if self.version == "1.16" and (target is None or target["id"] != requested["id"]):
+            raise ValueError("照片中没有确认 V1.16 判断的药品")
         self.report.update(selection=selection, target=target)
         self.save()
         if target is None:

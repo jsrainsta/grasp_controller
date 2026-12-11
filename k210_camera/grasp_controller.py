@@ -12,6 +12,7 @@ from grasp_start_state import start_state_error,OPEN_JAW_POSITION,WRIST_POSITION
 from grasp_motion_profile import load_motion_profile
 from pregrasp_options import add_pregrasp_options,pregrasp_mode_argument
 from grasp_medicine import ACYCLOVIR_ID, LEGACY_ACYCLOVIR_ID, medicine, medicine_by_id
+from vla_versions import VERSIONS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -135,7 +136,7 @@ class Coordinator:
         self.config=config;self.directory=Path(config['results_dir']);self.directory.mkdir(parents=True,exist_ok=True)
         self.runner=runner or self.run_pipeline
     def run_pipeline(self,event,record,*,preview=False,auto_stow=False):
-        if self.config.get('vla_version') in ('1.1', '1.15'):
+        if self.config.get('vla_version') in VERSIONS:
             from vla_v11_trial import run_pipeline
             return run_pipeline(self.config, self.directory/(record['run_id']+'_pipeline.json'),
                                 self.instruction(event), preview=preview)
@@ -266,7 +267,7 @@ class Coordinator:
             raise ValueError('事件须为arrival且status=OK')
         key=event.get('request_id')
         if not isinstance(key,str) or not 1<=len(key)<=128:raise ValueError('必须提供1..128字符的唯一到站request_id')
-        versioned=self.config.get('vla_version') in ('1.1', '1.15')
+        versioned=self.config.get('vla_version') in VERSIONS
         instruction=self.instruction(event) if versioned else None
         target=None if versioned else self.event_target(event)
         profile_id=target['id'] if target else LEGACY_ACYCLOVIR_ID
@@ -392,10 +393,10 @@ def main():
     p.add_argument('--vla',action='store_true',help='本轮近景纠偏使用本机 SmolVLA')
     p.add_argument('--vla-raw',action='store_true',help='启用 VLA 原始位移，跳过软件限幅和阶段方向覆盖')
     versions=p.add_mutually_exclusive_group()
-    versions.add_argument('--vla--1.1',dest='vla_version',action='store_const',const='1.1')
-    versions.add_argument('--vla--1.15',dest='vla_version',action='store_const',const='1.15',
-                          help='支持药名片段、近音、颜色和左右位置')
-    p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 1.1，指定服务端口')
+    for version, description in VERSIONS.items():
+        versions.add_argument('--vla--'+version,dest='vla_version',action='store_const',
+                              const=version,help=description)
+    p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 服务，指定服务端口')
     p.add_argument('--instruction',help='本轮自然语言取物指令')
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
     p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
@@ -404,11 +405,11 @@ def main():
         if a.vla or a.vla_raw or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
             p.error('版本化 VLA 使用 --instruction，且须从新场景开始')
         if not (a.check or a.preview or a.listen or a.once or a.once_auto):
-            p.error('请选择 VLA 1.1 运行方式')
+            p.error('请选择版本化 VLA 运行方式')
         if a.instruction is None and not (a.check or a.listen):
             p.error('版本化 VLA 需要 --instruction')
     elif a.instruction is not None or a.vla_support_z_cm is not None or a.vla_no_board or a.vla_server_port is not None:
-        p.error('--instruction、--vla-no-board、--vla-support-z-cm 和 --vla-server-port 需要 --vla--1.1 或 --vla--1.15')
+        p.error('--instruction、--vla-no-board、--vla-support-z-cm 和 --vla-server-port 需要选择 --vla--版本')
     if a.once_auto:
         a.once=(('vla'+a.vla_version.replace('.','')+'_') if a.vla_version else 'vla_' if a.vla else 'manual_')+uuid.uuid4().hex
     if a.vla_raw:
@@ -448,7 +449,7 @@ def main():
                 VersionedWorker(c)
                 readiness={'local_files_ready':True}
             else:
-                ResidentWorker(a.vla_server_port).start()
+                ResidentWorker(a.vla_server_port,a.vla_version).start()
                 readiness={'resident_worker_ready':True}
             print(json.dumps({'vla_version':a.vla_version,**readiness,
                               'live_board':not a.vla_no_board,'support_z_cm':c.get('vla_support_z_cm'),

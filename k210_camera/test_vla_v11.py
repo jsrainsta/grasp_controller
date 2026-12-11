@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from grasp_controller import Coordinator
 from vla_text_grounding import pick_box, validate_instruction
-from vla_v11_trial import Trial, supported_profile
+from vla_v11_trial import ResidentWorker, Trial, supported_profile
 
 
 class VersionedGraspTests(TestCase):
@@ -44,12 +44,23 @@ class VersionedGraspTests(TestCase):
 
     def test_versioned_preview_dispatches_without_old_hardware_pipeline(self):
         with TemporaryDirectory() as temp:
-            config = {"results_dir": temp, "vla_version": "1.1", "instruction": "把红霉素软膏夹起来"}
-            coordinator = Coordinator(config)
-            with patch("vla_v11_trial.run_pipeline", return_value={"status": "proposal_preview"}) as run:
-                result = coordinator.run_pipeline({}, {"run_id": "abc"}, preview=True)
-            self.assertEqual(result["status"], "proposal_preview")
-            run.assert_called_once_with(config, Path(temp)/"abc_pipeline.json", config["instruction"], preview=True)
+            for version in ("1.1", "1.15", "1.16", "1.2"):
+                with self.subTest(version=version):
+                    config = {"results_dir": temp, "vla_version": version, "instruction": "把红霉素软膏夹起来"}
+                    coordinator = Coordinator(config)
+                    with patch("vla_v11_trial.run_pipeline", return_value={"status": "proposal_preview"}) as run:
+                        result = coordinator.run_pipeline({}, {"run_id": "abc"}, preview=True)
+                    self.assertEqual(result["status"], "proposal_preview")
+                    run.assert_called_once_with(config, Path(temp)/"abc_pipeline.json", config["instruction"], preview=True)
+
+    def test_resident_worker_checks_model_version(self):
+        for version in ("1.16", "1.2"):
+            worker = ResidentWorker(18761, version)
+            with patch.object(worker, "request", return_value={"ready": "1.1"}):
+                with self.assertRaisesRegex(RuntimeError, "版本不匹配"):
+                    worker.start()
+            with patch.object(worker, "request", return_value={"ready": version}):
+                worker.start()
 
     def test_trial_runs_from_instruction_to_hold_report_with_simulated_io(self):
         from unittest.mock import Mock
