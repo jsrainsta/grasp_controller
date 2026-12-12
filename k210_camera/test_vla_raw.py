@@ -7,6 +7,17 @@ from tcp_pose_planner import choose_step
 
 
 class RawModeTests(unittest.TestCase):
+    def test_v14_descent_only_after_alignment(self):
+        motion={'maximum_near_step_cm':3.2,'minimum_nominal_pad_height_cm':1.}
+        up=np.array([0.,0.,1.])
+        def z(h,phase='joint_position_and_pitch_adjustment',ready=True,new=True):
+            return bounded_vla_delta([0,0,-11],up,h,motion,{'phase':phase},ready,distance_head=new)[0][2]
+        self.assertAlmostEqual(z(5),-1.)
+        self.assertAlmostEqual(z(5,new=False),-.6)
+        self.assertAlmostEqual(z(5,'horizontal_alignment_at_clearance'),0.)
+        self.assertAlmostEqual(z(5,ready=False),0.)
+        self.assertAlmostEqual(z(2.3),-.4)
+
     def test_downward_proposal_at_low_clearance_requests_vertical_recovery(self):
         raw=[-1.7831499576568604,-1.3030481338500977,-1.947873830795288]
         up=np.array([0.,0.,1.])

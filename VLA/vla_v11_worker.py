@@ -18,9 +18,10 @@ import train_full_chain_v1 as v1
 from replay_smolvla_local import load_predictor
 from annotate_near_images import CONTEXT, encode_centerline
 from export_demos import TASKS
-from vla_versions import BOX_DIR, LANGUAGE_DIR, WORKER_VERSIONS
+from vla_versions import BOX_DIR, HOVER_DIR, LANGUAGE_DIR, LANGUAGE_VERSIONS, V12_BOX_VERSIONS, WORKER_VERSIONS
 
 from io import BytesIO
+from vla_versions import BOARD_VERSIONS, NEAR_DIR
 
 
 class Policy:
@@ -32,7 +33,7 @@ class Policy:
         self.meta = v1.read(first / "evaluation.json")
         self.metrics = v1.read(full / "manifest.json")["metrics"]
         self.versions = tuple(versions)
-        if "1.2" in versions:
+        if V12_BOX_VERSIONS.intersection(versions):
             import train_first_frame_v12 as boxes
             path = root / "training" / BOX_DIR
             self.box_meta = v1.read(path / "evaluation.json")
@@ -43,9 +44,9 @@ class Policy:
             self.target_v12.load_state_dict(load_file(path / "box_head.safetensors"))
         else:
             self.encoder = v1.Encoder(Path(self.meta["base"]), backbone)
-        if any(version != "1.2" for version in versions):
+        if any(version not in V12_BOX_VERSIONS for version in versions):
             self.target = self.load(first, "target", 3, 5)
-        if {"1.16", "1.2"}.intersection(versions):
+        if LANGUAGE_VERSIONS.intersection(versions):
             from train_smolvla_language_v116 import make_head
             weights = load_file(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
             self.language = make_head(weights["0.weight"].numel()).eval()
@@ -54,6 +55,14 @@ class Policy:
             self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
+        if "1.4" in versions:
+            with np.load(Path(__file__).with_name(NEAR_DIR)/"near.npz") as data:
+                self.distance_head = dict(data)
+        if BOARD_VERSIONS.intersection(versions):
+            correction = v1.read(Path(__file__).with_name(HOVER_DIR) / "hover_calibration.json")
+            self.hover_weights = np.asarray(correction["weights"], dtype=float)
+            if self.hover_weights.shape != (4, 3) or not np.isfinite(self.hover_weights).all():
+                raise ValueError("V1.3 悬停校正参数无效")
         self.cache = OrderedDict()
 
     def load(self, path, name, inputs, outputs):
@@ -63,12 +72,18 @@ class Policy:
 
     def process(self, req, version):
         stage = req["stage"]
-        if stage == "language" and version in ("1.16", "1.2"):
+        if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
-        if stage == "propose" and version == "1.2":
+        if stage == "propose" and version in V12_BOX_VERSIONS:
             return self.propose_v12(image)
         if stage == "near_action":
+            if version == "1.4":
+                from near_v14 import estimate, movement
+                remaining = estimate(self.distance_head, self.encoder.images([image])[0],
+                                     req["state"],req["target"],req["top_mm"],req["up"])
+                return dict(candidate="near_distance_v14",remaining_mm=remaining.tolist(),
+                            delta_mm=movement(remaining,self.distance_head["gain"]).tolist())
             delta = self.near_action(image, req)
             return {"delta_mm": delta, "candidate": self.near[0]}
         for path in (image, req.get("previous")):
@@ -92,6 +107,10 @@ class Policy:
             inputs = v11.hover_input([row], self.cache, {image: np.array(req["box"]) / v11.SIZE})
             goal = v11.hover_eval(self.hover, inputs, [row], self.meta["hover_center"],
                                   self.meta["hover_scale"])[0]
+            if version in BOARD_VERSIONS:
+                from train_hover_v13 import corrected_goal
+                corrected = corrected_goal(goal, req["top_mm"], req["up"], self.hover_weights)
+                return {"goal": corrected.tolist(), "uncorrected_goal": goal.tolist()}
             return {"goal": goal.tolist()}
         image_features, state = v1.features(row, self.cache)
         if stage == "near":
@@ -224,7 +243,8 @@ def main():
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
             server.policy = Policy(*paths, root=root, versions=versions)
-            server.policy.load_near()
+            if versions != ("1.4",):
+                server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started
             print(f"READY VLA {', '.join(versions)} http://127.0.0.1:{args.serve} 加载耗时 {server.load_seconds:.2f} 秒", flush=True)

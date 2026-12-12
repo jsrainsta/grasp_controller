@@ -49,7 +49,7 @@ def raw_vla_delta(raw_mm):
 VLA_RETREAT_PHASES = ('raise_before_lateral_realign', 'raise_to_alignment_clearance')
 
 
-def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
+def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready, *, distance_head=False):
     delta=raw_vla_delta(raw_mm)
     # Limit experimental motions while allowing the next observation to correct them.
     length=np.linalg.norm(delta)
@@ -67,6 +67,10 @@ def bounded_vla_delta(raw_mm, up, height, motion, decision, pose_ready):
         delta=up*max(0.,vertical)
     else:
         downward_limit=0. if alignment or not pose_ready else min(.6,max(0.,height-motion['minimum_nominal_pad_height_cm']-.3))
+        if distance_head and pose_ready and not alignment:
+            # Account for the measured extra descent. Keep clearance near contact.
+            room=max(0.,height-motion['minimum_nominal_pad_height_cm']-.3)
+            downward_limit=min(1. if height>3.5 else downward_limit,room*.4)
         delta+=up*max(0.,-downward_limit-vertical)
     return delta, alignment and not retreat and abs(float(delta@up))<1e-5
 
@@ -234,12 +238,14 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                         delta=raw_vla_delta(raw)
                         horizontal_vla=False
                     else:
-                        delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready)
+                        delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready,
+                            distance_head=getattr(policy,'worker_version',None)=='1.4')
                     clearance_recovery=(not a.vla_raw and decision['phase'] in VLA_RETREAT_PHASES
                                         and float(raw_vla_delta(raw)@up)<=1e-5)
                     report.setdefault('vla_steps',[]).append(dict(
                         iteration=iteration,image=visual['image'],model=policy.candidate,
                         predicted_mm=raw,bounded_base_cm=delta.tolist(),phase=decision['phase'],raw_mode=a.vla_raw,
+                        remaining_mm=getattr(policy,'remaining_mm',None),
                         clearance_recovery=clearance_recovery))
                     label=('，原始位移直用 (mm)：' if a.vla_raw else
                            '，净空恢复请求 XYZ (mm)：' if clearance_recovery else '，限幅后 (mm)：')
@@ -255,6 +261,8 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                     downward_limit=.30 if height<=2.8 else .50
                     delta+=up*max(0.,-downward_limit-requested_rise)
                 delta=np.round(delta,1) if not a.vla else delta
+                if a.vla:
+                    report['vla_steps'][-1]['bounded_base_cm']=delta.tolist()
                 if a.vla and np.linalg.norm(delta)<1e-5:
                     raise RuntimeError('VLA 建议限幅后没有可执行位移，机械臂保持当前位置')
                 if (not a.vla_raw and np.linalg.norm(delta)>motion['maximum_near_step_cm']+.05) or (not a.vla and np.linalg.norm(delta)<.15 and pose_ready):
@@ -289,7 +297,8 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                         planned=choose_step(model,positions,delta,observer.tcp['offset_tool_cm'],limits,height,up,
                             minimum_height,motion['preferred_nominal_pitch_deg'],motion['nominal_pitch_range_deg'],
                             joint_bias=joint_bias,previous_joint_delta=previous_joint_delta,
-                            horizontal_only=horizontal_vla,allow_step_scaling=not a.vla_raw)
+                            horizontal_only=horizontal_vla,allow_step_scaling=not a.vla_raw,
+                            fine_horizontal_search=getattr(policy,'worker_version',None)=='1.4')
                     except ValueError as alignment_error:
                         if a.vla or decision['phase']!='horizontal_alignment_at_clearance' or height>3.5:
                             raise

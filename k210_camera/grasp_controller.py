@@ -12,7 +12,7 @@ from grasp_start_state import start_state_error,OPEN_JAW_POSITION,WRIST_POSITION
 from grasp_motion_profile import load_motion_profile
 from pregrasp_options import add_pregrasp_options,pregrasp_mode_argument
 from grasp_medicine import ACYCLOVIR_ID, LEGACY_ACYCLOVIR_ID, medicine, medicine_by_id
-from vla_versions import VERSIONS
+from vla_versions import VERSIONS, BOARD_VERSIONS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -405,6 +405,8 @@ def main():
     p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
     a=p.parse_args()
     if a.vla_version:
+        if a.vla_version in BOARD_VERSIONS and a.vla_no_board:
+            p.error(f'--vla--{a.vla_version} 预接近需要现场标定板')
         if a.vla or a.yolo or a.resume_hover or a.resume_approach or a.prepare_empty or a.confirm_empty:
             p.error('版本化 VLA 使用 --instruction，且须从新场景开始')
         if not (a.check or a.preview or a.listen or a.once or a.once_auto):

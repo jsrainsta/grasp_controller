@@ -79,7 +79,8 @@ def plan_step(model,joints,delta,target_pitch,tcp_offset,limits,height,up,minimu
     return min(choices,key=lambda c:c[0])[1]
 
 def choose_step(model,joints,delta,tcp_offset,limits,height,up,minimum_height,preferred_pitch=-70,pitch_range=(-85,-55),*,
-                joint_bias=None,previous_joint_delta=None,horizontal_only=False,allow_step_scaling=True):
+                joint_bias=None,previous_joint_delta=None,horizontal_only=False,allow_step_scaling=True,
+                fine_horizontal_search=False):
     """Prefer a feasible pitch with reserve, instead of the first legal pitch."""
     pitch=model.forward({int(j):v for j,v in joints.items()})['pitch_deg']
     angles=[pitch+float(np.clip(preferred_pitch-pitch,-6,6)),pitch,pitch-3,pitch+3,pitch-6,pitch+6]
@@ -87,7 +88,10 @@ def choose_step(model,joints,delta,tcp_offset,limits,height,up,minimum_height,pr
         angles.extend(pitch+offset for offset in (-4.5,-1.5,1.5,4.5))
     angles=list(dict.fromkeys(round(float(v),2) for v in angles if pitch_range[0]<=v<=pitch_range[1]))
     failures=[]
-    for scale in (((1.,.75,.5) if horizontal_only else (1.,.5)) if allow_step_scaling else (1.,)):
+    scales=(1.,.75,.5) if horizontal_only else (1.,.5)
+    if horizontal_only and fine_horizontal_search:
+        scales+=(.875,.625,.375,.25)
+    for scale in scales if allow_step_scaling else (1.,):
         feasible=[]
         for theta in angles:
             try:plan=plan_step(model,joints,np.array(delta)*scale,theta,tcp_offset,limits,height,up,minimum_height,

@@ -5,9 +5,16 @@ VERSIONS = {
     "1.15": "支持药名片段、近音、颜色和左右位置",
     "1.16": "使用训练后的 SmolVLA 语言权重理解药名",
     "1.2": "使用新训练的首图框选权重",
+    "1.3": "沿用 V1.2 首图，使用带板悬停校正",
+    "1.4": "沿用 V1.3 预接近，近图预测剩余距离并分步纠偏",
 }
 
 # V1.15 resolves language on the controller and uses the V1.1 inference worker.
-WORKER_VERSIONS = {"1.1": "1.1", "1.15": "1.1", "1.16": "1.16", "1.2": "1.2"}
+WORKER_VERSIONS = {version: "1.1" if version == "1.15" else version for version in VERSIONS}
+BOARD_VERSIONS = frozenset(("1.3", "1.4"))
+V12_BOX_VERSIONS = BOARD_VERSIONS | {"1.2"}
+NEAR_DIR = "V1.4_near_20261212"
+LANGUAGE_VERSIONS = V12_BOX_VERSIONS | {"1.16"}
 LANGUAGE_DIR = "V1.16_language_20261211_run2"
 BOX_DIR = "V1.2_first_frame_20261211_relative"
+HOVER_DIR = "V1.3_hover_20261211"

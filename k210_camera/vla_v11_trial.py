@@ -24,7 +24,8 @@ from verify_same_box_grasp import stable_hold_feedback, stable_loaded
 from vision_task import VisionTaskSession
 from vla_near_policy import NearPolicy
 from vla_text_grounding import Grounding, POSITION, encloses, validate_instruction
-from vla_versions import BOX_DIR, LANGUAGE_DIR, WORKER_VERSIONS
+from vla_versions import BOX_DIR, HOVER_DIR, LANGUAGE_DIR, LANGUAGE_VERSIONS, V12_BOX_VERSIONS, WORKER_VERSIONS
+from vla_versions import BOARD_VERSIONS, NEAR_DIR
 
 
 ROOT = Path(__file__).resolve().parent
@@ -43,15 +44,20 @@ class VersionedWorker(NearPolicy):
         self.worker_version = WORKER_VERSIONS[version]
         required = [python, script, first / "evaluation.json", first / "hover.safetensors",
                     full / "manifest.json"]
-        if version == "1.2":
+        if version in V12_BOX_VERSIONS:
             required += [root / "training" / BOX_DIR / name
                          for name in ("evaluation.json", "box_head.safetensors")]
             required.append(script.with_name("train_first_frame_v12.py"))
         else:
             required.append(first / "target.safetensors")
-        if version in ("1.16", "1.2"):
+        if version in LANGUAGE_VERSIONS:
             required.append(root / "training" / LANGUAGE_DIR / "language_head.safetensors")
             required.append(script.with_name("train_smolvla_language_v116.py"))
+        if version == "1.4":
+            required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
+        if version in BOARD_VERSIONS:
+            required.append(script.with_name(HOVER_DIR) / "hover_calibration.json")
+            required.append(script.with_name("train_hover_v13.py"))
         required += [full / f"{name}.safetensors" for name in ("fine_stage", "lift", "verify")]
         near = root / "models/latest/smolvla-medarm"
         required += [near / name for name in ("config.json", "model.safetensors",
@@ -86,8 +92,10 @@ class VersionedWorker(NearPolicy):
     def predict(self, image, joints, target):
         index = getattr(self, "near_index", 0)
         self.near_index = index + 1
-        reply = self.query("near_action", image=str(image), target=target, index=index,
+        context = self.near_context if self.worker_version == "1.4" else {}
+        reply = self.query("near_action", image=str(image), target=target, index=index, **context,
                            state=[joints[str(i)] for i in range(1, 7)])
+        self.remaining_mm = reply.get("remaining_mm")
         self.candidate = reply["candidate"]
         return vector(reply["delta_mm"], 3).tolist()
 
@@ -192,6 +200,8 @@ class Trial:
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
         self.use_board = not config.get("vla_no_board", False)
+        if self.version in BOARD_VERSIONS and not self.use_board:
+            raise ValueError(f"VLA {self.version} 的预接近校正需要现场标定板")
         self.support = config.get("vla_support_z_cm")
         self.box_top = None
         if config.get("auto_stow") or config.get("close_only"):
@@ -431,7 +441,7 @@ class Trial:
     def run(self, camera):
         request = self.instruction
         exact_names = {key for key, name, *_ in MEDICINES if name in request}
-        use_language = self.version == "1.16" or (self.version == "1.2" and not exact_names)
+        use_language = self.version == "1.16" or (self.version in V12_BOX_VERSIONS and not exact_names)
         if self.version == "1.15" or use_language:
             from vla_grounding_v115 import Grounding115
             grounding = Grounding115()
@@ -457,7 +467,7 @@ class Trial:
         selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
         selected_id = selection.get("profile_id")
         target = medicine_by_id(selected_id) if selected_id else supported_profile(selection, request)
-        if target is None and self.version == "1.2":
+        if target is None and self.version in V12_BOX_VERSIONS:
             target = v12_fragment_profile(selection, proposals, request)
             if target:
                 selection["profile_evidence"] = "v12_box_and_unique_ocr_fragment"
@@ -477,10 +487,15 @@ class Trial:
         self.report["stage"] = "hover"
         self.save()
         xyz, pitch = self.pose(state["joint_median"])
-        reply = self.worker.query("hover", **first_values(first), box=selection["box"],
+        scene_inputs = {"top_mm": (self.box_top * 10).tolist(), "up": self.up.tolist()} if self.version in BOARD_VERSIONS else {}
+        if self.version == "1.4":
+            self.worker.near_context = scene_inputs
+        reply = self.worker.query("hover", **first_values(first), **scene_inputs, box=selection["box"],
                                   target=target["id"], start=[*(xyz*10), pitch])
         goal = vector(reply["goal"], 4)
         self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()
+        if "uncorrected_goal" in reply:
+            self.report["uncorrected_hover_xyz_mm_pitch_deg"] = reply["uncorrected_goal"]
         waypoints = []
         smooth = 0
         if self.use_board or self.support is not None:
