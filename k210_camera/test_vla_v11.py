@@ -9,6 +9,19 @@ from vla_v11_trial import ResidentWorker, Trial, supported_profile, v12_fragment
 
 
 class VersionedGraspTests(TestCase):
+    def test_v20_preserves_instruction_geometry_and_action(self):
+        worker=ResidentWorker(18761,"2.0")
+        worker.near_context=dict(instruction="帮我拿红霉素软膏",top_mm=[200,0,-20],
+                                 length_axis=[1,0,0],up=[0,0,1])
+        reply=dict(candidate="smolvla_expert_v20",delta_mm=[1,2,0],phase="align",remaining_mm=[3,4,-20])
+        with patch.object(worker,"request",return_value=reply) as req:
+            self.assertEqual(worker.predict("image.jpg",{str(i):400+i for i in range(1,7)},"erythromycin"),[1,2,0])
+            body=req.call_args.args[2]
+            for key,value in worker.near_context.items():
+                self.assertEqual(body[key],value)
+            self.assertEqual(body["state"],list(range(401,407)))
+            self.assertEqual(worker.action_phase,"align")
+
     def test_v12_resolves_truncated_ocr_only_with_matching_model_box(self):
         box = [281., 94., 413., 408.]
         selection = {"box": box, "text": "洛韦乳膏", "text_confidence": .9967,
@@ -56,7 +69,7 @@ class VersionedGraspTests(TestCase):
 
     def test_versioned_preview_dispatches_without_old_hardware_pipeline(self):
         with TemporaryDirectory() as temp:
-            for version in ("1.1", "1.15", "1.16", "1.2", "1.3", "1.4"):
+            for version in ("1.1", "1.15", "1.16", "1.2", "1.3", "1.4", "2.0"):
                 with self.subTest(version=version):
                     config = {"results_dir": temp, "vla_version": version, "instruction": "把红霉素软膏夹起来"}
                     coordinator = Coordinator(config)
@@ -66,7 +79,7 @@ class VersionedGraspTests(TestCase):
                     run.assert_called_once_with(config, Path(temp)/"abc_pipeline.json", config["instruction"], preview=True)
 
     def test_resident_worker_checks_model_version(self):
-        for version in ("1.16", "1.2", "1.3", "1.4"):
+        for version in ("1.16", "1.2", "1.3", "1.4", "2.0"):
             worker = ResidentWorker(18761, version)
             with patch.object(worker, "request", return_value={"ready": "1.1"}):
                 with self.assertRaisesRegex(RuntimeError, "版本不匹配"):

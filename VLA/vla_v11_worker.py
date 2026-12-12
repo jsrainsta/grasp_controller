@@ -55,6 +55,9 @@ class Policy:
             self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
+        if "2.0" in versions:
+            from v20_policy import V20,DIR
+            self.v20=V20(self.encoder,root/"training"/DIR)
         if "1.4" in versions:
             with np.load(Path(__file__).with_name(NEAR_DIR)/"near.npz") as data:
                 self.distance_head = dict(data)
@@ -75,6 +78,14 @@ class Policy:
         if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
+        if version=="2.0" and stage in ("select","near_action","trial_lift","trial_verify","hover"):
+            task={"select":0,"hover":1,"near_action":2,"trial_lift":3,"trial_verify":4}[stage]
+            pred=self.v20.infer(task,scene=req,image=image,state=[500]*6 if task==0 else req["state"],
+                                instruction=req["instruction"],previous=req.get("previous"))
+            if stage=="near_action":
+                return dict(candidate="smolvla_expert_v20",**pred)
+            if stage!="hover":
+                return pred
         if stage == "propose" and version in V12_BOX_VERSIONS:
             return self.propose_v12(image)
         if stage == "near_action":
@@ -110,6 +121,8 @@ class Policy:
             if version in BOARD_VERSIONS:
                 from train_hover_v13 import corrected_goal
                 corrected = corrected_goal(goal, req["top_mm"], req["up"], self.hover_weights)
+                if version=="2.0":
+                    return dict(goal=corrected.tolist(),expert_xyz_mm=pred["xyz"],uncorrected_goal=goal.tolist())
                 return {"goal": corrected.tolist(), "uncorrected_goal": goal.tolist()}
             return {"goal": goal.tolist()}
         image_features, state = v1.features(row, self.cache)
@@ -242,8 +255,13 @@ def main():
             started = monotonic()
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
+            if not args.version and "2.0" in versions:
+                from v20_policy import DIR
+                if not all((root/"training"/DIR/name).is_file() for name in
+                           ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
+                    versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if versions != ("1.4",):
+            if set(versions)-{"1.4","2.0"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started

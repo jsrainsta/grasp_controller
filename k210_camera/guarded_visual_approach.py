@@ -218,6 +218,13 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                 print('视觉步',iteration,'TCP距支撑面cm：',round(height,2),'目标误差板坐标cm：',np.round(error,2).tolist(),flush=True)
                 if not np.isfinite(height) or height>12:
                     raise RuntimeError(f'TCP观测高度无效或超过12 cm上限：{height:.2f} cm')
+                expert_v20=a.vla and getattr(policy,'worker_version',None)=='2.0'
+                if expert_v20:
+                    raw=policy.predict(visual['image'],state['joint_median'],runner.target['id'])
+                    report.setdefault('expert_actions',[]).append(dict(iteration=iteration,
+                        image=visual['image'],phase=policy.action_phase,delta_mm=raw,
+                        observed_phase=decision['phase'],remaining_mm=policy.remaining_mm))
+                    save()
                 if decision['ready'] and pose_ready:
                     report.update(completed=True,phase='ready_for_separate_closure_check',final_observation=visual)
                     break
@@ -231,7 +238,14 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                     if policy is None:
                         from vla_near_policy import NearPolicy
                         policy=NearPolicy()
-                    raw=policy.predict(visual['image'],state['joint_median'],runner.target['id'])
+                    if not expert_v20:
+                        raw=policy.predict(visual['image'],state['joint_median'],runner.target['id'])
+                    elif policy.action_phase not in ('align','descend'):
+                        raise RuntimeError(f'V2.0 建议 {policy.action_phase}，当前观测未满足闭爪条件，停止移动')
+                    elif policy.action_phase=='descend' and (not pose_ready or decision['phase'].startswith(('horizontal','raise'))):
+                        raise RuntimeError('V2.0 建议下降，但现场仍需调整姿态或对齐，停止移动')
+                    elif policy.action_phase=='align' and (decision['phase'].startswith('raise') or (a.vla_raw and float(raw_vla_delta(raw)@up)<-.05)):
+                        raise RuntimeError('V2.0 横移动作与净空或下降量不符，停止移动')
                     report['vla_loading']={'load_seconds':policy.load_seconds,
                                            'first_use_wait_seconds':policy.load_wait_seconds}
                     if a.vla_raw:
@@ -240,6 +254,10 @@ def main(argv=None, camera_session=None, *, vla_policy=None):
                     else:
                         delta,horizontal_vla=bounded_vla_delta(raw,up,height,motion,decision,pose_ready,
                             distance_head=getattr(policy,'worker_version',None)=='1.4')
+                        if expert_v20:
+                            vertical=up*float(delta@up)
+                            horizontal_vla=policy.action_phase=='align'
+                            delta=delta-vertical if horizontal_vla else vertical
                     clearance_recovery=(not a.vla_raw and decision['phase'] in VLA_RETREAT_PHASES
                                         and float(raw_vla_delta(raw)@up)<=1e-5)
                     report.setdefault('vla_steps',[]).append(dict(

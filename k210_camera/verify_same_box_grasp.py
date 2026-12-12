@@ -71,7 +71,7 @@ def held_recheck_reference(trial):
         raise ValueError('缺少试提前的有效支撑面基准')
     return reference,baseline
 
-def main(argv=None, camera_session=None):
+def main(argv=None, camera_session=None, *, vla_worker=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('approach',type=Path);p.add_argument('--port',required=True,help='实际 COM 号，补验时也可用 auto')
     p.add_argument('--arm-url',default='http://127.0.0.1:18000/v1/arm')
@@ -166,8 +166,20 @@ def main(argv=None, camera_session=None):
                     result['observations'].append(packet);save()
                     return v,after
                 raise ValueError('两次验收图均未通过观测：'+str(last_error)) from last_error
+            def shadow(stage,visual,reading,previous=None):
+                if vla_worker is None:return
+                try:
+                    result[stage+'_shadow']=vla_worker.query(stage,image=visual['image'],
+                        state=[reading['joint_median'][str(i)] for i in range(1,7)],
+                        instruction=vla_worker.near_context['instruction'],previous=previous)
+                except Exception as exc:
+                    result[stage+'_shadow_error']=str(exc)
+                save()
+
             def verify_lift(baseline):
                 lifted,lift_state=observe(True)
+                if vla_worker is not None:
+                    shadow('trial_verify',lifted,lift_state,baseline.get('image'))
                 lift_bottom=bottom_lift_metrics(baseline,lifted)
                 result['visual_lift_bottom']=lift_bottom
                 time.sleep(3.)
@@ -250,6 +262,7 @@ def main(argv=None, camera_session=None):
                 if alignment>alignment_limit:
                     raise ValueError(f'闭爪前名义夹合方向偏离盒宽 {alignment:.1f}°，超过试验上限 {alignment_limit:g}°')
             up=-observer.Y[:3,2]
+            shadow('trial_lift',visual,state)
             def plan_lift(reading,height):
                 joints=reading['joint_median']
                 limits={r['id']:(r['min'],r['max']) for r in reading['status']['data']['servo_limits']}

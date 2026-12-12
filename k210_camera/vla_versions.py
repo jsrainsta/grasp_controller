@@ -7,11 +7,12 @@ VERSIONS = {
     "1.2": "使用新训练的首图框选权重",
     "1.3": "沿用 V1.2 首图，使用带板悬停校正",
     "1.4": "沿用 V1.3 预接近，近图预测剩余距离并分步纠偏",
+    "2.0": "SmolVLA 多阶段动作专家，保留现场标定及闭爪验收",
 }
 
 # V1.15 resolves language on the controller and uses the V1.1 inference worker.
 WORKER_VERSIONS = {version: "1.1" if version == "1.15" else version for version in VERSIONS}
-BOARD_VERSIONS = frozenset(("1.3", "1.4"))
+BOARD_VERSIONS = frozenset(("1.3", "1.4", "2.0"))
 V12_BOX_VERSIONS = BOARD_VERSIONS | {"1.2"}
 NEAR_DIR = "V1.4_near_20261212"
 LANGUAGE_VERSIONS = V12_BOX_VERSIONS | {"1.16"}

@@ -55,6 +55,10 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
+        if version == "2.0":
+            required += [script.with_name("v20_policy.py"),script.with_name("near_v14.py")]
+            required += [root/"training"/"V2.0_20261212"/name for name in
+                         ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")]
         if version in BOARD_VERSIONS:
             required.append(script.with_name(HOVER_DIR) / "hover_calibration.json")
             required.append(script.with_name("train_hover_v13.py"))
@@ -92,10 +96,11 @@ class VersionedWorker(NearPolicy):
     def predict(self, image, joints, target):
         index = getattr(self, "near_index", 0)
         self.near_index = index + 1
-        context = self.near_context if self.worker_version == "1.4" else {}
+        context = self.near_context if self.worker_version in ("1.4","2.0") else {}
         reply = self.query("near_action", image=str(image), target=target, index=index, **context,
                            state=[joints[str(i)] for i in range(1, 7)])
         self.remaining_mm = reply.get("remaining_mm")
+        self.action_phase = reply.get("phase")
         self.candidate = reply["candidate"]
         return vector(reply["delta_mm"], 3).tolist()
 
@@ -428,7 +433,8 @@ class Trial:
         self.report.update(stage="verify", approach_report=str(approach))
         self.save()
         strength = ["--strength", str(self.config["strength"])] if "strength" in self.config else []
-        result = verify([str(approach), *common, *strength], camera)
+        options = {"vla_worker":self.worker} if self.version=="2.0" else {}
+        result = verify([str(approach), *common, *strength], camera, **options)
         self.report.update(verification=str(result), **{
             key: value for key, value in json.loads(result.read_text(encoding="utf-8")).items()
             if key in ("grasp_confirmed", "grasp_quality_validated", "jaw_target")})
@@ -463,6 +469,10 @@ class Trial:
         first, state = self.observe(camera, "identify")
         require_start_state(state["joint_median"], motion=self.motion)
         proposals = self.worker.query("propose", image=first["image"])["boxes"]
+        if self.version=="2.0":
+            center=vector(self.worker.query("select",image=first["image"],instruction=self.instruction)["center"],2)
+            self.report["expert_center_px"]=center.tolist()
+            proposals=sorted(proposals,key=lambda p:np.linalg.norm(np.array(p["box"]).reshape(2,2).mean(0)-center))
         self.report["first_frame_proposals"] = proposals
         selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
         selected_id = selection.get("profile_id")
@@ -488,11 +498,17 @@ class Trial:
         self.save()
         xyz, pitch = self.pose(state["joint_median"])
         scene_inputs = {"top_mm": (self.box_top * 10).tolist(), "up": self.up.tolist()} if self.version in BOARD_VERSIONS else {}
-        if self.version == "1.4":
-            self.worker.near_context = scene_inputs
+        if self.version=="2.0":
+            scene_inputs["instruction"]=self.instruction
+        if self.version in ("1.4","2.0"):
+            self.worker.near_context = scene_inputs.copy()
+            if self.version=="2.0":
+                self.worker.near_context["length_axis"]=json.loads(registered.read_text(encoding="utf-8"))["geometry"]["selected"]["length_axis_base"]
         reply = self.worker.query("hover", **first_values(first), **scene_inputs, box=selection["box"],
                                   target=target["id"], start=[*(xyz*10), pitch])
         goal = vector(reply["goal"], 4)
+        if self.version=="2.0":
+            self.report["expert_hover_shadow_mm"]=reply["expert_xyz_mm"]
         self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()
         if "uncorrected_goal" in reply:
             self.report["uncorrected_hover_xyz_mm_pitch_deg"] = reply["uncorrected_goal"]
