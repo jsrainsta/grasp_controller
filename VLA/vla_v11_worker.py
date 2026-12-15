@@ -55,6 +55,14 @@ class Policy:
             self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
+        if "2.1" in versions:
+            from policy21 import Policy21
+            self.v21=Policy21(self.encoder,root/"training"/"V2.1_20261214")
+        if "2.1-direct" in versions:
+            from direct21 import Direct21
+            self.experimental=Direct21(self.encoder,root/"training"/"V2.1_20261214")
+            from v20_policy import V20,DIR
+            self.direct21=V20(self.encoder,root/"training"/DIR,refine=False)
         if "2.0" in versions:
             from v20_policy import V20,DIR
             self.v20=V20(self.encoder,root/"training"/DIR)
@@ -78,6 +86,12 @@ class Policy:
         if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
+        if version in ("2.1","2.1-direct"):
+            if version=="2.1-direct":
+                if stage=="near":return self.experimental.near(req,self.direct21)
+                if stage=="hover":return self.experimental.hover(req)
+            if stage=="near":return self.v21.near(req)
+            if stage=="hover":return self.v21.hover(req)
         if version=="2.0" and stage in ("select","near_action","trial_lift","trial_verify","hover"):
             task={"select":0,"hover":1,"near_action":2,"trial_lift":3,"trial_verify":4}[stage]
             pred=self.v20.infer(task,scene=req,image=image,state=[500]*6 if task==0 else req["state"],
@@ -134,6 +148,13 @@ class Policy:
             return {"phase": v1.STAGES[stage_index], "delta_mm": self.near_action(image, req)}
         if stage == "verify":
             scores = self.scores("verify", image_features, state)
+            if version in ("2.1","2.1-direct"):
+                from verify21 import evidence
+                from hold21 import check
+                tracked=evidence(req["previous"],image)
+                observation=check(req["previous_state"],req["state"],tracked)
+                return dict(confirmed=observation['candidate'] and bool(np.argmax(scores)==1),
+                            scores=scores.tolist(),tracked=tracked,observation=observation)
             return {"confirmed": bool(np.argmax(scores) == 1), "scores": scores.tolist()}
         if stage == "lift":
             return {"delta_mm": self.scores("lift", image_features, state).tolist()}
@@ -196,6 +217,7 @@ class InferenceHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/ready":
             self.reply({"ready": self.server.policy.versions[0], "versions": self.server.policy.versions,
+                        "direct_near21":hasattr(self.server.policy,"direct21"),
                         "load_seconds": self.server.load_seconds})
         else:
             self.reply({"error": "Unknown endpoint"}, 404)
@@ -255,13 +277,18 @@ def main():
             started = monotonic()
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
+            if not args.version:
+                versions=tuple(v for v in versions if v!="2.1-direct")
+            if not args.version and not all((root/"training"/"V2.1_20261214"/name).is_file()
+                    for name in ("guard.pt","vision.npz","guard.npz")):
+                versions=tuple(v for v in versions if v!="2.1")
             if not args.version and "2.0" in versions:
                 from v20_policy import DIR
                 if not all((root/"training"/DIR/name).is_file() for name in
                            ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
                     versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if set(versions)-{"1.4","2.0"}:
+            if set(versions)-{"1.4","2.0","2.1","2.1-direct"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started

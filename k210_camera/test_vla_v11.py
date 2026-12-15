@@ -69,7 +69,7 @@ class VersionedGraspTests(TestCase):
 
     def test_versioned_preview_dispatches_without_old_hardware_pipeline(self):
         with TemporaryDirectory() as temp:
-            for version in ("1.1", "1.15", "1.16", "1.2", "1.3", "1.4", "2.0"):
+            for version in ("1.1", "1.15", "1.16", "1.2", "1.3", "1.4", "2.0","2.1"):
                 with self.subTest(version=version):
                     config = {"results_dir": temp, "vla_version": version, "instruction": "把红霉素软膏夹起来"}
                     coordinator = Coordinator(config)
@@ -79,7 +79,7 @@ class VersionedGraspTests(TestCase):
                     run.assert_called_once_with(config, Path(temp)/"abc_pipeline.json", config["instruction"], preview=True)
 
     def test_resident_worker_checks_model_version(self):
-        for version in ("1.16", "1.2", "1.3", "1.4", "2.0"):
+        for version in ("1.16", "1.2", "1.3", "1.4", "2.0","2.1"):
             worker = ResidentWorker(18761, version)
             with patch.object(worker, "request", return_value={"ready": "1.1"}):
                 with self.assertRaisesRegex(RuntimeError, "版本不匹配"):

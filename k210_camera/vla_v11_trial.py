@@ -55,6 +55,14 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
+        if version=="2.1-direct":
+            required += [root/"training"/"V2.0_20261212"/name for name in ("expert2.safetensors","adapter.safetensors")]
+            required += [script.with_name("direct21.py"),script.with_name("v20_policy.py")]
+        if version in ("2.1","2.1-direct"):
+            required += [root/"training"/"V2.1_20261214"/name for name in ("guard.pt","guard.npz","vision.npz")]
+            required += [script.with_name("V2.1_20261214")/name for name in ("pose.json","overview.json")]
+            required += [script.with_name(name+"21.py") for name in
+                         ("boardless","hover","fit_hover","search","edge","features","near","policy","verify","hold")]
         if version == "2.0":
             required += [script.with_name("v20_policy.py"),script.with_name("near_v14.py")]
             required += [root/"training"/"V2.0_20261212"/name for name in
@@ -130,6 +138,8 @@ class ResidentWorker(VersionedWorker):
     def start(self):
         ready = self.request("/ready", 5)
         versions = ready.get("versions", [ready.get("ready")])
+        if self.worker_version=="2.1-direct" and self.worker_version not in versions:
+            raise RuntimeError("请在服务终端单独启动 --version 2.1-direct，原版服务不支持该实验")
         if self.worker_version not in versions:
             raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
                                "请在服务终端按 Ctrl+C，再用原启动命令重启，省略 --version 以支持全部版本")
@@ -177,6 +187,31 @@ def v12_fragment_profile(selection, proposals, instruction):
     return None
 
 
+def retry_label(engine, image, request, proposals):
+    from PIL import Image
+    from vla_text_grounding import read_visible_text, pick_box
+    with Image.open(image) as raw:
+        rgb = raw.convert("RGB")
+    lines, boxes = [], []
+    for item in proposals:
+        box = item["box"]
+        x, y, u, v = box
+        crop = (max(0, int(x)-15), max(0, int(y)-48),
+                min(rgb.width, int(u)+15), min(rgb.height, int(v)+48))
+        if crop[2]<=crop[0] or crop[3]<=crop[1]:
+            continue
+        patch = rgb.crop(crop)
+        patch = patch.resize((patch.width*2, patch.height*2))
+        for row in read_visible_text(engine, patch, (90,270,0,180)):
+            polygon = np.array(row["polygon"])/2 + crop[:2]
+            if encloses(box, [polygon.mean(0)]):
+                lines.append(dict(row, polygon=polygon.tolist()))
+        boxes.append(crop)
+    box, row = pick_box(request, lines, boxes)
+    return dict(box=list(box), text=row["text"], text_confidence=row["confidence"],
+                text_polygon=row["polygon"], method="enlarged_label")
+
+
 def check_support(z):
     if type(z) not in (int, float) or not math.isfinite(z) or not -40 <= z <= 25:
         raise ValueError("VLA 1.1 路径计算需要本轮支撑面在机械臂底座坐标里的 Z（cm），请用 --vla-support-z-cm 填写实测值")
@@ -204,7 +239,11 @@ class Trial:
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
-        self.use_board = not config.get("vla_no_board", False)
+        self.boardless21 = self.version in ("2.1","2.1-direct")
+        self.use_board = not self.boardless21 and not config.get("vla_no_board", False)
+        if self.version=="2.1" and self.raw:
+            self.version="2.1-direct"
+            config=dict(config,vla_version=self.version)
         if self.version in BOARD_VERSIONS and not self.use_board:
             raise ValueError(f"VLA {self.version} 的预接近校正需要现场标定板")
         self.support = config.get("vla_support_z_cm")
@@ -254,7 +293,7 @@ class Trial:
             raise ValueError("JPEG 校验失败 " + str(integrity))
         if max(abs(x-y) for x, y in zip(servo_values(before), servo_values(after))) > 3:
             raise ValueError("曝光期间关节反馈发生变化")
-        if self.use_board and any(
+        if (self.use_board or self.boardless21) and any(
                 any(v > 6 for v in reading["joint_span"].values()) or
                 any(v > 2 for v in reading["joint_mad"].values())
                 for reading in (before, after)):
@@ -303,7 +342,7 @@ class Trial:
         start = state["joint_median"]
         xyz = goal[:3] / 10
         height = target["dimensions_cm"][2]
-        top = self.box_top if self.use_board else np.array([0., 0., self.support + height])
+        top = self.box_top if self.box_top is not None else np.array([0., 0., self.support + height])
         clearance = self.motion["pregrasp_min_top_clearance_cm"]
         raise_cm = max(0., clearance + .15 - float((xyz - top) @ self.up))
         xyz += raise_cm * self.up
@@ -474,7 +513,13 @@ class Trial:
             self.report["expert_center_px"]=center.tolist()
             proposals=sorted(proposals,key=lambda p:np.linalg.norm(np.array(p["box"]).reshape(2,2).mean(0)-center))
         self.report["first_frame_proposals"] = proposals
-        selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
+        try:
+            selection = grounding.select(first["image"], request, [item["box"] for item in proposals])
+        except ValueError as exc:
+            if (not self.boardless21 or len(proposals)!=1 or
+                    not str(exc).startswith(("读到了目标文字","没有在照片中确认"))):
+                raise
+            selection = retry_label(grounding.engine, first["image"], request, proposals)
         selected_id = selection.get("profile_id")
         target = medicine_by_id(selected_id) if selected_id else supported_profile(selection, request)
         if target is None and self.version in V12_BOX_VERSIONS:
@@ -493,6 +538,14 @@ class Trial:
             if self.preview:
                 return self.report
             raise ValueError("已按文字定位药盒。该盒型尚缺已验证的抓取配置和动作权重")
+        if self.boardless21:
+            from vla_text_grounding import box_overlap
+            matches = [p for p in proposals if p["profile_id"]==target["id"]
+                       and box_overlap(p["box"],selection["box"])>.35]
+            if len(matches)!=1:
+                raise ValueError("药名文字与视觉模型没有指向同一个候选框")
+            selection["box"]=matches[0]["box"]
+            self.first_label=(first["image"],selection["box"])
         registered = self.register_board(first, selection, target) if self.use_board else None
         self.report["stage"] = "hover"
         self.save()
@@ -500,6 +553,8 @@ class Trial:
         scene_inputs = {"top_mm": (self.box_top * 10).tolist(), "up": self.up.tolist()} if self.version in BOARD_VERSIONS else {}
         if self.version=="2.0":
             scene_inputs["instruction"]=self.instruction
+        if self.boardless21:
+            scene_inputs["level_mm"]=None if self.support is None else check_support(self.support)*10
         if self.version in ("1.4","2.0"):
             self.worker.near_context = scene_inputs.copy()
             if self.version=="2.0":
@@ -507,6 +562,21 @@ class Trial:
         reply = self.worker.query("hover", **first_values(first), **scene_inputs, box=selection["box"],
                                   target=target["id"], start=[*(xyz*10), pitch])
         goal = vector(reply["goal"], 4)
+        if self.boardless21:
+            self.scene=reply["scene"]
+            self.report["boardless_scene"]=self.scene
+            self.box_top=vector(self.scene["top"],3)/10
+            inferred=self.box_top[2]-target["dimensions_cm"][2]
+            if self.support is None:
+                if not self.preview:raise ValueError("实机需要实测支撑高度")
+                self.support=inferred
+                self.report["estimated_support_only"]=True
+            self.save()
+            if not 0 <= self.scene["cost"] <= 1.5:
+                raise ValueError("无板首图盒边不可靠")
+            if abs(inferred-self.support)>.7:
+                raise ValueError(f"推算台面 {inferred*10:.1f} mm 与输入 {self.support*10:.1f} mm 相差超过 7 mm")
+            self.box_top[2]=max(self.box_top[2],self.support+target["dimensions_cm"][2])
         if self.version=="2.0":
             self.report["expert_hover_shadow_mm"]=reply["expert_xyz_mm"]
         self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()
@@ -539,7 +609,7 @@ class Trial:
             state = self.move(recovery["targets"], state, "initial_raise")
         self.report["stage"] = "hover"
         self.save()
-        top = self.box_top if self.use_board else np.array([0., 0., self.support + target["dimensions_cm"][2]])
+        top = self.box_top if self.box_top is not None else np.array([0., 0., self.support + target["dimensions_cm"][2]])
         for waypoint in waypoints:
             from approach_grasp_candidate import path_margin
             joints = state["joint_median"]
@@ -557,19 +627,49 @@ class Trial:
                                                             target["dimensions_cm"]}})["grasp_region"]
         for index in range(self.motion["maximum_near_corrections"] + 1):
             frame, state = self.observe(camera, "near")
-            proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index)
+            extra={"scene":self.scene} if self.boardless21 else {}
+            if self.version=="2.1-direct":
+                extra={"instruction":self.instruction,"raw":self.raw}
+                if not self.raw:
+                    extra["scene"]=self.scene
+            proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index,**extra)
             frame["proposal"] = proposal
             self.save()
+            direct=self.version=="2.1-direct" and proposal.get("candidate")=="smolvla_direct21"
+            if self.raw and self.version=="2.1-direct" and not direct:
+                raise ValueError("服务没有返回直接预测结果，请核对服务版本")
+            if self.boardless21 and not direct:
+                along,across,z=vector(proposal["remaining_local_mm"],3)
+                fallback=self.version=="2.1-direct" and proposal.get("candidate")=="vision_without_edges21"
+                if not fallback and not 0 <= proposal["edge_cost"] <= 1.5:
+                    raise ValueError("无板近图未能可靠找到盒边")
+                if proposal["phase"] in ("descend_small_step","ready_for_closure_check"):
+                    if abs(along)>14 or abs(across)>4:
+                        raise ValueError("无板近图仍有横向偏差，暂停下降或闭爪")
+                if proposal["phase"]=="descend_small_step":
+                    dz=vector(proposal["delta_mm"],3)[2]
+                    if z>=-2.5 or dz>=0:raise ValueError("下降建议与剩余高度不符")
+                    proposal=dict(proposal,delta_mm=[0.,0.,max(dz,-5.,z*.5)])
+                if proposal["phase"]=="ready_for_closure_check" and not -2.5<=z<=7:
+                    raise ValueError("无板估计未进入闭爪高度")
             if proposal["phase"] == "ready_for_closure_check":
                 point, pitch = self.pose(state["joint_median"])
                 lo, hi = region["tcp_height_range_cm"]
                 if not lo <= point[2]-self.support <= hi or not pitch_in_profile(pitch, self.motion):
                     raise ValueError("VLA 建议闭爪时的回读姿态超出接触区间")
                 # Confirm the medicine remains visible at the closing pose.
-                selected = grounding.select(frame["image"], "夹取" + target["name"])
-                cx = (selected["box"][0] + selected["box"][2])/2
-                if abs(cx - 320) > 35:
-                    raise ValueError("闭爪前目标投影偏离夹爪中轴")
+                if self.boardless21:
+                    from vla_label21 import label_match, consistent
+                    selected=label_match(*self.first_label,frame["image"])
+                    frame["closure_evidence"]=selected
+                    self.save()
+                    if not consistent(selected):
+                        raise ValueError("闭爪前未确认首图包装图案持续可见且居中")
+                else:
+                    selected = grounding.select(frame["image"], "夹取" + target["name"])
+                    cx = (selected["box"][0] + selected["box"][2])/2
+                    if abs(cx - 320) > 35:
+                        raise ValueError("闭爪前目标投影偏离夹爪中轴")
                 frame["closure_evidence"] = selected
                 self.save()
                 return self.lift(camera, target, frame, state)
@@ -626,10 +726,15 @@ class Trial:
         self.report["closure_confirmed"] = True
         self.report["trial_lift_completed"] = True
         if not verification["confirmed"] or not self.report["stable_hold_feedback"]:
+            if self.boardless21:
+                self.report.update(travel_allowed=False,hold_outcome="uncertain")
+                self.save()
+                raise ValueError("已完成试提，持物证据不足，保持现场，禁止返程")
             raise ValueError("试提后未得到模型与舵机读数共同确认的持物证据")
         # The verifier was trained on a small holdout. Report its evidence
         # separately for commissioning and leave travel authorization to the supervisor.
-        self.report.update(status="vla11_held_candidate", model_hold_confirmed=True, travel_allowed=False)
+        self.report.update(status="vla21_held_candidate" if self.boardless21 else "vla11_held_candidate",
+                           model_hold_confirmed=True, travel_allowed=False)
         self.save()
         return self.report
 

@@ -300,9 +300,9 @@ class Coordinator:
                 result=self.runner(event,r)
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
-                if versioned and isinstance(result,dict) and result.get('status')=='vla11_held_candidate':
+                if versioned and isinstance(result,dict) and result.get('status') in ('vla11_held_candidate','vla21_held_candidate'):
                     selected=result['target']
-                    r.update(status='vla11_held_candidate',target_id=selected['id'],medicine_name=selected['name'],
+                    r.update(status=result['status'],target_id=selected['id'],medicine_name=selected['name'],
                              model_hold_confirmed=True,travel_allowed=False,pipeline=result)
                 elif versioned and isinstance(result,dict) and result.get('grasp_confirmed') is True:
                     selected=result['target']
@@ -404,6 +404,11 @@ def main():
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
     p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
     a=p.parse_args()
+    if a.vla_version=="2.1" and a.vla_raw:
+        a.vla_version="2.1-direct"
+    if a.vla_version in ("2.1","2.1-direct"):
+        a.vla_no_board=True
+
     if a.vla_version:
         if a.vla_version in BOARD_VERSIONS and a.vla_no_board:
             p.error(f'--vla--{a.vla_version} 预接近需要现场标定板')
@@ -493,7 +498,7 @@ def main():
     if a.once:
         r=coordinator.handle({'type':'arrival','status':'OK','request_id':a.once})
         print(json.dumps(terminal_result(r),ensure_ascii=False,indent=2))
-        if r['status']=='vla11_held_candidate':
+        if r['status'] in ('vla11_held_candidate','vla21_held_candidate'):
             sys.exit(2)
         sys.exit(0 if r['status'] in ('held_verified','bottle_trial_completed') else 1)
     print('等待到站OK；每行一个JSON事件或OK。相同request_id不会重复抓取。',flush=True)
