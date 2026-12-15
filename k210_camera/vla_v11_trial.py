@@ -56,18 +56,21 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
-        if version=="2.31":
+        if version=="2.4":
+            required.append(script.with_name("observe24.py"))
+            required += [root/"training"/"V2.4_20261215"/n for n in ("active.safetensors","active_motion.json")]
+        if version in ("2.31","2.4"):
             required.append(root/"training"/"V2.31_20261215"/"mix.safetensors")
-        if version in ("2.3","2.31"):
+        if version in ("2.3","2.31","2.4"):
             required.append(script.with_name("policy23.py"))
             required += [root/"training"/"V2.3_20261215"/n for n in ("box.safetensors","close.safetensors","closure.json")]
-        if version in ("2.2","2.3","2.31"):
+        if version in ("2.2","2.3","2.31","2.4"):
             required += [root/"training"/"V2.2_20261215_native"/n for n in ("expert.safetensors","head.safetensors")]
             required += [script.with_name("native22.py")]
-        if version in ("2.1-direct","2.2","2.3","2.31"):
+        if version in ("2.1-direct","2.2","2.3","2.31","2.4"):
             required += [root/"training"/"V2.0_20261212"/name for name in ("expert2.safetensors","adapter.safetensors")]
             required += [script.with_name("direct21.py"),script.with_name("v20_policy.py")]
-        if version in ("2.1","2.1-direct","2.2","2.3","2.31"):
+        if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4"):
             required += [root/"training"/"V2.1_20261214"/name for name in ("guard.pt","guard.npz","vision.npz")]
             required += [script.with_name("V2.1_20261214")/name for name in ("pose.json","overview.json")]
             required += [script.with_name(name+"21.py") for name in
@@ -147,7 +150,7 @@ class ResidentWorker(VersionedWorker):
     def start(self):
         ready = self.request("/ready", 5)
         versions = ready.get("versions", [ready.get("ready")])
-        if self.worker_version in ("2.1-direct","2.2","2.3","2.31") and self.worker_version not in versions:
+        if self.worker_version in ("2.1-direct","2.2","2.3","2.31","2.4") and self.worker_version not in versions:
             raise RuntimeError(f"请在服务终端单独启动 --version {self.worker_version}，原版服务不支持该实验")
         if self.worker_version not in versions:
             raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
@@ -248,7 +251,7 @@ class Trial:
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
-        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3","2.31")
+        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4")
         self.use_board = not self.boardless21 and not config.get("vla_no_board", False)
         if self.version=="2.1" and self.raw:
             self.version="2.1-direct"
@@ -402,6 +405,64 @@ class Trial:
                 raise RuntimeError(reason)
             print(reason + "，等待稳定后复读一次", flush=True)
             time.sleep(.35)
+
+    def observation_path(self, state, decision):
+        from approach_grasp_candidate import path_margin
+        start=state["joint_median"]
+        xyz,pitch=self.pose(start)
+        direction=xyz.copy()
+        direction[2]=0
+        if np.linalg.norm(direction)<1e-6:
+            raise ValueError("无法确定观察位后撤方向")
+        direction/=np.linalg.norm(direction)
+        top=np.array([0.,0.,check_support(self.support)+max(medicine_by_id(k)["dimensions_cm"][2] for k,*_ in MEDICINES)])
+        limits=self.limits(state)
+        minimum=max(1.9,self.motion["pregrasp_min_top_clearance_cm"]-.6)
+        gap=path_margin(start,start,self.model,top,self.up,limits,self.offset,minimum)
+        change,retreat,rise=vector(decision["motion"],3)
+        reason="关节变化超出观察范围"
+        for scale in (1.,.85,.7,.55):
+            try:
+                plan=plan_step(self.model,start,scale*(rise*self.up-retreat*direction),
+                               pitch+scale*change,self.offset,limits,gap,self.up,minimum)
+                if not 6<=plan["max_joint_delta"]<=min(50,self.motion["maximum_coarse_joint_delta"]):
+                    continue
+                path_margin(start,{**start,**plan["targets"]},self.model,top,self.up,limits,self.offset,minimum)
+                return dict(scale=scale,**plan)
+            except ValueError as error:
+                reason=str(error)
+        raise ValueError("补拍观察位规划失败，"+reason)
+
+    def active_observation(self,camera,first,state,key):
+        history=self.report["active_observation"]=[]
+        for attempt in range(2):
+            decision=self.worker.query("observe",image=first["image"],target=key)
+            action=decision["action"]
+            history.append(dict(image=first["image"],target=key,**decision))
+            self.save()
+            print("V2.4 观察",key,action,decision["scores"],flush=True)
+            if action in ("READY","NOT_FOUND"):
+                # Preserve the ordinary OCR and target confirmation path.
+                return first,state
+            if action not in ("LOOK_UP","LOOK_DOWN"):
+                raise ValueError("观察模型返回未知动作")
+            if attempt:
+                raise ValueError("调整视角后模型仍判断药盒出框，本轮不再移动观察位")
+            if self.preview and self.support is None:
+                self.report["status"]="observation_preview"
+                self.save()
+                return None,None
+            plan=self.observation_path(state,decision)
+            history[-1]["plan"]=plan
+            self.save()
+            if self.preview:
+                self.report["status"]="observation_preview"
+                self.save()
+                return None,None
+            self.report["stage"]="adjust_view"
+            self.move(plan["targets"],state,"adjust_view")
+            first,state=self.observe(camera,"identify_again")
+        raise AssertionError("unreachable")
 
     def hover_paths(self, goal, state, target):
         from approach_grasp_candidate import path_margin
@@ -587,6 +648,11 @@ class Trial:
             request = "夹取" + (side.group() + "的" if side else "") + requested["name"]
         first, state = self.observe(camera, "identify")
         require_start_state(state["joint_median"], motion=self.motion)
+        if self.version=="2.4":
+            key=requested["id"] if use_language else next(iter(exact_names)) if len(exact_names)==1 else None
+            if key in ("med_003","erythromycin","hydrocortisone_butyrate"):
+                first,state=self.active_observation(camera,first,state,key)
+                if first is None:return self.report
         proposals = self.worker.query("propose", image=first["image"])["boxes"]
         if self.version=="2.0":
             center=vector(self.worker.query("select",image=first["image"],instruction=self.instruction)["center"],2)
@@ -718,7 +784,7 @@ class Trial:
             self.print_visual_step(frame,index,region)
             self.save()
             extra={"scene":self.scene} if self.boardless21 else {}
-            if self.version in ("2.3","2.31"):
+            if self.version in ("2.3","2.31","2.4"):
                 extra=dict(instruction=self.instruction,height_mm=frame["tcp_estimate"]["height_mm"],
                            target_height_mm=10*region["tcp_height_target_cm"])
             elif self.version=="2.2":
@@ -729,14 +795,14 @@ class Trial:
                     extra["scene"]=self.scene
             proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index,**extra)
             frame["proposal"] = proposal
-            if self.version in ("2.3","2.31"):
+            if self.version in ("2.3","2.31","2.4"):
                 print(f"V{self.version} 闭爪检查得分 {proposal['close_score']:.3f}，动作 {proposal['phase']}",
                       file=sys.stderr,flush=True)
             self.save()
             direct=self.version=="2.1-direct" and proposal.get("candidate")=="smolvla_direct21"
-            if self.version in ("2.2","2.3","2.31"):
-                direct=proposal.get("candidate")==("smolvla_direct23" if self.version in ("2.3","2.31") else "smolvla_direct22")
-            if (self.version in ("2.2","2.3","2.31") or (self.raw and self.version=="2.1-direct")) and not direct:
+            if self.version in ("2.2","2.3","2.31","2.4"):
+                direct=proposal.get("candidate")==("smolvla_direct23" if self.version in ("2.3","2.31","2.4") else "smolvla_direct22")
+            if (self.version in ("2.2","2.3","2.31","2.4") or (self.raw and self.version=="2.1-direct")) and not direct:
                 raise ValueError("服务没有返回直接预测结果，请核对服务版本")
             if self.boardless21 and not direct:
                 along,across,z=vector(proposal["remaining_local_mm"],3)
@@ -761,7 +827,7 @@ class Trial:
                 # Confirm the medicine remains visible at the closing pose.
                 if self.boardless21:
                     from vla_label21 import label_match, consistent
-                    use_print=self.version in ("2.3","2.31")
+                    use_print=self.version in ("2.3","2.31","2.4")
                     selected=label_match(*self.first_label,frame["image"],check_print=use_print)
                     frame["closure_evidence"]=selected
                     self.save()
