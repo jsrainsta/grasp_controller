@@ -40,8 +40,13 @@ class DirectTests(TestCase):
                 self.assertEqual(step.call_args.args[2][2],-.9 if raw else -.5)
 
     def test_direct23_height(self):
+        for version in ("2.3","2.31"):
+            with self.subTest(version=version):
+                self.check_height(version)
+
+    def check_height(self,version):
         t=self.trial(True)
-        t.version="2.3"
+        t.version=version
         t.observe.return_value[0]["tcp_estimate"]={"height_mm":32.}
         t.worker.query.return_value=dict(candidate="smolvla_direct23",phase="descend_small_step",
                                          delta_mm=[0,0,-4],close_score=.05)

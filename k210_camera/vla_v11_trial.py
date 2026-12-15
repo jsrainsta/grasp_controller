@@ -56,16 +56,18 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
-        if version=="2.3":
+        if version=="2.31":
+            required.append(root/"training"/"V2.31_20261215"/"mix.safetensors")
+        if version in ("2.3","2.31"):
             required.append(script.with_name("policy23.py"))
             required += [root/"training"/"V2.3_20261215"/n for n in ("box.safetensors","close.safetensors","closure.json")]
-        if version in ("2.2","2.3"):
+        if version in ("2.2","2.3","2.31"):
             required += [root/"training"/"V2.2_20261215_native"/n for n in ("expert.safetensors","head.safetensors")]
             required += [script.with_name("native22.py")]
-        if version in ("2.1-direct","2.2","2.3"):
+        if version in ("2.1-direct","2.2","2.3","2.31"):
             required += [root/"training"/"V2.0_20261212"/name for name in ("expert2.safetensors","adapter.safetensors")]
             required += [script.with_name("direct21.py"),script.with_name("v20_policy.py")]
-        if version in ("2.1","2.1-direct","2.2","2.3"):
+        if version in ("2.1","2.1-direct","2.2","2.3","2.31"):
             required += [root/"training"/"V2.1_20261214"/name for name in ("guard.pt","guard.npz","vision.npz")]
             required += [script.with_name("V2.1_20261214")/name for name in ("pose.json","overview.json")]
             required += [script.with_name(name+"21.py") for name in
@@ -145,7 +147,7 @@ class ResidentWorker(VersionedWorker):
     def start(self):
         ready = self.request("/ready", 5)
         versions = ready.get("versions", [ready.get("ready")])
-        if self.worker_version in ("2.1-direct","2.2","2.3") and self.worker_version not in versions:
+        if self.worker_version in ("2.1-direct","2.2","2.3","2.31") and self.worker_version not in versions:
             raise RuntimeError(f"请在服务终端单独启动 --version {self.worker_version}，原版服务不支持该实验")
         if self.worker_version not in versions:
             raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
@@ -246,7 +248,7 @@ class Trial:
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
-        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3")
+        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3","2.31")
         self.use_board = not self.boardless21 and not config.get("vla_no_board", False)
         if self.version=="2.1" and self.raw:
             self.version="2.1-direct"
@@ -716,7 +718,7 @@ class Trial:
             self.print_visual_step(frame,index,region)
             self.save()
             extra={"scene":self.scene} if self.boardless21 else {}
-            if self.version=="2.3":
+            if self.version in ("2.3","2.31"):
                 extra=dict(instruction=self.instruction,height_mm=frame["tcp_estimate"]["height_mm"],
                            target_height_mm=10*region["tcp_height_target_cm"])
             elif self.version=="2.2":
@@ -727,14 +729,14 @@ class Trial:
                     extra["scene"]=self.scene
             proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index,**extra)
             frame["proposal"] = proposal
-            if self.version=="2.3":
-                print(f"V2.3 闭爪检查得分 {proposal['close_score']:.3f}，动作 {proposal['phase']}",
+            if self.version in ("2.3","2.31"):
+                print(f"V{self.version} 闭爪检查得分 {proposal['close_score']:.3f}，动作 {proposal['phase']}",
                       file=sys.stderr,flush=True)
             self.save()
             direct=self.version=="2.1-direct" and proposal.get("candidate")=="smolvla_direct21"
-            if self.version in ("2.2","2.3"):
-                direct=proposal.get("candidate")==("smolvla_direct23" if self.version=="2.3" else "smolvla_direct22")
-            if (self.version in ("2.2","2.3") or (self.raw and self.version=="2.1-direct")) and not direct:
+            if self.version in ("2.2","2.3","2.31"):
+                direct=proposal.get("candidate")==("smolvla_direct23" if self.version in ("2.3","2.31") else "smolvla_direct22")
+            if (self.version in ("2.2","2.3","2.31") or (self.raw and self.version=="2.1-direct")) and not direct:
                 raise ValueError("服务没有返回直接预测结果，请核对服务版本")
             if self.boardless21 and not direct:
                 along,across,z=vector(proposal["remaining_local_mm"],3)
@@ -759,7 +761,7 @@ class Trial:
                 # Confirm the medicine remains visible at the closing pose.
                 if self.boardless21:
                     from vla_label21 import label_match, consistent
-                    use_print=self.version=="2.3"
+                    use_print=self.version in ("2.3","2.31")
                     selected=label_match(*self.first_label,frame["image"],check_print=use_print)
                     frame["closure_evidence"]=selected
                     self.save()
