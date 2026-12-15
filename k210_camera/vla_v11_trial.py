@@ -55,10 +55,13 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
-        if version=="2.1-direct":
+        if version=="2.2":
+            required += [root/"training"/"V2.2_20261215_native"/n for n in ("expert.safetensors","head.safetensors")]
+            required += [script.with_name("native22.py")]
+        if version in ("2.1-direct","2.2"):
             required += [root/"training"/"V2.0_20261212"/name for name in ("expert2.safetensors","adapter.safetensors")]
             required += [script.with_name("direct21.py"),script.with_name("v20_policy.py")]
-        if version in ("2.1","2.1-direct"):
+        if version in ("2.1","2.1-direct","2.2"):
             required += [root/"training"/"V2.1_20261214"/name for name in ("guard.pt","guard.npz","vision.npz")]
             required += [script.with_name("V2.1_20261214")/name for name in ("pose.json","overview.json")]
             required += [script.with_name(name+"21.py") for name in
@@ -138,8 +141,8 @@ class ResidentWorker(VersionedWorker):
     def start(self):
         ready = self.request("/ready", 5)
         versions = ready.get("versions", [ready.get("ready")])
-        if self.worker_version=="2.1-direct" and self.worker_version not in versions:
-            raise RuntimeError("请在服务终端单独启动 --version 2.1-direct，原版服务不支持该实验")
+        if self.worker_version in ("2.1-direct","2.2") and self.worker_version not in versions:
+            raise RuntimeError(f"请在服务终端单独启动 --version {self.worker_version}，原版服务不支持该实验")
         if self.worker_version not in versions:
             raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
                                "请在服务终端按 Ctrl+C，再用原启动命令重启，省略 --version 以支持全部版本")
@@ -239,7 +242,7 @@ class Trial:
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
-        self.boardless21 = self.version in ("2.1","2.1-direct")
+        self.boardless21 = self.version in ("2.1","2.1-direct","2.2")
         self.use_board = not self.boardless21 and not config.get("vla_no_board", False)
         if self.version=="2.1" and self.raw:
             self.version="2.1-direct"
@@ -628,7 +631,9 @@ class Trial:
         for index in range(self.motion["maximum_near_corrections"] + 1):
             frame, state = self.observe(camera, "near")
             extra={"scene":self.scene} if self.boardless21 else {}
-            if self.version=="2.1-direct":
+            if self.version=="2.2":
+                extra={"instruction":self.instruction}
+            elif self.version=="2.1-direct":
                 extra={"instruction":self.instruction,"raw":self.raw}
                 if not self.raw:
                     extra["scene"]=self.scene
@@ -636,7 +641,9 @@ class Trial:
             frame["proposal"] = proposal
             self.save()
             direct=self.version=="2.1-direct" and proposal.get("candidate")=="smolvla_direct21"
-            if self.raw and self.version=="2.1-direct" and not direct:
+            if self.version=="2.2":
+                direct=proposal.get("candidate")=="smolvla_direct22"
+            if (self.version=="2.2" or (self.raw and self.version=="2.1-direct")) and not direct:
                 raise ValueError("服务没有返回直接预测结果，请核对服务版本")
             if self.boardless21 and not direct:
                 along,across,z=vector(proposal["remaining_local_mm"],3)

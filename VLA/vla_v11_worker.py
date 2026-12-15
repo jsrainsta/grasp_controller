@@ -55,7 +55,10 @@ class Policy:
             self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
-        if "2.1" in versions:
+        if "2.2" in versions:
+            from native22 import Direct22
+            self.direct22=Direct22(self.encoder,root/"training")
+        if "2.1" in versions or "2.2" in versions:
             from policy21 import Policy21
             self.v21=Policy21(self.encoder,root/"training"/"V2.1_20261214")
         if "2.1-direct" in versions:
@@ -86,7 +89,8 @@ class Policy:
         if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
-        if version in ("2.1","2.1-direct"):
+        if version in ("2.1","2.1-direct","2.2"):
+            if version=="2.2" and stage=="near":return self.direct22.near(req)
             if version=="2.1-direct":
                 if stage=="near":return self.experimental.near(req,self.direct21)
                 if stage=="hover":return self.experimental.hover(req)
@@ -148,7 +152,7 @@ class Policy:
             return {"phase": v1.STAGES[stage_index], "delta_mm": self.near_action(image, req)}
         if stage == "verify":
             scores = self.scores("verify", image_features, state)
-            if version in ("2.1","2.1-direct"):
+            if version in ("2.1","2.1-direct","2.2"):
                 from verify21 import evidence
                 from hold21 import check
                 tracked=evidence(req["previous"],image)
@@ -278,7 +282,7 @@ def main():
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
             if not args.version:
-                versions=tuple(v for v in versions if v!="2.1-direct")
+                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2"))
             if not args.version and not all((root/"training"/"V2.1_20261214"/name).is_file()
                     for name in ("guard.pt","vision.npz","guard.npz")):
                 versions=tuple(v for v in versions if v!="2.1")
@@ -288,7 +292,7 @@ def main():
                            ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
                     versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if set(versions)-{"1.4","2.0","2.1","2.1-direct"}:
+            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started

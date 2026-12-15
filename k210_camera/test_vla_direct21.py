@@ -27,6 +27,18 @@ class DirectTests(TestCase):
             self.assertEqual(list(step.call_args.args[2]),[.3,.1,-.9])
             self.assertFalse(step.call_args.kwargs['allow_step_scaling'])
 
+    def test_direct22(self):
+        for raw in (False,True):
+            t=self.trial(raw)
+            t.version="2.2"
+            t.worker.query.return_value=dict(candidate="smolvla_direct22",phase="descend_small_step",delta_mm=[0,0,-9])
+            with patch("vla_v11_trial.choose_step",return_value={"targets":{}}) as step:
+                with self.assertRaises(InterruptedError):
+                    t.grasp(None,None,medicine_by_id("erythromycin"))
+                self.assertNotIn("scene",t.worker.query.call_args.kwargs)
+                self.assertEqual(t.worker.query.call_args.kwargs["instruction"],t.instruction)
+                self.assertEqual(step.call_args.args[2][2],-.9 if raw else -.5)
+
     def test_fallback(self):
         t=self.trial(False)
         t.worker.query.return_value=dict(candidate='vision_without_edges21',phase='descend_small_step',
