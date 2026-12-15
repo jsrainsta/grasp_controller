@@ -2,11 +2,29 @@
 import unittest
 from unittest.mock import patch
 import numpy as np
-from guarded_visual_approach import raw_vla_delta,bounded_vla_delta
+from guarded_visual_approach import raw_vla_delta,bounded_vla_delta,near_vla_request
 from tcp_pose_planner import choose_step
 
 
 class RawModeTests(unittest.TestCase):
+    def test_v20_raw_uses_xyz_even_when_observer_disagrees(self):
+        xyz=[2.,-1.,-8.]
+        for action,phase,ready in [('descend','horizontal_alignment_at_clearance',True),
+                                   ('descend','horizontal_alignment_before_descent',False),
+                                   ('align','raise_before_lateral_realign',True)]:
+            args=(xyz,np.array([0.,0.,1.]),3.,{},dict(phase=phase),ready)
+            with self.subTest(action=action,phase=phase):
+                delta,horizontal=near_vla_request(*args,raw_mode=True,version='2.0',action_phase=action)
+                np.testing.assert_allclose(delta*10,xyz)
+                self.assertFalse(horizontal)
+                with self.assertRaisesRegex(RuntimeError,'停止移动'):
+                    near_vla_request(*args,raw_mode=False,version='2.0',action_phase=action)
+
+    def test_v20_raw_does_not_turn_close_check_into_movement(self):
+        with self.assertRaisesRegex(RuntimeError,'close_check'):
+            near_vla_request([0,0,-5],None,3.,{}, {},True,raw_mode=True,version='2.0',
+                             action_phase='close_check')
+
     def test_v14_descent_only_after_alignment(self):
         motion={'maximum_near_step_cm':3.2,'minimum_nominal_pad_height_cm':1.}
         up=np.array([0.,0.,1.])

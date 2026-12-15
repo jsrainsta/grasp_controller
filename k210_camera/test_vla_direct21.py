@@ -39,6 +39,26 @@ class DirectTests(TestCase):
                 self.assertEqual(t.worker.query.call_args.kwargs["instruction"],t.instruction)
                 self.assertEqual(step.call_args.args[2][2],-.9 if raw else -.5)
 
+    def test_direct23_height(self):
+        t=self.trial(True)
+        t.version="2.3"
+        t.observe.return_value[0]["tcp_estimate"]={"height_mm":32.}
+        t.worker.query.return_value=dict(candidate="smolvla_direct23",phase="descend_small_step",
+                                         delta_mm=[0,0,-4],close_score=.05)
+        with patch("vla_v11_trial.choose_step",return_value={"targets":{}}):
+            with self.assertRaises(InterruptedError):
+                t.grasp(None,None,medicine_by_id("hydrocortisone_butyrate"))
+        self.assertEqual(t.worker.query.call_args.kwargs["height_mm"],32.)
+        self.assertEqual(t.worker.query.call_args.kwargs["target_height_mm"],19.)
+
+    def test_print_match_keeps_center_and_legacy_checks(self):
+        from vla_label21 import consistent
+        m=dict(count=30,fraction=.65,scale=1.7,
+               span=[40,120],center=[320,300])
+        self.assertFalse(consistent(dict(m,color_agreement=0)))
+        self.assertTrue(consistent(m,allow_print=True))
+        self.assertFalse(consistent(dict(m,center=[370,300]),allow_print=True))
+
     def test_fallback(self):
         t=self.trial(False)
         t.worker.query.return_value=dict(candidate='vision_without_edges21',phase='descend_small_step',

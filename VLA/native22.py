@@ -27,7 +27,7 @@ class Direct22:
         self.head.load_state_dict(load_file(root/NAME/'head.safetensors'))
 
     @torch.inference_mode()
-    def near(self,r):
+    def near(self,r,*,return_features=False):
         from v20_policy import encode,expert,context,decode
         row=dict(task=2,image=r['image'],instruction=r['instruction'],state=r['state'])
         pad,kv=encode(self.enc,[row])
@@ -37,4 +37,5 @@ class Direct22:
         result=decode(pred[0].cpu().numpy(),2)
         result['phase']=dict(align='align_horizontally',descend='descend_small_step',
                              close_check='ready_for_closure_check',review='observation_unreliable')[result['phase']]
-        return dict(result,candidate='smolvla_direct22',expert_only=decode(a[0].cpu().numpy(),2))
+        response=dict(result,candidate='smolvla_direct22',expert_only=decode(a[0].cpu().numpy(),2))
+        return (response,pred[0].tolist()) if return_features else response

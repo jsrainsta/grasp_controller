@@ -2,12 +2,14 @@
 import cv2
 import numpy as np
 
-def consistent(match):
-    return bool(match and match['color_agreement']>=.75 and match['count']>=8 and match['fraction']>=.35
+def consistent(match, *, allow_print=False):
+    if not match:
+        return False
+    return bool((allow_print or match['color_agreement']>=.75) and match['count']>=8 and match['fraction']>=.35
                 and 1.3<=match['scale']<=2.5 and min(match['span'])>=15
                 and max(match['span'])>=70 and abs(match['center'][0]-320)<=35)
 
-def label_match(first, box, near):
+def label_match(first, box, near, *, check_print=False):
     images = [cv2.imdecode(np.fromfile(p,np.uint8),1) for p in (first,near)]
     sift = cv2.SIFT_create(contrastThreshold=.02)
     (a,d),(b,e) = [sift.detectAndCompute(cv2.cvtColor(im,cv2.COLOR_BGR2GRAY),None) for im in images]
@@ -28,6 +30,10 @@ def label_match(first, box, near):
     if mat is None:
         return None
     pts = dst[mask.ravel()>0]
+    geometry=dict(count=len(pts),fraction=float(mask.mean()),center=(mat@[(x+u)/2,(y+v)/2,1]).tolist(),
+                  scale=float(np.linalg.norm(mat[:,0])),span=np.ptp(pts,axis=0).tolist())
+    if check_print:
+        return geometry
     # Compare the ink within the projected package, ignoring neutral background.
     def ink(im):
         return im.astype(np.float32)-im.mean(axis=2,keepdims=True)
@@ -38,6 +44,4 @@ def label_match(first, box, near):
     colored=np.linalg.norm(ref,axis=2)>45
     agreement=(ref*now).sum(axis=2)>.7*np.linalg.norm(ref,axis=2)*np.maximum(25,np.linalg.norm(now,axis=2))
     color=float(agreement[colored].mean()) if colored.sum()>1000 else 0.
-    return dict(color_agreement=color,count=len(pts),fraction=float(mask.mean()),center=(mat@[(x+u)/2,(y+v)/2,1]).tolist(),
-                scale=float(np.linalg.norm(mat[:,0])),span=np.ptp(pts,axis=0).tolist())
-
+    return dict(**geometry,color_agreement=color)

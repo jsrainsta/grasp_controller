@@ -406,7 +406,7 @@ def main():
     a=p.parse_args()
     if a.vla_version=="2.1" and a.vla_raw:
         a.vla_version="2.1-direct"
-    if a.vla_version in ("2.1","2.1-direct","2.2"):
+    if a.vla_version in ("2.1","2.1-direct","2.2","2.3"):
         a.vla_no_board=True
 
     if a.vla_version:
