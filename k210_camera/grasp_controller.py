@@ -298,6 +298,8 @@ class Coordinator:
             save()
             try:
                 result=self.runner(event,r)
+                if isinstance(result,dict) and 'height_measurement' in result:
+                    r['height_measurement']=result['height_measurement']
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
                 if (self.config.get('vla_version') in ('2.4','2.41') and isinstance(result,dict)
@@ -333,6 +335,14 @@ class Coordinator:
                     r.update(status='held_verified',grasp_confirmed=True,pipeline=result)
             except BaseException as error:
                 r.update(status='failed',error=str(error),recovery='No automatic reset, open, reconnect, release, or retry.')
+                if self.config.get('vla_version') in ('2.4','2.41'):
+                    try:
+                        report=self.directory/(r['run_id']+'_pipeline.json')
+                        detail=json.loads(report.read_text(encoding='utf-8'))
+                        if isinstance(detail,dict) and 'height_measurement' in detail:
+                            r['height_measurement']=detail['height_measurement']
+                    except (OSError,ValueError):
+                        pass  # Preserve the original failure even if no report was saved.
                 if isinstance(error,(KeyboardInterrupt,SystemExit)):r['status']='interrupted'
             r['completed_at']=now();save();return r
 

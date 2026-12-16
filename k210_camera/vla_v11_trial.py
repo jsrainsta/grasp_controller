@@ -483,18 +483,30 @@ class Trial:
         z=check_support(inferred)
         ref=self.reference_z
         delta=None if ref is None else (z-ref)*10
+        reliable=0 <= self.scene["cost"] <= 1.5
+        within=None if delta is None else abs(delta)<=7.0+1e-9
+        status=("盒边不可靠" if not reliable else "超出范围" if within is False
+                else "通过" if within else "无参考值")
+        source="补拍" if first["stage"]=="identify_again" else "首图"
+        detail=dict(source=source,measured_z_cm=round(z,5),reference_z_cm=ref,
+                    deviation_mm=None if delta is None else round(delta,3),
+                    absolute_deviation_mm=None if delta is None else round(abs(delta),3),
+                    tolerance_mm=7.0,status=status)
+        self.report["height_measurement"]=detail
         self.report.update(measured_support_cm=z,support_delta_mm=delta,
                            support_source=first["stage"],support_image=first["image"])
         self.save()
+        comparison=("无参考值，无法计算偏差" if ref is None else
+                    f"参考 Z {ref:.3f} cm，偏差 {delta:+.2f} mm，绝对偏差 {abs(delta):.2f} mm，允许 ±7 mm")
+        print(f"[{source}测高] 台面 Z {z:.3f} cm，{comparison}，{status}",flush=True)
+        if not reliable:
+            raise ValueError("无板首图盒边不可靠")
         if ref is None:
             if not self.preview:
                 raise ValueError("执行前需要台面参考高度")
             self.report["estimated_support_only"]=True
-            print(f"视觉测得台面 Z {z:.3f} cm，未提供参考值，仅预览",flush=True)
-        else:
-            print(f"台面 Z 视觉测量 {z:.3f} cm，参考 {ref:.3f} cm，差 {delta:+.2f} mm",flush=True)
-            if abs(delta)>7.0+1e-9:
-                raise ValueError(f"视觉测高与参考相差 {delta:+.2f} mm，超出 ±7 mm，停止预接近")
+        elif not within:
+            raise ValueError(f"视觉测高与参考相差 {delta:+.2f} mm，超出 ±7 mm，停止预接近")
         self.support=z
         self.report["support_z_cm"]=z
         self.log_tcp(first,state)
@@ -762,7 +774,7 @@ class Trial:
             self.box_top=vector(self.scene["top"],3)/10
             inferred=self.box_top[2]-target["dimensions_cm"][2]
             self.save()
-            if not 0 <= self.scene["cost"] <= 1.5:
+            if not self.visual_level and not 0 <= self.scene["cost"] <= 1.5:
                 raise ValueError("无板首图盒边不可靠")
             if self.visual_level:
                 self.accept_height(first,state,float(inferred))

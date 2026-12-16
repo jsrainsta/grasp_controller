@@ -7,7 +7,7 @@ class Height(TestCase):
         self.t = Trial.__new__(Trial)
         self.t.reference_z = -4.38
         self.t.support = None
-        self.t.scene = {"measurement":"box_geometry_v1"}
+        self.t.scene = {"measurement":"box_geometry_v1","cost":0.8}
         self.t.save = Mock()
         self.t.log_tcp = Mock()
         self.t.preview = False
@@ -18,7 +18,16 @@ class Height(TestCase):
         self.t.accept_height(self.img, {}, -4.62)
         self.assertEqual(self.t.support, -4.62)
         self.assertAlmostEqual(self.t.report["support_delta_mm"], -2.4)
+        detail=self.t.report["height_measurement"]
+        self.assertEqual((detail["source"],detail["deviation_mm"],detail["absolute_deviation_mm"]),("补拍",-2.4,2.4))
         self.t.log_tcp.assert_called_once()
+
+    def test_bad_edges_logged_without_adoption(self):
+        self.t.scene["cost"]=1.6
+        with self.assertRaisesRegex(ValueError,"盒边"):
+            self.t.accept_height(self.img, {}, -4.1)
+        self.assertEqual(self.t.report["height_measurement"]["deviation_mm"],2.8)
+        self.assertIsNone(self.t.support)
 
     def test_boundary(self):
         self.t.accept_height(self.img, {}, -5.08)
