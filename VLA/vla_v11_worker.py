@@ -55,27 +55,33 @@ class Policy:
             self.tokenizer.pad_token = self.tokenizer.pad_token or self.tokenizer.eos_token
             self.tokenizer.padding_side = "left"
         self.hover = self.load(first, "hover", 13, 4)
-        if set(versions).intersection({"2.2","2.3","2.31","2.4"}):
+        if set(versions).intersection({"2.2","2.3","2.31","2.4","2.41"}):
             from native22 import Direct22
             self.direct22=Direct22(self.encoder,root/"training")
-        if set(versions).intersection({"2.3","2.31","2.4"}):
+        if set(versions).intersection({"2.3","2.31","2.4","2.41"}):
             from policy23 import Direct23
             folder=root/"training"/"V2.3_20261215"
             self.direct23=Direct23(self.direct22,folder)
             self.target23=boxes.Dense(self.box_meta["width"]).cuda().eval()
             self.target23.load_state_dict(load_file(folder/"box.safetensors"))
-        if set(versions).intersection({"2.31","2.4"}):
+        if set(versions).intersection({"2.31","2.4","2.41"}):
             self.target231=boxes.Dense(self.box_meta["width"]).cuda().eval()
             self.target231.load_state_dict(load_file(root/"training"/"V2.31_20261215"/"mix.safetensors"))
-        if set(versions).intersection({"2.1","2.2","2.3","2.31","2.4"}):
+        if set(versions).intersection({"2.1","2.2","2.3","2.31","2.4","2.41"}):
             from policy21 import Policy21
             self.v21=Policy21(self.encoder,root/"training"/"V2.1_20261214")
-        if "2.4" in versions:
+        self.observers={}
+        for observation_version in set(versions).intersection({"2.4","2.41"}):
             from observe24 import Decision
-            folder=root/"training"/"V2.4_20261215"
-            self.observer=Decision(self.box_meta["width"]).cuda().eval()
-            self.observer.load_state_dict(load_file(folder/"active.safetensors"))
-            self.observation_motion=v1.read(folder/"active_motion.json")
+            folder=root/"training"/("V2.41_20261216" if observation_version=="2.41" else "V2.4_20261215")
+            observer=Decision(self.box_meta["width"]).cuda().eval()
+            if observation_version=="2.4":observer.load_state_dict(load_file(folder/"active.safetensors"))
+            down=None
+            if observation_version=="2.41":
+                down=Decision(self.box_meta["width"]).cuda().eval()
+                down.load_state_dict(load_file(folder/"candidate_d.safetensors"))
+                observer.load_state_dict(load_file(folder.parent/"V2.4_20261215"/"active.safetensors"))
+            self.observers[observation_version]=(observer,v1.read(folder/"active_motion.json"),down)
         if "2.1-direct" in versions:
             from direct21 import Direct21
             self.experimental=Direct21(self.encoder,root/"training"/"V2.1_20261214")
@@ -104,17 +110,22 @@ class Policy:
         if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
-        if version=="2.4" and stage=="observe":
+        if version in ("2.4","2.41") and stage=="observe":
             from observe24 import ACTIONS,TARGETS,features
             with torch.inference_mode():
                 grid=self.encoder.features([image],relative=True)
                 idx=torch.tensor([TARGETS.index(req["target"])],device=grid.device)
-                probs=self.observer(features(grid,self.target231(grid),idx)).softmax(1)[0]
+                observer,motions,down=self.observers[version]
+                x=features(grid,self.target231(grid),idx)
+                logits=observer(x)
+                if down is not None:
+                    logits[:,2]=down(x)[:,2]
+                probs=logits.softmax(1)[0]
             action=ACTIONS[int(probs.argmax())]
             return dict(action=action,scores=dict(zip(ACTIONS,probs.tolist())),
-                        motion=self.observation_motion.get(action))
-        if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4"):
-            if version in ("2.3","2.31","2.4") and stage=="near":return self.direct23.near(req)
+                        motion=motions.get(action))
+        if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41"):
+            if version in ("2.3","2.31","2.4","2.41") and stage=="near":return self.direct23.near(req)
             if version=="2.2" and stage=="near":return self.direct22.near(req)
             if version=="2.1-direct":
                 if stage=="near":return self.experimental.near(req,self.direct21)
@@ -177,7 +188,7 @@ class Policy:
             return {"phase": v1.STAGES[stage_index], "delta_mm": self.near_action(image, req)}
         if stage == "verify":
             scores = self.scores("verify", image_features, state)
-            if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4"):
+            if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41"):
                 from verify21 import evidence
                 from hold21 import check
                 tracked=evidence(req["previous"],image)
@@ -193,7 +204,7 @@ class Policy:
     def propose_v12(self, image, version=None):
         from train_first_frame_v12 import decode
         relative = self.box_meta["relative"]
-        head=self.target231 if version in ("2.31","2.4") else self.target23 if version=="2.3" else self.target_v12
+        head=self.target231 if version in ("2.31","2.4","2.41") else self.target23 if version=="2.3" else self.target_v12
         scores, boxes = decode(head(self.encoder.features([image], relative=relative)),
                                relative=relative)
         return {"boxes": [
@@ -308,7 +319,7 @@ def main():
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
             if not args.version:
-                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4"))
+                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4","2.41"))
             if not args.version and not all((root/"training"/"V2.1_20261214"/name).is_file()
                     for name in ("guard.pt","vision.npz","guard.npz")):
                 versions=tuple(v for v in versions if v!="2.1")
@@ -318,7 +329,7 @@ def main():
                            ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
                     versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4"}:
+            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started

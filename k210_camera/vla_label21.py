@@ -3,11 +3,14 @@ import cv2
 import numpy as np
 
 def consistent(match, *, allow_print=False):
+    return print_supported(match,allow_print=allow_print) and abs(match['center'][0]-320)<=35
+
+def print_supported(match, *, allow_print=False):
     if not match:
         return False
     return bool((allow_print or match['color_agreement']>=.75) and match['count']>=8 and match['fraction']>=.35
                 and 1.3<=match['scale']<=2.5 and min(match['span'])>=15
-                and max(match['span'])>=70 and abs(match['center'][0]-320)<=35)
+                and max(match['span'])>=70)
 
 def label_match(first, box, near, *, check_print=False):
     images = [cv2.imdecode(np.fromfile(p,np.uint8),1) for p in (first,near)]
@@ -33,6 +36,7 @@ def label_match(first, box, near, *, check_print=False):
     geometry=dict(count=len(pts),fraction=float(mask.mean()),center=(mat@[(x+u)/2,(y+v)/2,1]).tolist(),
                   scale=float(np.linalg.norm(mat[:,0])),span=np.ptp(pts,axis=0).tolist())
     if check_print:
+        geometry["print_x"]=np.percentile(pts[:,0],[0,50,100]).tolist()
         return geometry
     # Compare the ink within the projected package, ignoring neutral background.
     def ink(im):
@@ -45,3 +49,47 @@ def label_match(first, box, near, *, check_print=False):
     agreement=(ref*now).sum(axis=2)>.7*np.linalg.norm(ref,axis=2)*np.maximum(25,np.linalg.norm(now,axis=2))
     color=float(agreement[colored].mean()) if colored.sum()>1000 else 0.
     return dict(**geometry,color_agreement=color)
+
+
+def near_edges(path, match):
+    """Find a pair of long sides around the tracked print in a K210 near frame."""
+    gray=cv2.imdecode(np.fromfile(path,np.uint8),0)
+    if gray is None or gray.shape!=(480,640):
+        return None
+    lines=cv2.HoughLinesP(cv2.Canny(gray,25,75),1,np.pi/180,45,minLineLength=95,maxLineGap=20)
+    if lines is None:
+        return None
+    low,mid,high=match["print_x"]
+    sides=[]
+    for x,y,u,v in lines.reshape(-1,4).astype(float):
+        if abs(v-y)<95 or abs(x-u)>.10*abs(v-y) or max(y,v)<310:
+            continue
+        slope=(u-x)/(v-y)
+        sides.append((x+(360-y)*slope,slope,abs(y-v)))
+    pairs=[]
+    for left,a,h in sides:
+        for right,b,k in sides:
+            if (155<left<320<right<485 and 90<=right-left<=260 and abs(a-b)<.1
+                    and left<=low+8 and right>=high-8 and left<mid<right):
+                pairs.append((h+k,left,right))
+    if not pairs:
+        return None
+    _,left,right=max(pairs)
+    return dict(left=float(left),right=float(right),center=float((left+right)/2))
+
+
+def tracked_center(frames):
+    """Only reconsider the projected center when the same print remained visible."""
+    if len(frames)<2:
+        return None
+    matches=[f.get("print_match") for f in frames]
+    if any(not m or not print_supported(m,allow_print=True) for m in matches):
+        return None
+    if any(abs(a["print_x"][1]-b["print_x"][1])>35 for a,b in zip(matches,matches[1:])):
+        return None
+    edges=[near_edges(f["image"],f["print_match"]) for f in frames[-2:]]
+    if any(not e or abs(e["center"]-320)>35 for e in edges):
+        return None
+    if abs(edges[0]["center"]-edges[1]["center"])>20:
+        return None
+    return edges
