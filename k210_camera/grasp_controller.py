@@ -410,7 +410,7 @@ def main():
     p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 服务，指定服务端口')
     p.add_argument('--instruction',help='本轮自然语言取物指令')
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
-    p.add_argument('--vla-support-z-cm',type=float,help='工作台面在机械臂底座坐标中的 Z，单位 cm')
+    p.add_argument('--vla-support-z-cm',type=float,help='台面相对底座的 Z (cm)，2.4/2.41 仅用作视觉测高参考，允许相差 ±7 mm')
     a=p.parse_args()
     if a.vla_version=="2.1" and a.vla_raw:
         a.vla_version="2.1-direct"

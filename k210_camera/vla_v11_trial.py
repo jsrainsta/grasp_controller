@@ -57,7 +57,7 @@ class VersionedWorker(NearPolicy):
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
         if version in ("2.4","2.41"):
-            required.append(script.with_name("observe24.py"))
+            required.extend([script.with_name("observe24.py"),script.with_name("measure_support.py")])
             required.append(root/"training"/"V2.4_20261215"/"active.safetensors")
             if version=="2.41":
                 required += [root/"training"/"V2.41_20261216"/n for n in ("candidate_d.safetensors","active_motion.json")]
@@ -268,6 +268,10 @@ class Trial:
             raise ValueError("VLA 1.1 单轮试验需要独立的试提验收流程")
         if not preview and not self.use_board:
             self.support = check_support(self.support)
+        self.visual_level = self.version in ("2.4","2.41")
+        self.reference_z = self.support
+        if self.visual_level:
+            self.support = None
         self.report = {"vla_version": self.version, "instruction": self.instruction, "grasp_confirmed": False,
                        "vla_raw": self.raw,
                        "status": "starting", "hardware_motion_sent": False, "observations": [],
@@ -419,7 +423,9 @@ class Trial:
         if np.linalg.norm(direction)<1e-6:
             raise ValueError("无法确定观察位后撤方向")
         direction/=np.linalg.norm(direction)
-        top=np.array([0.,0.,check_support(self.support)+max(medicine_by_id(k)["dimensions_cm"][2] for k,*_ in MEDICINES)])
+        # Until the box is visible, reserve the upper end of the allowed range.
+        ceiling=self.reference_z+0.7 if self.visual_level else self.support
+        top=np.array([0.,0.,check_support(ceiling)+max(medicine_by_id(k)["dimensions_cm"][2] for k,*_ in MEDICINES)])
         limits=self.limits(state)
         minimum=max(1.9,self.motion["pregrasp_min_top_clearance_cm"]-.6)
         gap=path_margin(start,start,self.model,top,self.up,limits,self.offset,minimum)
@@ -452,7 +458,7 @@ class Trial:
                 raise ValueError("观察模型返回未知动作")
             if attempt:
                 raise ValueError("调整视角后模型仍判断药盒出框，本轮不再移动观察位")
-            if self.preview and self.support is None:
+            if self.preview and getattr(self,"reference_z",self.support) is None:
                 self.report["status"]="observation_preview"
                 self.save()
                 return None,None
@@ -466,10 +472,33 @@ class Trial:
             self.report["stage"]="adjust_view"
             self.move(plan["targets"],state,"adjust_view")
             if action=="LOOK_UP":
-                self.report["support_before_lookup_cm"]=self.support
+                self.report["support_before_lookup_cm"]=getattr(self,"reference_z",self.support)
                 self.support=None
             first,state=self.observe(camera,"identify_again")
         raise AssertionError("unreachable")
+
+    def accept_height(self,first,state,inferred):
+        if self.scene.get("measurement")!="box_geometry_v1":
+            raise ValueError("常驻服务未返回独立测高结果，请重启新版 VLA 服务")
+        z=check_support(inferred)
+        ref=self.reference_z
+        delta=None if ref is None else (z-ref)*10
+        self.report.update(measured_support_cm=z,support_delta_mm=delta,
+                           support_source=first["stage"],support_image=first["image"])
+        self.save()
+        if ref is None:
+            if not self.preview:
+                raise ValueError("执行前需要台面参考高度")
+            self.report["estimated_support_only"]=True
+            print(f"视觉测得台面 Z {z:.3f} cm，未提供参考值，仅预览",flush=True)
+        else:
+            print(f"台面 Z 视觉测量 {z:.3f} cm，参考 {ref:.3f} cm，差 {delta:+.2f} mm",flush=True)
+            if abs(delta)>7.0+1e-9:
+                raise ValueError(f"视觉测高与参考相差 {delta:+.2f} mm，超出 ±7 mm，停止预接近")
+        self.support=z
+        self.report["support_z_cm"]=z
+        self.log_tcp(first,state)
+        self.save()
 
     def hover_paths(self, goal, state, target):
         from approach_grasp_candidate import path_margin
@@ -706,7 +735,11 @@ class Trial:
         scene_inputs = {"top_mm": (self.box_top * 10).tolist(), "up": self.up.tolist()} if self.version in BOARD_VERSIONS else {}
         if self.version=="2.0":
             scene_inputs["instruction"]=self.instruction
-        if self.boardless21:
+        if self.visual_level:
+            scene_inputs["measure_support"]=True
+            self.report["support_reference_cm"]=self.reference_z
+            self.save()
+        elif self.boardless21:
             scene_inputs["level_mm"]=None if self.support is None else check_support(self.support)*10
             self.report["support_z_cm"]=self.support
             self.save()
@@ -731,19 +764,16 @@ class Trial:
             self.save()
             if not 0 <= self.scene["cost"] <= 1.5:
                 raise ValueError("无板首图盒边不可靠")
-            if self.version in ("2.4","2.41") and "support_before_lookup_cm" in self.report:
-                self.support=check_support(float(inferred))
-                self.report.update(support_source="lookup_image",support_z_cm=self.support)
-                self.log_tcp(first,state)
-                print(f"抬头补拍后重新估计台面 Z {self.support*10:.2f} mm",flush=True)
-                self.save()
+            if self.visual_level:
+                self.accept_height(first,state,float(inferred))
             elif self.support is None:
                 if not self.preview:raise ValueError("实机需要实测支撑高度")
                 self.support=inferred
                 self.report["estimated_support_only"]=True
             elif abs(inferred-self.support)>.7:
                 raise ValueError(f"推算台面 {inferred*10:.1f} mm 与输入 {self.support*10:.1f} mm 相差超过 7 mm")
-            self.box_top[2]=max(self.box_top[2],self.support+target["dimensions_cm"][2])
+            if not self.visual_level:
+                self.box_top[2]=max(self.box_top[2],self.support+target["dimensions_cm"][2])
         if self.version=="2.0":
             self.report["expert_hover_shadow_mm"]=reply["expert_xyz_mm"]
         self.report["hover_xyz_mm_pitch_deg"] = goal.tolist()

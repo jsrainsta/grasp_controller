@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>台面测高 · 逐图对照</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.65 "Microsoft YaHei",sans-serif;background:#f1f4f7;color:#192e40;margin:auto;max-width:1440px;padding:22px}h1{font-size:28px;margin:0}p{margin:6px 0}nav{padding:12px 0;position:sticky;top:0;background:#f1f4f7;z-index:2}button,input,select{padding:8px;border:1px solid #cad6de;background:white;border-radius:6px;font:inherit;margin:3px;cursor:pointer}button.on{background:#133e51;color:white}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}article{background:white;border-radius:12px;overflow:hidden;border:1px solid #dfe6ec}header,footer{padding:11px 15px}header{display:flex;justify-content:space-between;font-weight:bold}svg{display:block;width:100%;background:#222;cursor:zoom-in}small{color:#586b7d}b{font-variant-numeric:tabular-nums}.bad{color:#bd361c}.ok{color:#006856}dialog{width:min(980px,98%);padding:10px;border:0;border-radius:10px}dialog::backdrop{background:#001b2ccc}dialog svg{max-height:65vh;cursor:zoom-out}.off polygon,.off rect{display:none}.solo .a{display:none}.prior .b{display:none}.tag{color:#856006}footer{line-height:1.85}footer div{display:flex;justify-content:space-between}i{display:inline-block;width:25px;border-top:4px solid #009fb9}i+span{margin-right:14px}</style>
+<h1>台面测高　逐图对照</h1><p>单位为毫米。正差表示台面估得偏高，负差表示偏低。照片时间取自文件名。点击图片放大。</p>
+<p id="summary"></p>
+<p><i></i> <span>第一轮 · 原记录</span><i style="border-color:#e59500"></i> 第二轮 · V2.41 重新找框　｜　虚线是目标框，实线是估计的盒面。重合时可切换查看。</p>
+<nav><select id="scope"><option value="pair">近期两种台面 · 30 张</option><option value="fail">近期任一轮未通过</option><option value="extra">近期首图和补拍</option><option value="all">近期全部照片</option><option value="hist">第一轮全部 143 张</option><option value="union">所有照片去重</option></select>
+<select id="sort"><option>两轮中最大绝对偏差</option><option>两轮测量值变化最大</option><option>第二轮偏差最大</option><option>拍照时间</option></select>
+<select id="mode"><option value="">两轮叠放</option><option value="prior">只看第一轮</option><option value="solo">只看第二轮</option><option value="off">只看原图</option></select><input id="find" size="12" placeholder="药名或时间"><b id="count"></b></nav><main></main><dialog></dialog>
+<script>const items=/*DATA*/;
+const $=s=>document.querySelector(s),num=x=>x==null?'—':x.toFixed(2),sig=x=>x==null?'—':(x>0?'+':'')+num(x),med={med_003:'阿昔洛韦',erythromycin:'红霉素',hydrocortisone_butyrate:'丁酸氢化可的松'},stage={near:'近图',hover_observation:'悬停图',identify:'首图',identify_again:'补拍',unlinked:'缺少主控观测记录',old:'历史首图'};
+function geom(r,k,c){if(!r||r.no)return '';let [x,y,u,v]=r.box;return '<g class="'+k+'" stroke="'+c+'" fill="none"><rect x="'+x+'" y="'+y+'" width="'+(u-x)+'" height="'+(v-y)+'" stroke-width="2.7" stroke-dasharray="9 6"/><polygon points="'+r.poly+'" stroke-width="3.5"/></g>'}
+function line(r,n){if(!r)return '';return '<div><span>'+n+'</span>'+(r.no?'<small>未测高</small>':'<span>测得 '+num(r.z)+'　差 <b class="'+(r.ok===false?'bad':'ok')+'">'+sig(r.err)+'</b>　'+(r.ok==null?'缺参考':r.ok?'通过':'拒绝')+'</span>')+'</div>'}
+function card(t){let [_,d,h]=t.name.split('_');return '<header><span>'+d.slice(4,6)+'/'+d.slice(6)+'　'+h.match(/../g).join(':')+' · '+stage[t.stage]+'</span><span>'+(med[t.target]||'')+'</span></header><svg viewBox="0 0 640 480"><image width="640" height="480" href="'+t.image+'"/>'+geom(t.one,'a','#00eaff')+geom(t.two,'b','#ffb600')+'</svg><footer><small>参考 '+num(t.ref)+(t.ref==null?'':t.source==='manual'?'　手填值':'　历史定位')+'　'+(t.one&&t.two?.z!=null?'两轮相差 '+num(Math.abs(t.one.z-t.two.z)):'')+'</small>'+line(t.one,'第一轮')+line(t.two,'第二轮')+'<small>'+t.name+'</small></footer>'}
+const dialog=$('dialog'),main=$('main');
+function update(){
+document.body.className=$('#mode').value;
+let f=$('#scope').value,q=$('#find').value;
+let rows=items.filter(t=>({pair:t.one&&t.source==='manual',fail:t.two&&(t.one?.ok===false||t.two?.ok===false),extra:t.stage.startsWith('identify'),all:t.two,hist:t.one,union:true})[f]&&(t.name+(med[t.target]||'')).includes(q));
+function score(t){return [Math.max(Math.abs(t.one?.err??0),Math.abs(t.two?.err??0)),t.one&&t.two?.z!=null?Math.abs(t.one.z-t.two.z):-1,Math.abs(t.two?.err??0),0][$('#sort').selectedIndex]}
+rows.sort((a,b)=>score(b)-score(a));$('#count').textContent=rows.length+' 张';main.innerHTML='';
+for(const t of rows){let a=document.createElement('article');a.innerHTML=card(t);a.onclick=()=>{dialog.innerHTML='<button>关闭</button>'+$('#mode').outerHTML.replace('id="mode"','id="zoom"')+card(t);$('#zoom').value=$('#mode').value;$('#zoom').onchange=()=>{$('#mode').value=$('#zoom').value;document.body.className=$('#mode').value};dialog.showModal()};main.append(a)}}
+dialog.onclick=e=>{if(!e.target.closest('select'))dialog.close()};
+$('nav').oninput=update;
+$('#summary').textContent='同一批 30 张 · 第一轮用日志框，通过 27 张。第二轮重新找框，通过 29 张。两轮测高算法相同。切换下拉框可以看所有照片。';
+update()
+if(location.hash==='#preview'){
+ $('nav').remove()
+ main.style.gridTemplateColumns='repeat(3,1fr)'
+ document.body.style.maxWidth='1330px'
+ document.querySelectorAll('article').forEach((a,i)=>{if(i>=3)a.remove()})
+ $('#summary').textContent='左、中两张为丁酸氢化可的松乳膏，右图为红霉素软膏。两轮均按 −43.80 mm 对照。'
+}
+</script></html>

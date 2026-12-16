@@ -27,6 +27,10 @@ class Policy21:
         return dict(phase=('align_horizontally','descend_small_step','ready_for_closure_check','observation_unreliable')[out[3:].argmax()],
                     delta_mm=(basis.T@delta).tolist(),remaining_local_mm=d.tolist(),edge_cost=cost)
     def hover(self,r):
+        if r.get("measure_support"):
+            from measure_support import measure
+            scene=measure(r["image"],r["state"],r["box"],r["target"])
+            return dict(scene=scene,goal=[*hover_goal(scene["top"]),-65.])
         level=r.get('level_mm')
         if level is None:level=read(DIR/'overview.json')['level']
         scene=search(r['image'],r['state'],r['box'],r['target'],level)
