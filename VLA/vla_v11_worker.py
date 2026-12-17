@@ -33,6 +33,8 @@ class Policy:
         self.meta = v1.read(first / "evaluation.json")
         self.metrics = v1.read(full / "manifest.json")["metrics"]
         self.versions = tuple(versions)
+        if "3.0" in versions:
+            versions=tuple(dict.fromkeys((*versions,"2.41")))
         if V12_BOX_VERSIONS.intersection(versions):
             import train_first_frame_v12 as boxes
             path = root / "training" / BOX_DIR
@@ -98,6 +100,9 @@ class Policy:
             self.hover_weights = np.asarray(correction["weights"], dtype=float)
             if self.hover_weights.shape != (4, 3) or not np.isfinite(self.hover_weights).all():
                 raise ValueError("V1.3 悬停校正参数无效")
+        if "3.0" in versions:
+            from bottle30 import BottlePolicy
+            self.bottle=BottlePolicy(root/"training"/"V3.0_20261217",self.box_meta["width"])
         self.cache = OrderedDict()
 
     def load(self, path, name, inputs, outputs):
@@ -107,6 +112,10 @@ class Policy:
 
     def process(self, req, version):
         stage = req["stage"]
+        if version=="3.0":
+            if stage.startswith("bottle_"):
+                return self.bottle.process(self,req)
+            version="2.41"
         if stage == "language" and version in LANGUAGE_VERSIONS:
             return self.interpret(req["instruction"])
         image = req["image"]
@@ -279,7 +288,7 @@ class InferenceHandler(BaseHTTPRequestHandler):
             # filename, so invalidate stale features when its file changes.
             for key in ("image", "previous"):
                 path = request.get(key)
-                if path:
+                if isinstance(path, str) and path:
                     path = str(Path(path).resolve())
                     stamp = Path(path).stat().st_mtime_ns
                     request[key] = path
@@ -319,7 +328,7 @@ def main():
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
             if not args.version:
-                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4","2.41"))
+                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0"))
             if not args.version and not all((root/"training"/"V2.1_20261214"/name).is_file()
                     for name in ("guard.pt","vision.npz","guard.npz")):
                 versions=tuple(v for v in versions if v!="2.1")
@@ -329,7 +338,7 @@ def main():
                            ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
                     versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41"}:
+            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started
