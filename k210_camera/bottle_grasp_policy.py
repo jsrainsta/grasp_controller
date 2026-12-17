@@ -122,7 +122,7 @@ def plan_to(point, joints, model, offset, limits, board, floor, stats=None, *, p
                       target_board_cm=list(map(float,point)), floor_cm=float(floor), rejected=dict(stats))
 
 
-def plan_hover(axis_xy, joints, model, offset, limits, board, profile):
+def plan_hover(axis_xy, joints, model, offset, limits, board, profile, *, preferred_pitch=None):
     start = tcp_board(joints, model, offset, board)
     stats = collections.Counter(); failures = []
     for height in profile['hover_heights_cm']:
@@ -133,8 +133,10 @@ def plan_hover(axis_xy, joints, model, offset, limits, board, profile):
                 floor = min(-start[2], 0.) if index == 0 else profile['height_cm']
                 expanded=[]
                 for cost,paths,state in beams:
-                    options=path_options(point,state,model,offset,limits,board,floor,stats,maximum=8)
-                    for path in options:expanded.append((cost+path['cost'],paths+[path],path['end_joints']))
+                    options=path_options(point,state,model,offset,limits,board,floor,stats,maximum=8,preferred_pitch=preferred_pitch if index else None)
+                    for path in options:
+                        penalty=abs(path['pitch_deg']-preferred_pitch) if index and preferred_pitch is not None else 0.
+                        expanded.append((cost+path['cost']+penalty,paths+[path],path['end_joints']))
                 beams=sorted(expanded,key=lambda b:b[0])[:8]
                 if not beams:raise BottleError('路径规划','hover_leg_unreachable','当前悬停高度的升高或横移没有可用路径',leg=index)
             # Complete nominal descent/lift feasibility for this hover, including band alternatives.

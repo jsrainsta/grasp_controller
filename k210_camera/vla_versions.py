@@ -9,6 +9,7 @@ VERSIONS = {
     "1.4": "沿用 V1.3 预接近，近图预测剩余距离并分步纠偏",
     "2.0": "SmolVLA 多阶段动作专家，保留现场标定及闭爪验收",
     "2.1-direct": "V2.1 近图实验，弱边缘转动作专家，--raw 全程直接预测近图动作",
+    "3.1": "SmolVLA 图文与坐标联合预测盒瓶悬停位置和俯仰角",
     "3.0": "V2.41 药盒与直立奥美拉唑药瓶",
     "2.41": "继续训练低头判断，保留 V2.4 动作",
     "2.4": "按指定药盒判断是否需要抬头或后撤补拍",
@@ -21,7 +22,7 @@ VERSIONS = {
 # V1.15 resolves language on the controller and uses the V1.1 inference worker.
 WORKER_VERSIONS = {version: "1.1" if version == "1.15" else version for version in VERSIONS}
 BOARD_VERSIONS = frozenset(("1.3", "1.4", "2.0"))
-V12_BOX_VERSIONS = BOARD_VERSIONS | {"1.2","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0"}
+V12_BOX_VERSIONS = BOARD_VERSIONS | {"1.2","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"}
 NEAR_DIR = "V1.4_near_20261212"
 LANGUAGE_VERSIONS = V12_BOX_VERSIONS | {"1.16"}
 LANGUAGE_DIR = "V1.16_language_20261211_run2"

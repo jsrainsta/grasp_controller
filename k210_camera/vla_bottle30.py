@@ -51,7 +51,7 @@ def run_bottle(t, camera):
 
     for attempt in range(2):
         a = t.worker.query("bottle_first", image=first["image"], state=first["state"],
-                           tcp_mm=position().tolist())
+                           tcp_mm=position().tolist(),instruction=t.instruction)
         first["bottle_prediction"] = a
         t.save()
         if a["view"] == "READY":
@@ -98,10 +98,20 @@ def run_bottle(t, camera):
     board[2, 3] = t.support
     axis = hover[:2]*[.1, -.1]
     preferred = round(hover[2]/10-t.support, 2)
+    pitch31=None
+    if t.version=="3.1":
+        pitch31=float(a["pitch_deg"])
+        if not np.isfinite(pitch31) or not 7 <= preferred <= 15:
+            raise ValueError("模型悬停高度或角度无效")
+        t.report.update(action31=a["action31"],hover_xyz_mm_pitch_deg=[*hover.tolist(),pitch31])
+        print("V3.1 模型悬停 XYZ(mm)、俯仰角(度)",np.round([*hover,pitch31],2).tolist(),flush=True)
     if 7 <= preferred <= 15 and preferred != profile["hover_heights_cm"][0]:
         profile["hover_heights_cm"].insert(0, preferred)
     t.report["stage"] = "hover"
-    plan = plan_hover(axis, state["joint_median"], t.model, t.offset, t.limits(state), board, profile)
+    plan = plan_hover(axis, state["joint_median"], t.model, t.offset, t.limits(state), board, profile, preferred_pitch=pitch31)
+    if pitch31 is not None:
+        t.report.update(hover_execution_xyz_cm=[float(axis[0]),float(-axis[1]),float(plan["hover_height_cm"]+t.support)],
+                        planned_pitch_deg=plan["approach_paths"][-1]["pitch_deg"])
     t.report.update(hover_plan=plan, hover_waypoints=[s for path in plan["approach_paths"]
                                                     for s in path["segments"]])
     if t.preview:
@@ -114,7 +124,11 @@ def run_bottle(t, camera):
 
     def go(point, floor, purpose):
         nonlocal state
-        path = plan_to(point, state["joint_median"], t.model, t.offset, t.limits(state), board, floor)
+        path = plan_to(point, state["joint_median"], t.model, t.offset, t.limits(state), board, floor,
+                       preferred_pitch=pitch31 if purpose=="hover" else None)
+        if pitch31 is not None and purpose=="hover":
+            t.report["planned_pitch_deg"]=float(path["pitch_deg"])
+            print("药瓶规划采用 XYZ(mm)、俯仰角(度)",np.round([*(np.array(t.report["hover_execution_xyz_cm"])*10),path["pitch_deg"]],2).tolist(),flush=True)
         for segment in path["segments"]:
             state = t.move(segment, state, purpose)
 
@@ -122,6 +136,8 @@ def run_bottle(t, camera):
     h = plan["hover_height_cm"]
     go([*current()[:2], -h], 0., "raise")
     go([*axis, -h], profile["height_cm"], "hover")
+    if pitch31 is not None:
+        t.log_hover_readback(state)
     previous, last, context = [0.]*3, None, None
     for i in range(profile["maximum_corrections"]+1):
         frame, state = t.observe(camera, "near")

@@ -37,7 +37,7 @@ class BottlePolicy:
         self.hover=load_file(folder/'hover.safetensors')['weights']
 
     @torch.inference_mode()
-    def process(self,p,r):
+    def process(self,p,r,hover31=None):
         stage=r['stage']
         if stage=='bottle_language':
             from train_smolvla_language_v116 import representations
@@ -53,6 +53,10 @@ class BottlePolicy:
                 from cap30 import estimate
                 scene=estimate(r['image'],r['state'],pred)
                 result['scene']=scene
+                if hover31 is not None:
+                    a=hover31.predict(p,r,scene,pred[1:5],'omeprazole_bottle',r['tcp_mm'])
+                    result.update(hover_mm=a['goal'][:3],pitch_deg=a['goal'][3],action31=a['action31'])
+                    return result
                 result['hover_mm']=hover_input(scene['top'],r['tcp_mm'])@self.hover.numpy()
                 result['hover_mm']=result['hover_mm'].tolist()
             return result
