@@ -76,8 +76,16 @@ def load_config(path):
 def resolve_port(value):
     if value!='auto':return value
     from serial.tools import list_ports
-    found=[p.device for p in list_ports.comports() if 'CH340' in p.description.upper() or p.vid==0x1a86]
-    if len(found)!=1:raise ValueError('无法唯一确定K210串口；在配置中填写稳定设备路径，不自动选择多个CH340之一')
+    for attempt in range(3):
+        found=[p.device for p in list_ports.comports()
+               if 'CH340' in (p.description or '').upper() or p.vid==0x1a86]
+        if found or attempt==2:
+            break
+        time.sleep(.4)
+    if not found:
+        raise ValueError('连续三次未发现 K210 串口，请检查摄像头 USB 连接和驱动')
+    if len(found)>1:
+        raise ValueError(f'发现多个 K210 候选串口 {found}，请在配置 camera_port 指定摄像头串口')
     return found[0]
 
 def yolo_python(config, detecting):
@@ -302,7 +310,7 @@ class Coordinator:
                     r['height_measurement']=result['height_measurement']
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
-                if (self.config.get('vla_version') in ('2.4','2.41','3.0','3.1') and isinstance(result,dict)
+                if (self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2') and isinstance(result,dict)
                         and result.get('trial_lift_completed') is True
                         and result.get('status')=='vla24_lifted' and result.get('closure_confirmed') is True):
                     selected=result['target']
@@ -335,7 +343,7 @@ class Coordinator:
                     r.update(status='held_verified',grasp_confirmed=True,pipeline=result)
             except BaseException as error:
                 r.update(status='failed',error=str(error),recovery='No automatic reset, open, reconnect, release, or retry.')
-                if self.config.get('vla_version') in ('2.4','2.41','3.0','3.1'):
+                if self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2'):
                     try:
                         report=self.directory/(r['run_id']+'_pipeline.json')
                         detail=json.loads(report.read_text(encoding='utf-8'))
@@ -420,11 +428,11 @@ def main():
     p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 服务，指定服务端口')
     p.add_argument('--instruction',help='本轮自然语言取物指令')
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
-    p.add_argument('--vla-support-z-cm',type=float,help='台面相对底座的 Z (cm)，2.4/2.41/3.0/3.1 仅用作视觉测高参考，允许相差 ±7 mm')
+    p.add_argument('--vla-support-z-cm',type=float,help='台面相对底座的 Z (cm)，2.4/2.41/3.0/3.1/3.2 仅用作视觉测高参考，允许相差 ±7 mm')
     a=p.parse_args()
     if a.vla_version=="2.1" and a.vla_raw:
         a.vla_version="2.1-direct"
-    if a.vla_version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"):
+    if a.vla_version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
         a.vla_no_board=True
 
     if a.vla_version:

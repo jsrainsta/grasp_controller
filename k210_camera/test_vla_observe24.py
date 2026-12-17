@@ -3,6 +3,53 @@ from unittest.mock import Mock,patch
 from vla_v11_trial import Trial
 
 class ObservationTests(TestCase):
+    def test_lookup_from_1892_and_reject_forward_motion(self):
+        from vla_v11_trial import ROOT
+        trial=Trial(dict(arm_url="",vla_version="3.1",vla_support_z_cm=-4.38,
+                         motion_profile=str(ROOT/"grasp_motion_fixed_placement_trial.json")),
+                    None,"请把红霉素软膏夹起来",preview=True,worker_factory=Mock)
+        trial.limits=Mock(return_value={i:(125,875) for i in range(3,7)})
+        state=dict(joint_median=dict(zip("123456",[375,497,172,125,409,497])))
+        decision=dict(action="LOOK_UP",motion=[8,0.,2.5])
+        plan=trial.observation_path(state,decision)
+        self.assertTrue(plan["clearance_recovery"])
+        self.assertEqual(plan["scale"],1.)
+        self.assertGreaterEqual(plan["nominal_minimum_tcp_height_cm"],plan["start_clearance_cm"])
+        self.assertGreater(plan["predicted_delta_cm"][2],2.)
+        with self.assertRaises(ValueError):
+            trial.observation_path(state,dict(decision,motion=[8,-1.,2.5]))
+
+    def test_clipped_target_before_ocr(self):
+        self.t.version="3.1"
+        self.t.preview=True
+        self.t.worker.query.side_effect=[dict(action="READY",scores={"LOOK_UP":.12}),
+                                         dict(boxes=[dict(profile_id="erythromycin",box=[390,35,510,290])])]
+        with patch("vla_v11_trial.clipped_at_top",return_value=True):
+            self.t.active_observation(None,dict(image="old"),"state","erythromycin")
+        self.assertEqual(self.t.report["active_observation"][0]["action"],"LOOK_UP")
+        self.t.move.assert_not_called()
+
+    def test_low_start_retake_2f70f487(self):
+        from vla_v11_trial import ROOT
+        trial=Trial(dict(arm_url="",vla_version="3.1",vla_support_z_cm=-4.38,
+                         motion_profile=str(ROOT/"grasp_motion_fixed_placement_trial.json")),
+                    None,"请把红霉素软膏夹起来",preview=True,worker_factory=Mock)
+        trial.limits=Mock(return_value={i:(125,875) for i in range(3,7)})
+        state=dict(joint_median=dict(zip("123456",[375,498,171,127,411,496])))
+        decision=dict(action="LOOK_DOWN",motion=[-3,1.83,.5])
+        plan=trial.observation_path(state,decision)
+        self.assertTrue(plan["clearance_recovery"])
+        self.assertEqual(plan["scale"],1.)
+        gap=plan["start_clearance_cm"]
+        self.assertGreaterEqual(plan["nominal_minimum_tcp_height_cm"],gap)
+        self.assertGreater(gap+plan["predicted_delta_cm"][2],1.9)
+        for motion in ([-3,1.83,0],[-3,-1.83,.5]):
+            with self.assertRaises(ValueError):
+                trial.observation_path(state,dict(decision,motion=motion))
+        trial.reference_z=-4.30
+        with self.assertRaises(ValueError):
+            trial.observation_path(state,decision)
+
     def test_tracking_requires_same_print_and_centered_sides(self):
         from vla_label21 import tracked_center
         match=dict(count=14,fraction=.58,scale=2.27,span=[120,252],

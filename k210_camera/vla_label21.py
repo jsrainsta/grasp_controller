@@ -93,3 +93,44 @@ def tracked_center(frames):
     if abs(edges[0]["center"]-edges[1]["center"])>20:
         return None
     return edges
+
+
+def visible_sides31(frames):
+    """Check the last two near views when perspective skews the first-frame projection."""
+    if len(frames)<2:
+        return None
+    prev,now=[f.get("print_match") for f in frames[-2:]]
+    if not print_supported(now,allow_print=True) or not prev:
+        return None
+    if (prev["count"]<12 or prev["fraction"]<.35 or min(prev["span"])<15
+            or max(prev["span"])<60 or not 1.3<=prev["scale"]<=2.5
+            or abs(prev["print_x"][1]-now["print_x"][1])>35
+            or abs(prev["center"][0]-now["center"][0])>20):
+        return None
+    edges=[]
+    for frame in frames[-2:]:
+        gray=cv2.imdecode(np.fromfile(frame["image"],np.uint8),0)
+        if gray is None or gray.shape!=(480,640):
+            return None
+        lines=cv2.createLineSegmentDetector().detect(gray)[0]
+        if lines is None:
+            return None
+        low,_,high=frame["print_match"]["print_x"]
+        sides=[]
+        for x,y,u,v in lines.reshape(-1,4).astype(float):
+            if abs(v-y)<80 or not min(y,v)<=360<=max(y,v):
+                continue
+            slope=(u-x)/(v-y)
+            if abs(slope)<=.14:
+                sides.append((x+(360-y)*slope,slope,abs(v-y)))
+        pairs=[(h+k,left,right) for left,a,h in sides for right,b,k in sides
+               if 155<left<min(low,320) and max(high,320)<right<485
+               and 90<=right-left<=260 and abs(a-b)<.15]
+        if not pairs:
+            return None
+        _,left,right=max(pairs)
+        center=float((left+right)/2)
+        if abs(center-320)>35 or any(abs((l+r)/2-center)>20 for _,l,r in pairs):
+            return None
+        edges.append(dict(left=float(left),right=float(right),center=center,method="near_segments"))
+    return edges if abs(edges[0]["center"]-edges[1]["center"])<=20 else None

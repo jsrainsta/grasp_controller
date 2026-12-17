@@ -29,6 +29,15 @@ class Height(TestCase):
         self.assertEqual(self.t.report["height_measurement"]["deviation_mm"],2.8)
         self.assertIsNone(self.t.support)
 
+    def test_lookup_uses_new_measurement_only(self):
+        self.t.report["support_before_lookup_cm"]=-4.38
+        self.t.accept_height(self.img, {}, -5.10634)
+        self.assertEqual(self.t.support, -5.10634)
+        self.assertIsNone(self.t.report["support_delta_mm"])
+        self.t.scene["cost"]=2.5
+        with self.assertRaisesRegex(ValueError,"盒边"):
+            self.t.accept_height(self.img, {}, -5.10634)
+
     def test_boundary(self):
         self.t.accept_height(self.img, {}, -5.08)
         self.assertEqual(self.t.support, -5.08)

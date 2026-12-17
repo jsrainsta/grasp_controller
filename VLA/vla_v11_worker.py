@@ -33,7 +33,7 @@ class Policy:
         self.meta = v1.read(first / "evaluation.json")
         self.metrics = v1.read(full / "manifest.json")["metrics"]
         self.versions = tuple(versions)
-        if set(versions).intersection({"3.0","3.1"}):
+        if set(versions).intersection({"3.0","3.1","3.2"}):
             versions=tuple(dict.fromkeys((*versions,"2.41")))
         if V12_BOX_VERSIONS.intersection(versions):
             import train_first_frame_v12 as boxes
@@ -100,12 +100,15 @@ class Policy:
             self.hover_weights = np.asarray(correction["weights"], dtype=float)
             if self.hover_weights.shape != (4, 3) or not np.isfinite(self.hover_weights).all():
                 raise ValueError("V1.3 悬停校正参数无效")
-        if set(versions).intersection({"3.0","3.1"}):
+        if set(versions).intersection({"3.0","3.1","3.2"}):
             from bottle30 import BottlePolicy
             self.bottle=BottlePolicy(root/"training"/"V3.0_20261217",self.box_meta["width"])
-        if "3.1" in versions:
+        if set(versions).intersection({"3.1","3.2"}):
             from hover31 import Hover31
             self.hover31=Hover31(root/"training"/"V3.1_20261217")
+        if "3.2" in versions:
+            from policy32 import Adapt32
+            self.adapt32=Adapt32(root/"training"/"V3.2_20261217",self.box_meta["width"])
         self.cache = OrderedDict()
 
     def load(self, path, name, inputs, outputs):
@@ -115,6 +118,11 @@ class Policy:
 
     def process(self, req, version):
         stage = req["stage"]
+        if version=="3.2":
+            if stage=="bottle_first":
+                return self.adapt32.first(self,req)
+            answer=self.process(req,"3.1")
+            return self.adapt32.near(answer,stage) if stage in ("near","bottle_near") else answer
         if version=="3.1":
             if stage=="hover":
                 from measure_support import measure
@@ -339,7 +347,7 @@ def main():
             print("正在加载首图、预接近和近图模型", flush=True)
             versions = (version,) if args.version else tuple(dict.fromkeys(WORKER_VERSIONS.values()))
             if not args.version:
-                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"))
+                versions=tuple(v for v in versions if v not in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"))
             if not args.version and not all((root/"training"/"V2.1_20261214"/name).is_file()
                     for name in ("guard.pt","vision.npz","guard.npz")):
                 versions=tuple(v for v in versions if v!="2.1")
@@ -349,7 +357,7 @@ def main():
                            ("expert2.safetensors","adapter.safetensors","local.safetensors","distance.npz")):
                     versions=tuple(v for v in versions if v!="2.0")
             server.policy = Policy(*paths, root=root, versions=versions)
-            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"}:
+            if set(versions)-{"1.4","2.0","2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"}:
                 server.policy.load_near()
             server.image_stamps = OrderedDict()
             server.load_seconds = monotonic() - started

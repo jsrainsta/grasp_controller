@@ -86,6 +86,8 @@ def run_bottle(t, camera):
             return t.report
         for segment in plan["segments"]:
             state = t.move(segment, state, "adjust_view")
+        if a["view"] == "LOOK_UP":
+            t.report["support_before_lookup_cm"] = t.reference_z
         first, state = t.observe(camera, "identify_again")
 
     t.scene = a["scene"]
@@ -99,12 +101,14 @@ def run_bottle(t, camera):
     axis = hover[:2]*[.1, -.1]
     preferred = round(hover[2]/10-t.support, 2)
     pitch31=None
-    if t.version=="3.1":
+    if t.version in ("3.1","3.2"):
         pitch31=float(a["pitch_deg"])
         if not np.isfinite(pitch31) or not 7 <= preferred <= 15:
             raise ValueError("模型悬停高度或角度无效")
         t.report.update(action31=a["action31"],hover_xyz_mm_pitch_deg=[*hover.tolist(),pitch31])
-        print("V3.1 模型悬停 XYZ(mm)、俯仰角(度)",np.round([*hover,pitch31],2).tolist(),flush=True)
+        if t.version=="3.2":
+            t.report["action32"]=a["action32"]
+        print(f"V{t.version} 模型悬停 XYZ(mm)、俯仰角(度)",np.round([*hover,pitch31],2).tolist(),flush=True)
     if 7 <= preferred <= 15 and preferred != profile["hover_heights_cm"][0]:
         profile["hover_heights_cm"].insert(0, preferred)
     t.report["stage"] = "hover"

@@ -56,32 +56,36 @@ class VersionedWorker(NearPolicy):
             required.append(script.with_name("train_smolvla_language_v116.py"))
         if version == "1.4":
             required += [script.with_name(NEAR_DIR)/"near.npz",script.with_name("near_v14.py")]
-        if version=="3.1":
+        if version=="3.2":
+            required.extend([root/"training"/"V3.2_20261217"/f for f in
+                             ("vision10.safetensors","vision19.safetensors","motion.json")])
+            required.extend([script.with_name("policy32.py"),script.with_name("motion32.py")])
+        if version in ("3.1","3.2"):
             required.extend([script.with_name("hover31.py"), root/"training/V3.1_20261217/ensemble.safetensors"])
-        if version in ("3.0","3.1"):
+        if version in ("3.0","3.1","3.2"):
             required += [root/"training"/"V3.0_20261217"/(n+".safetensors") for n in ("vision","near","features","hover")]
             required += [script.with_name(n) for n in ("cap30.py","bottle30.py")]
             required.extend([ROOT/"vla_bottle30.py", ROOT/"bottle_omeprazole.json"])
             version="2.41"
-        if version in ("2.4","2.41","3.0","3.1"):
+        if version in ("2.4","2.41","3.0","3.1","3.2"):
             required.extend([script.with_name("observe24.py"),script.with_name("measure_support.py")])
             required.append(root/"training"/"V2.4_20261215"/"active.safetensors")
             if version=="2.41":
                 required += [root/"training"/"V2.41_20261216"/n for n in ("candidate_d.safetensors","active_motion.json")]
             else:
                 required.append(root/"training"/"V2.4_20261215"/"active_motion.json")
-        if version in ("2.31","2.4","2.41","3.0","3.1"):
+        if version in ("2.31","2.4","2.41","3.0","3.1","3.2"):
             required.append(root/"training"/"V2.31_20261215"/"mix.safetensors")
-        if version in ("2.3","2.31","2.4","2.41","3.0","3.1"):
+        if version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
             required.append(script.with_name("policy23.py"))
             required += [root/"training"/"V2.3_20261215"/n for n in ("box.safetensors","close.safetensors","closure.json")]
-        if version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1"):
+        if version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
             required += [root/"training"/"V2.2_20261215_native"/n for n in ("expert.safetensors","head.safetensors")]
             required += [script.with_name("native22.py")]
-        if version in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"):
+        if version in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
             required += [root/"training"/"V2.0_20261212"/name for name in ("expert2.safetensors","adapter.safetensors")]
             required += [script.with_name("direct21.py"),script.with_name("v20_policy.py")]
-        if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1"):
+        if version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
             required += [root/"training"/"V2.1_20261214"/name for name in ("guard.pt","guard.npz","vision.npz")]
             required += [script.with_name("V2.1_20261214")/name for name in ("pose.json","overview.json")]
             required += [script.with_name(name+"21.py") for name in
@@ -161,7 +165,7 @@ class ResidentWorker(VersionedWorker):
     def start(self):
         ready = self.request("/ready", 5)
         versions = ready.get("versions", [ready.get("ready")])
-        if self.worker_version in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1") and self.worker_version not in versions:
+        if self.worker_version in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2") and self.worker_version not in versions:
             raise RuntimeError(f"请在服务终端单独启动 --version {self.worker_version}，原版服务不支持该实验")
         if self.worker_version not in versions:
             raise RuntimeError(f"{self.url} 的 VLA 服务版本不匹配，期望 {self.worker_version}，当前支持 {versions}。"
@@ -235,6 +239,25 @@ def retry_label(engine, image, request, proposals):
                 text_polygon=row["polygon"], method="enlarged_label")
 
 
+def clipped_at_top(image, box):
+    """Check both sides of the selected package near the image boundary."""
+    import cv2
+    left, y, right, bottom = box
+    width = right-left
+    if width < 30 or y > 0.18*(bottom-y):
+        return False
+    gray = cv2.imdecode(np.fromfile(image, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if gray is None or gray.shape != (480,640):
+        return False
+    # Look for sustained vertical contrast, independent of package colour.
+    edge = np.abs(cv2.Sobel(gray[:34], cv2.CV_32F, 1, 0))
+    strength = np.minimum(np.median(edge[2:14],axis=0),np.median(edge[14:28],axis=0))
+    xs = np.flatnonzero(strength >= 45)
+    a = xs[np.abs(xs-left) < width*.22]
+    b = xs[np.abs(xs-right) < width*.30]
+    return bool(np.any(b[:,None]-a > .65*width))
+
+
 def check_support(z):
     if type(z) not in (int, float) or not math.isfinite(z) or not -40 <= z <= 25:
         raise ValueError("VLA 1.1 路径计算需要本轮支撑面在机械臂底座坐标里的 Z（cm），请用 --vla-support-z-cm 填写实测值")
@@ -252,6 +275,10 @@ def servo_values(state):
     return [state["joint_median"][str(i)] for i in range(1, 7)]
 
 
+class NoHoverPath(ValueError):
+    pass
+
+
 class Trial:
     def __init__(self, config, output, instruction, *, preview, worker_factory=VersionedWorker,
                  reader=read_arm, sender=call):
@@ -262,7 +289,7 @@ class Trial:
         self.instruction = validate_instruction(instruction)
         self.version = config.get("vla_version", "1.1")
         self.raw = config.get("vla_raw", False)
-        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1")
+        self.boardless21 = self.version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2")
         self.use_board = not self.boardless21 and not config.get("vla_no_board", False)
         if self.version=="2.1" and self.raw:
             self.version="2.1-direct"
@@ -275,7 +302,7 @@ class Trial:
             raise ValueError("VLA 1.1 单轮试验需要独立的试提验收流程")
         if not preview and not self.use_board:
             self.support = check_support(self.support)
-        self.visual_level = self.version in ("2.4","2.41","3.0","3.1")
+        self.visual_level = self.version in ("2.4","2.41","3.0","3.1","3.2")
         self.reference_z = self.support
         if self.visual_level:
             self.support = None
@@ -395,7 +422,15 @@ class Trial:
         entry["task"] = task
         self.save()
         if task["status"] != "reached":
-            raise RuntimeError("动作结果未确认，停止后续操作")
+            if task["status"] == "outcome_unknown":
+                try:
+                    entry["service_last_error"] = self.sender(self.arm_url, "status").get("last_error")
+                except (OSError, RuntimeError, ValueError) as exc:
+                    entry["status_query_error"] = str(exc)
+                self.save()
+            raise RuntimeError(f"{purpose} 动作结果未确认，停止后续操作。"
+                               f"服务状态 {task['status']}，{task.get('message','未返回原因')}，"
+                               f"任务 {task.get('task_id')}，未重发。最近通信错误 {entry.get('service_last_error')}")
         near = purpose == "near_correction"
         allowed = {str(j): tolerance for j in targets}
         if near and "5" in allowed:
@@ -435,17 +470,29 @@ class Trial:
         top=np.array([0.,0.,check_support(ceiling)+max(medicine_by_id(k)["dimensions_cm"][2] for k,*_ in MEDICINES)])
         limits=self.limits(state)
         minimum=max(1.9,self.motion["pregrasp_min_top_clearance_cm"]-.6)
-        gap=path_margin(start,start,self.model,top,self.up,limits,self.offset,minimum)
         change,retreat,rise=vector(decision["motion"],3)
+        # A low starting pose may recover while backing away, never dip lower.
+        lookup=decision.get("action")=="LOOK_UP" and change>0 and retreat>=0
+        recovering=(rise>0 and (lookup or (decision.get("action")=="LOOK_DOWN" and retreat>0))
+                    and float((xyz-top)@self.up)<minimum)
+        gap=path_margin(start,start,self.model,top,self.up,limits,self.offset,
+                        minimum-.05 if recovering else minimum)
+        floor=min(gap,minimum)
         reason="关节变化超出观察范围"
         for scale in (1.,.85,.7,.55):
             try:
                 plan=plan_step(self.model,start,scale*(rise*self.up-retreat*direction),
-                               pitch+scale*change,self.offset,limits,gap,self.up,minimum)
+                               pitch+scale*change,self.offset,limits,gap,self.up,floor)
                 if not 6<=plan["max_joint_delta"]<=min(50,self.motion["maximum_coarse_joint_delta"]):
                     continue
-                path_margin(start,{**start,**plan["targets"]},self.model,top,self.up,limits,self.offset,minimum)
-                return dict(scale=scale,**plan)
+                end={**start,**plan["targets"]}
+                path_margin(start,end,self.model,top,self.up,limits,self.offset,floor)
+                if recovering:
+                    if (self.pose(end)[0]-xyz)@direction >= (.05 if lookup else 0.):
+                        reason="补拍前移过多或未能后撤"
+                        continue
+                    path_margin(end,end,self.model,top,self.up,limits,self.offset,minimum)
+                return dict(scale=scale,start_clearance_cm=gap,clearance_recovery=recovering,**plan)
             except ValueError as error:
                 reason=str(error)
         raise ValueError("补拍观察位规划失败，"+reason)
@@ -455,6 +502,14 @@ class Trial:
         for attempt in range(2):
             decision=self.worker.query("observe",image=first["image"],target=key)
             action=decision["action"]
+            if (getattr(self,"version",None) in ("3.1","3.2") and action=="READY"
+                    and decision["scores"].get("LOOK_UP",0)>=.1):
+                proposals=self.worker.query("propose",image=first["image"])["boxes"]
+                matches=[p for p in proposals if p["profile_id"]==key]
+                if len(matches)==1 and clipped_at_top(first["image"],matches[0]["box"]):
+                    action="LOOK_UP"
+                    decision=dict(decision,action=action,model_action="READY",motion=[8,0.,2.5],
+                                  reason="目标两侧轮廓延伸至画面上沿，补拍确认")
             history.append(dict(image=first["image"],target=key,**decision))
             self.save()
             print(f"V{getattr(self, 'version', '2.4')} 观察",key,action,decision["scores"],flush=True)
@@ -489,32 +544,33 @@ class Trial:
         if self.scene.get("measurement")!=expected:
             raise ValueError("常驻服务未返回独立测高结果，请重启新版 VLA 服务")
         z=check_support(inferred)
-        ref=self.reference_z
+        lookup=first["stage"]=="identify_again" and "support_before_lookup_cm" in self.report
+        ref=None if lookup else self.reference_z
         delta=None if ref is None else (z-ref)*10
         reliable=0 <= self.scene["cost"] <= (2.0 if self.report.get("bottle") else 1.5)
         within=None if delta is None else abs(delta)<=7.0+1e-9
         bad_edge="瓶盖轮廓不可靠" if self.report.get("bottle") else "盒边不可靠"
         status=(bad_edge if not reliable else "超出范围" if within is False
-                else "通过" if within else "无参考值")
+                else "采用抬头补拍高度" if lookup else "通过" if within else "无参考值")
         source="补拍" if first["stage"]=="identify_again" else "首图"
         detail=dict(source=source,measured_z_cm=round(z,5),reference_z_cm=ref,
                     deviation_mm=None if delta is None else round(delta,3),
                     absolute_deviation_mm=None if delta is None else round(abs(delta),3),
-                    tolerance_mm=7.0,status=status)
+                    tolerance_mm=None if lookup else 7.0,status=status)
         self.report["height_measurement"]=detail
         self.report.update(measured_support_cm=z,support_delta_mm=delta,
                            support_source=first["stage"],support_image=first["image"])
         self.save()
-        comparison=("无参考值，无法计算偏差" if ref is None else
+        comparison=("抬头后不比较初始参考高度" if lookup else "无参考值，无法计算偏差" if ref is None else
                     f"参考 Z {ref:.3f} cm，偏差 {delta:+.2f} mm，绝对偏差 {abs(delta):.2f} mm，允许 ±7 mm")
         print(f"[{source}测高] 台面 Z {z:.3f} cm，{comparison}，{status}",flush=True)
         if not reliable:
             raise ValueError("无板首图"+bad_edge)
-        if ref is None:
+        if ref is None and not lookup:
             if not self.preview:
                 raise ValueError("执行前需要台面参考高度")
             self.report["estimated_support_only"]=True
-        elif not within:
+        elif within is False:
             raise ValueError(f"视觉测高与参考相差 {delta:+.2f} mm，超出 ±7 mm，停止预接近")
         self.support=z
         self.report["support_z_cm"]=z
@@ -530,6 +586,33 @@ class Trial:
         print("预接近回读推算 XYZ(mm)",np.round(pos*10,2).tolist(),"减规划值",error.round(2).tolist(),flush=True)
 
     def hover_paths(self, goal, state, target):
+        try:
+            return self._hover_at(goal, state, target)
+        except NoHoverPath:
+            if self.version not in ("3.1","3.2") or self.box_top is None:
+                raise
+        # Search along the measured long axis only. Keep the same height and lateral aim.
+        axis = vector(self.scene["axis"], 3)
+        if abs(axis[2]) > .001 or abs(np.linalg.norm(axis)-1) > .001:
+            raise ValueError("药盒长轴无效，无法调整悬停点")
+        limit = self.motion["grasp_region"]["along_length_cm"] * 10
+        for mm in (1, 2, 3, 4, 5):
+            offset = -math.copysign(mm, goal[:3] @ axis)
+            candidate = np.array(goal, dtype=float)
+            candidate[:3] += offset * axis
+            if abs((candidate[:3]-10*self.box_top) @ axis) > limit:
+                continue
+            try:
+                path = self._hover_at(candidate, state, target)
+            except NoHoverPath:
+                continue
+            self.report["hover_axis_adjustment_mm"] = offset
+            print(f"原悬停点无解，沿盒长轴调整 {offset:+.1f} mm，已复核路径", flush=True)
+            return path
+        self.report["hover_execution_xyz_cm"] = None
+        raise NoHoverPath("VLA 悬停点及沿盒长轴向内 5 mm 范围均无可用路径")
+
+    def _hover_at(self, goal, state, target):
         from approach_grasp_candidate import path_margin
         from plan_fixed_box_grasp import ik
 
@@ -588,13 +671,31 @@ class Trial:
                     self.motion_path = (self.config.get("motion_profile") if profile is profiles[0]
                                         else self.config["fallback_motion_profile"])
                     self.motion = profile
-                    if self.version=="3.1":
+                    if self.version in ("3.1","3.2"):
                         self.report["planned_pitch_deg"]=float(pitch)
                         print("规划采用 XYZ(mm)、俯仰角(度)",np.round([*(xyz*10),pitch],2).tolist(),flush=True)
                     self.report["initial_raise"] = recovery
                     return [{j: round(start[j]+(end[j]-start[j])*i/count) for j in joints}
                             for i in range(1, count+1)]
-        raise ValueError("VLA 悬停目标在当前关节限位与净空下无可用路径")
+        raise NoHoverPath("VLA 悬停目标在当前关节限位与净空下无可用路径")
+
+    def descent_bias(self, joints):
+        # Only use repeated downward drift within this grasp, never across runs.
+        commands = self.report["commands"]
+        if len(commands)<2 or commands[-1]["purpose"]!="near_correction":
+            return {}
+        if commands[-2]["purpose"] not in ("pre_approach","near_correction"):
+            return {}
+        checks = [c.get("readback_checks") for c in commands[-2:]]
+        if not all(checks):
+            return {}
+        old, last = (items[-1] for items in checks)
+        bias = {}
+        for j, sign in (("4",-1),("5",1)):
+            a,b = old["errors"][j]*sign,last["errors"][j]*sign
+            if min(a,b)>0 and abs(joints[j]-last["positions"][j])<=1:
+                bias[j]=sign*min(5,a,b)
+        return bias
 
     def near_motion(self, state, proposal, region):
         joints = state["joint_median"]
@@ -624,6 +725,35 @@ class Trial:
             if height < minimum:
                 raise ValueError(f"TCP 路径起点已低于下限，{detail}，本步未下发") from exc
             raise ValueError(f"近景规划失败，{detail}。{exc}") from exc
+        # Smaller V3.2 requests can still cross the contact height with servo drift.
+        check_z=delta[2]
+        if self.version=="3.2" and "original_delta_mm" in proposal:
+            check_z=min(check_z,vector(proposal["original_delta_mm"],3)[2]/10)
+        if (self.version in ("3.1","3.2") and delta[2]<0 and
+                height+check_z <= region["tcp_height_target_cm"]):
+            measured = self.descent_bias(joints)
+            for cap in range(max(map(abs, measured.values()), default=0), 0, -1):
+                bias = {j: max(-cap,min(cap,v)) for j,v in measured.items()}
+                try:
+                    corrected = plan_step(self.model,joints,delta*plan["requested_step_scale"],
+                                          plan["pitch_goal_deg"],self.offset,self.limits(state),
+                                          height,self.up,minimum,joint_bias=bias)
+                except ValueError:
+                    continue
+                endpoint = {**joints,**corrected["targets"]}
+                commanded, pitch = self.pose(endpoint)
+                expected, _ = self.pose({**joints,**plan["targets"]})
+                if (expected[2] < commanded[2] < point[2] and
+                        corrected["expected_joint_positions"] == plan["targets"] and
+                        np.linalg.norm((commanded-expected)[:2]) <= .45 and
+                        pitch_in_profile(pitch,self.motion,0) and corrected["feedback_detectable"]):
+                    corrected.update(requested_step_scale=plan["requested_step_scale"],
+                                     pitch_selection=plan["pitch_selection"],
+                                     uncompensated_targets=plan["targets"],
+                                     zero_bias_height_mm=float((commanded[2]-self.support)*10))
+                    print(f"保持 VLA 位移，修正连续舵机偏差 {bias}，偏差消失时预计距台面 "
+                          f"{corrected['zero_bias_height_mm']:.2f} mm", flush=True)
+                    return corrected
         return plan
 
     def register_board(self, frame, selection, target):
@@ -695,7 +825,7 @@ class Trial:
     def run(self, camera):
         request = self.instruction
         exact_names = {key for key, name, *_ in MEDICINES if name in request}
-        if self.version in ("3.0","3.1") and not exact_names:
+        if self.version in ("3.0","3.1","3.2") and not exact_names:
             from vla_bottle30 import route_bottle,run_bottle
             if route_bottle(self):
                 return run_bottle(self,camera)
@@ -720,7 +850,7 @@ class Trial:
             request = "夹取" + (side.group() + "的" if side else "") + requested["name"]
         first, state = self.observe(camera, "identify")
         require_start_state(state["joint_median"], motion=self.motion)
-        if self.version in ("2.4","2.41","3.0","3.1"):
+        if self.version in ("2.4","2.41","3.0","3.1","3.2"):
             key=requested["id"] if use_language else next(iter(exact_names)) if len(exact_names)==1 else None
             if key in ("med_003","erythromycin","hydrocortisone_butyrate"):
                 first,state=self.active_observation(camera,first,state,key)
@@ -771,7 +901,7 @@ class Trial:
         scene_inputs = {"top_mm": (self.box_top * 10).tolist(), "up": self.up.tolist()} if self.version in BOARD_VERSIONS else {}
         if self.version=="2.0":
             scene_inputs["instruction"]=self.instruction
-        if self.version=="3.1":
+        if self.version in ("3.1","3.2"):
             scene_inputs["instruction"]=self.instruction
         if self.visual_level:
             scene_inputs["measure_support"]=True
@@ -794,9 +924,9 @@ class Trial:
                                  "请核对台面相对机械臂底座原点的 Z 坐标，低于原点时填负数，单位为厘米。") from exc
             raise
         goal = vector(reply["goal"], 4)
-        if self.version=="3.1":
+        if self.version in ("3.1","3.2"):
             self.report["action31"]=vector(reply["action31"],4).tolist()
-            print("V3.1 模型悬停 XYZ(mm)、俯仰角(度)",goal.round(2).tolist(),flush=True)
+            print(f"V{self.version} 模型悬停 XYZ(mm)、俯仰角(度)",goal.round(2).tolist(),flush=True)
         if self.boardless21:
             self.scene=reply["scene"]
             self.report["boardless_scene"]=self.scene
@@ -855,7 +985,7 @@ class Trial:
                         top, self.up,
                         self.limits(state), self.offset, self.motion["pregrasp_min_top_clearance_cm"])
             state = self.move(waypoint, state, "pre_approach", smooth_duration_ms=smooth)
-        if self.version=="3.1":
+        if self.version in ("3.1","3.2"):
             self.log_hover_readback(state)
         if self.use_board:
             return self.grasp_with_board(camera, registered)
@@ -866,16 +996,18 @@ class Trial:
         region = motion_for_box(self.motion, {"geometry": {"assumed_box_dimensions_cm":
                                                             target["dimensions_cm"]}})["grasp_region"]
         near_frames=[]
-        for index in range(self.motion["maximum_near_corrections"] + 1):
+        index = 0
+        retaken = False
+        while index <= self.motion["maximum_near_corrections"]:
             frame, state = self.observe(camera, "near")
             self.print_visual_step(frame,index,region)
-            if self.version in ("2.4","2.41","3.0","3.1") and hasattr(self,"first_label"):
+            if self.version in ("2.4","2.41","3.0","3.1","3.2") and hasattr(self,"first_label"):
                 from vla_label21 import label_match
                 frame["print_match"]=label_match(*self.first_label,frame["image"],check_print=True)
                 near_frames.append(frame)
             self.save()
             extra={"scene":self.scene} if self.boardless21 else {}
-            if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1"):
+            if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
                 extra=dict(instruction=self.instruction,height_mm=frame["tcp_estimate"]["height_mm"],
                            target_height_mm=10*region["tcp_height_target_cm"])
             elif self.version=="2.2":
@@ -886,14 +1018,14 @@ class Trial:
                     extra["scene"]=self.scene
             proposal = self.worker.query("near", **first_values(frame), target=target["id"], index=index,**extra)
             frame["proposal"] = proposal
-            if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1"):
+            if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
                 print(f"V{self.version} 闭爪检查得分 {proposal['close_score']:.3f}，动作 {proposal['phase']}",
                       file=sys.stderr,flush=True)
             self.save()
             direct=self.version=="2.1-direct" and proposal.get("candidate")=="smolvla_direct21"
-            if self.version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1"):
-                direct=proposal.get("candidate")==("smolvla_direct23" if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1") else "smolvla_direct22")
-            if (self.version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1") or (self.raw and self.version=="2.1-direct")) and not direct:
+            if self.version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
+                direct=proposal.get("candidate")==("smolvla_direct23" if self.version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2") else "smolvla_direct22")
+            if (self.version in ("2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2") or (self.raw and self.version=="2.1-direct")) and not direct:
                 raise ValueError("服务没有返回直接预测结果，请核对服务版本")
             if self.boardless21 and not direct:
                 along,across,z=vector(proposal["remaining_local_mm"],3)
@@ -918,7 +1050,7 @@ class Trial:
                 # Confirm the medicine remains visible at the closing pose.
                 if self.boardless21:
                     from vla_label21 import label_match, consistent
-                    use_print=self.version in ("2.3","2.31","2.4","2.41","3.0","3.1")
+                    use_print=self.version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2")
                     selected=(frame["print_match"] if "print_match" in frame else
                               label_match(*self.first_label,frame["image"],check_print=use_print))
                     frame["closure_evidence"]=selected
@@ -927,12 +1059,15 @@ class Trial:
                         from vla_label21 import tracked_center, print_supported
                         if not print_supported(selected,allow_print=use_print):
                             raise ValueError(f"闭爪前包装匹配证据不足，匹配结果 {selected}")
-                        edges=tracked_center(near_frames) if self.version in ("2.4","2.41","3.0","3.1") else None
+                        edges=tracked_center(near_frames) if self.version in ("2.4","2.41","3.0","3.1","3.2") else None
+                        if not edges and self.version in ("3.1","3.2"):
+                            from vla_label21 import visible_sides31
+                            edges=visible_sides31(near_frames)
                         offset=selected["center"][0]-320
                         if not edges:
                             raise ValueError(f"首图投影中心偏移 {offset:+.1f} px，超过 ±35 px，近图未能独立确认居中")
                         frame["closure_near_edges"]=edges
-                        print(f"包装连续匹配 {len(near_frames)} 帧，首图投影偏移 {offset:+.1f} px，近图盒边中心 {edges[-1]['center']:.1f} px，允许闭爪",flush=True)
+                        print(f"最近两帧包装匹配，首图投影偏移 {offset:+.1f} px，近图盒边中心 {edges[-1]['center']:.1f} px，允许闭爪",flush=True)
                 else:
                     selected = grounding.select(frame["image"], "夹取" + target["name"])
                     cx = (selected["box"][0] + selected["box"][2])/2
@@ -941,13 +1076,20 @@ class Trial:
                 frame["closure_evidence"] = selected
                 self.save()
                 return self.lift(camera, target, frame, state)
-            if (proposal["phase"] not in ("align_horizontally", "descend_small_step")
-                    or index == self.motion["maximum_near_corrections"]):
-                raise ValueError("近图模型请求暂停或已用完纠偏步数")
+            if self.version in ("3.1","3.2") and proposal["phase"]=="observation_unreliable" and not retaken:
+                retaken=True
+                frame["stationary_retake"]=True
+                print("VLA 判断近图不可靠，原地补拍一次，未下发动作",flush=True)
+                continue
+            if proposal["phase"] not in ("align_horizontally", "descend_small_step"):
+                raise ValueError(f"近图模型请求暂停，判断为 {proposal['phase']}，已纠偏 {index} 次")
+            if index == self.motion["maximum_near_corrections"]:
+                raise ValueError(f"已用完 {index} 次近景纠偏，VLA 仍未建议闭爪")
             plan = self.near_motion(state, proposal, region)
             frame["motion_preview"] = plan
             self.save()
             self.move(plan["targets"], state, "near_correction")
+            index += 1
 
     def lift_delta(self, baseline, target):
         delta = vector(self.worker.query("lift", **first_values(baseline), target=target["id"])["delta_mm"], 3) / 10
@@ -964,7 +1106,7 @@ class Trial:
         if not lo <= goal <= hi:
             raise ValueError("闭爪目标超出夹爪舵机限位")
         self.report["jaw_target"] = goal
-        if self.version not in ("2.4","2.41","3.0","3.1"):
+        if self.version not in ("2.4","2.41","3.0","3.1","3.2"):
             joints = state["joint_median"]
             point, pitch = self.pose(joints)
             delta = self.lift_delta(baseline, target)
@@ -983,7 +1125,7 @@ class Trial:
         if not stable_loaded(samples, band):
             raise ValueError(f"闭爪读数 {samples} 没有通过稳定持物范围 {band}")
         self.report["stage"] = "lift"
-        if self.version in ("2.4","2.41","3.0","3.1"):
+        if self.version in ("2.4","2.41","3.0","3.1","3.2"):
             self.report.update(closure_confirmed=True, trial_lift_completed=False,
                                travel_allowed=False, grasp_confirmed=False, grasp_quality_validated=False)
             self.save()
@@ -997,7 +1139,7 @@ class Trial:
         try:
             plan = plan_step(self.model, joints, delta, pitch, self.offset, limits, height, self.up, minimum)
         except ValueError:
-            if self.version not in ("2.4","2.41","3.0","3.1") or not self.motion.get("adaptive_pitch_search"):
+            if self.version not in ("2.4","2.41","3.0","3.1","3.2") or not self.motion.get("adaptive_pitch_search"):
                 raise
             plan = choose_step(self.model, joints, delta, self.offset, limits, height, self.up, minimum,
                                preferred_pitch=pitch, pitch_range=self.motion["nominal_pitch_range_deg"],
@@ -1005,7 +1147,7 @@ class Trial:
         self.report["lift_plan"] = plan
         self.save()
         self.move(plan["targets"], state, "lift")
-        if self.version in ("2.4","2.41","3.0","3.1"):
+        if self.version in ("2.4","2.41","3.0","3.1","3.2"):
             self.report.update(status="vla24_lifted", trial_lift_completed=True)
             self.save()
             print("试提动作完成，跳过持物验收",flush=True)
