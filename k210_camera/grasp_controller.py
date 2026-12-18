@@ -310,7 +310,7 @@ class Coordinator:
                     r['height_measurement']=result['height_measurement']
                 if isinstance(result,dict) and 'jaw_target' in result:
                     r['jaw_target']=result['jaw_target']
-                if (self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2') and isinstance(result,dict)
+                if (self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2','3.3') and isinstance(result,dict)
                         and result.get('trial_lift_completed') is True
                         and result.get('status')=='vla24_lifted' and result.get('closure_confirmed') is True):
                     selected=result['target']
@@ -343,7 +343,7 @@ class Coordinator:
                     r.update(status='held_verified',grasp_confirmed=True,pipeline=result)
             except BaseException as error:
                 r.update(status='failed',error=str(error),recovery='No automatic reset, open, reconnect, release, or retry.')
-                if self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2'):
+                if self.config.get('vla_version') in ('2.4','2.41','3.0','3.1','3.2','3.3'):
                     try:
                         report=self.directory/(r['run_id']+'_pipeline.json')
                         detail=json.loads(report.read_text(encoding='utf-8'))
@@ -428,11 +428,11 @@ def main():
     p.add_argument('--vla-server-port',type=int,help='连接本机已预热的 VLA 服务，指定服务端口')
     p.add_argument('--instruction',help='本轮自然语言取物指令')
     p.add_argument('--vla-no-board',action='store_true',help='使用 VLA 1.1 无板试验流程')
-    p.add_argument('--vla-support-z-cm',type=float,help='台面相对底座的 Z (cm)，2.4/2.41/3.0/3.1/3.2 仅用作视觉测高参考，允许相差 ±7 mm')
+    p.add_argument('--vla-support-z-cm',type=float,help='台面相对底座的 Z (cm)，2.4/2.41/3.0/3.1/3.2/3.3 仅用作视觉测高参考，允许相差 ±7 mm')
     a=p.parse_args()
     if a.vla_version=="2.1" and a.vla_raw:
         a.vla_version="2.1-direct"
-    if a.vla_version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2"):
+    if a.vla_version in ("2.1","2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2","3.3"):
         a.vla_no_board=True
 
     if a.vla_version:

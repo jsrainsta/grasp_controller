@@ -30,7 +30,7 @@ def correction(a, error, height, raw):
     if delta.shape != (3,) or not np.isfinite([*delta, *error, height, a["close_score"]]).all():
         raise ValueError("药瓶动作数据异常")
     aligned = max(abs(error)) <= 5
-    if a["close_score"] >= .9 and aligned and 10 <= height <= 30:
+    if a["close_score"] >= .60 and aligned and 10 <= height <= 30:
         return None
     if not raw:
         delta[:2] /= max(1., np.linalg.norm(delta[:2])/10)
@@ -101,12 +101,12 @@ def run_bottle(t, camera):
     axis = hover[:2]*[.1, -.1]
     preferred = round(hover[2]/10-t.support, 2)
     pitch31=None
-    if t.version in ("3.1","3.2"):
+    if t.version in ("3.1","3.2","3.3"):
         pitch31=float(a["pitch_deg"])
         if not np.isfinite(pitch31) or not 7 <= preferred <= 15:
             raise ValueError("模型悬停高度或角度无效")
         t.report.update(action31=a["action31"],hover_xyz_mm_pitch_deg=[*hover.tolist(),pitch31])
-        if t.version=="3.2":
+        if t.version in ("3.2","3.3"):
             t.report["action32"]=a["action32"]
         print(f"V{t.version} 模型悬停 XYZ(mm)、俯仰角(度)",np.round([*hover,pitch31],2).tolist(),flush=True)
     if 7 <= preferred <= 15 and preferred != profile["hover_heights_cm"][0]:
