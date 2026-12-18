@@ -11,12 +11,13 @@ cd /home/pi/competition/mechanical-arm
 .venv/bin/python -B -m arm_service --config config.serial.integration.json
 .venv/bin/python -B -m arm_service --config config.serial.integration.json --move-feedback-delay 0.5
 
-启用完整VLA：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--2.0 --vla-server-port 18761 --instruction "请把阿昔洛韦乳膏夹起来"
---raw不限幅
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--3.2 --vla-server-port 18761 --instruction "请把丁酸氢化可的松夹起来" --raw --vla-support-z-cm -4.38
+---VLA抓取命令---
+使用完整VLA抓取：
+.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--3.2 --vla-server-port 18761 --instruction "请把奥美拉挫肠溶胶囊夹起来" --raw --vla-support-z-cm -4.38
 
-开另一个终端启用VLA：
+其中，--vla--3.2是版本，可以修改此参数调用2.0以后的任意版本（需要预先加载）  --instruction是输入的指令，可以接受一定范围内的自然语言  --raw是近图纠偏不限幅，采用VLA原始数据，测试时尽量用raw。--vla-support-z-cm -4.38是输入的台面高度坐标（vla模型完成测高后，会把测高结果和这个对比，在 7mm 以内就会接受自己的测高结果），改变台面高度时需要调，正常是-4.38，去掉藿香正气液是-8.38，去掉最上面的本子是-5.38，也可以两个都去掉是-9.38
+
+先要开另一个终端加载VLA：
 cd C:\Users\10766\Desktop\grasp_controller_handoff_20261109
 E:\medicine_vla\.venv\Scripts\python.exe -B -X utf8 .\VLA\vla_v11_worker.py E:\medicine_vla --serve 18761 --version 3.2
 
@@ -27,6 +28,7 @@ E:\medicine_vla\.venv\Scripts\python.exe -B -X utf8 .\VLA\vla_v11_worker.py E:\m
 直接开始：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\voice_grasp.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --voice-port COM10 --camera-port COM13 --execute
 
+---以下是VLA加入之前的旧版命令---
 启动测试代码：
 单次测试：
 默认：
@@ -47,30 +49,13 @@ set "GRASP_YOLO_PYTHON=D:\anaconda3\envs\py39\python.exe"   （同一窗口里�
 --strength 500 自定义夹取力度
 --multi-segment-pregrasp  旧版多段预接近
 
-启用近图VLA：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla --yolo "阿昔洛韦乳膏"
-
-不对VLA限幅：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once raw_%RANDOM%_%RANDOM% --execute --yolo "红霉素软膏" --vla-raw
-
-
 预览：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --preview --yolo "阿昔洛韦乳膏"
 
 
-更多：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once high_1116_%RANDOM%_%RANDOM% --execute
-
-.\.venv\Scripts\python.exe -X utf8 "k210_camera\grasp_controller.py" --config "k210_camera\controller_pc_fixed_placement_trial.json" --once high_1116_%RANDOM%_%RANDOM% --execute
-
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once wrist_probe_%RANDOM%_%RANDOM% --wrist-probe --confirm-empty --execute
-
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_far_placement_trial.json --once far_1112_%RANDOM%_%RANDOM% --execute
-
 预览（看是否成功规划路径）：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --preview
   期望：path_preview_passed
-
 
 
 测试前反馈是否空爪：
