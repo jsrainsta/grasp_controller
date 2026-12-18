@@ -95,16 +95,19 @@ def tracked_center(frames):
     return edges
 
 
-def visible_sides31(frames):
+def visible_sides31(frames, *, tilted=False):
     """Check the last two near views when perspective skews the first-frame projection."""
     if len(frames)<2:
         return None
     prev,now=[f.get("print_match") for f in frames[-2:]]
     if not print_supported(now,allow_print=True) or not prev:
         return None
+    # The median can move when different letters come into focus. Check both
+    # ends of the matched print as well, before independently fitting the sides.
+    stable_span=tilted and all(abs(prev["print_x"][i]-now["print_x"][i])<=12 for i in (0,2))
     if (prev["count"]<12 or prev["fraction"]<.35 or min(prev["span"])<15
             or max(prev["span"])<60 or not 1.3<=prev["scale"]<=2.5
-            or abs(prev["print_x"][1]-now["print_x"][1])>35
+            or (abs(prev["print_x"][1]-now["print_x"][1])>35 and not stable_span)
             or abs(prev["center"][0]-now["center"][0])>20):
         return None
     edges=[]
@@ -126,6 +129,23 @@ def visible_sides31(frames):
         pairs=[(h+k,left,right) for left,a,h in sides for right,b,k in sides
                if 155<left<min(low,320) and max(high,320)<right<485
                and 90<=right-left<=260 and abs(a-b)<.15]
+        if not pairs and tilted:
+            # Faint oblique sides can be broken into fragments by the printed label.
+            lines=cv2.HoughLinesP(cv2.Canny(cv2.GaussianBlur(gray,(5,5),1),10,30),
+                                  1,np.pi/360,35,minLineLength=78,maxLineGap=26)
+            if lines is None:
+                return None
+            sides=[]
+            for x,y,u,v in lines.reshape(-1,4).astype(float):
+                if abs(y-v)<80 or min(y,v)>360 or max(y,v)<320:
+                    continue
+                slope=(u-x)/(v-y)
+                if abs(slope)<=.30:
+                    sides.append((x+(360-y)*slope,slope,abs(v-y)))
+            pairs=[(h+k,left,right) for left,a,h in sides for right,b,k in sides
+                   if 155<left<min(low,320) and max(high,320)<right<485
+                   and 130<=right-left<=240 and abs(a-b)<.13 and a*b>0
+                   and max(h,k)>=150]
         if not pairs:
             return None
         _,left,right=max(pairs)

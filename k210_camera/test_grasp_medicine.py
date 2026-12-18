@@ -16,13 +16,15 @@ import observe_grasp_target as observation
 
 class MedicineDetectionTests(unittest.TestCase):
     def test_custom_target_outside_defaults_can_compute_feedback_band(self):
-        self.assertEqual(loaded_jaw_band(530),(490,515))
-        self.assertEqual(loaded_jaw_band(490),(450,475))
+        self.assertEqual(loaded_jaw_band(530),(490,520))
+        self.assertEqual(loaded_jaw_band(490),(450,480))
         self.assertTrue(stable_loaded([475]*4,loaded_jaw_band(490)))
 
-    def test_close_targets_exclude_unloaded_positions(self):
-        settings=(('阿昔洛韦乳膏',520,480,505),('红霉素软膏',520,480,505),
-                  ('丁酸氢化可的松乳膏',515,475,500))
+    def test_close_feedback_bounds(self):
+        self.assertTrue(stable_loaded([501]*5,loaded_jaw_band(515)))
+        self.assertFalse(stable_loaded([501,505,505,505,505],loaded_jaw_band(515)))
+        settings=(('阿昔洛韦乳膏',520,480,510),('红霉素软膏',520,480,510),
+                  ('丁酸氢化可的松乳膏',515,475,505))
         for name,target,lower,upper in settings:
             with self.subTest(name=name):
                 self.assertEqual(medicine(name)['close_target'],target)

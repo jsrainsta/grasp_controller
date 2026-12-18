@@ -11,6 +11,16 @@ cd /home/pi/competition/mechanical-arm
 .venv/bin/python -B -m arm_service --config config.serial.integration.json
 .venv/bin/python -B -m arm_service --config config.serial.integration.json --move-feedback-delay 0.5
 
+启用完整VLA：
+.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--2.0 --vla-server-port 18761 --instruction "请把阿昔洛韦乳膏夹起来"
+--raw不限幅
+.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--3.2 --vla-server-port 18761 --instruction "请把丁酸氢化可的松夹起来" --raw --vla-support-z-cm -4.38
+
+开另一个终端启用VLA：
+cd C:\Users\10766\Desktop\grasp_controller_handoff_20261109
+E:\medicine_vla\.venv\Scripts\python.exe -B -X utf8 .\VLA\vla_v11_worker.py E:\medicine_vla --serve 18761 --version 3.2
+
+
 启用语音：
 测试：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\voice_grasp.py --voice-port COM10 --dry-run
@@ -43,14 +53,6 @@ set "GRASP_YOLO_PYTHON=D:\anaconda3\envs\py39\python.exe"   （同一窗口里�
 不对VLA限幅：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once raw_%RANDOM%_%RANDOM% --execute --yolo "红霉素软膏" --vla-raw
 
-启用完整VLA：
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--2.0 --vla-server-port 18761 --instruction "请把阿昔洛韦乳膏夹起来"
---raw不限幅
-.\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --once-auto --execute --vla--3.1 --vla-server-port 18761 --instruction "请把红霉素软膏夹起来" --raw --vla-support-z-cm -4.38
-
-开另一个终端启用VLA：
-cd C:\Users\10766\Desktop\grasp_controller_handoff_20261109
-E:\medicine_vla\.venv\Scripts\python.exe -B -X utf8 .\VLA\vla_v11_worker.py E:\medicine_vla --serve 18761 --version 3.1
 
 预览：
 .\.venv\Scripts\python.exe -X utf8 .\k210_camera\grasp_controller.py --config .\k210_camera\controller_pc_fixed_placement_trial.json --preview --yolo "阿昔洛韦乳膏"

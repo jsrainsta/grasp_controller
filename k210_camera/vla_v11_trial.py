@@ -163,7 +163,15 @@ class ResidentWorker(VersionedWorker):
             raise RuntimeError(f"VLA 常驻服务 {self.url} 未应答，请确认终端 A 已显示 READY") from error
 
     def start(self):
-        ready = self.request("/ready", 5)
+        for attempt in range(4 if self.version=="3.2" else 1):
+            try:
+                ready = self.request("/ready", 5)
+                break
+            except RuntimeError as exc:
+                if self.version!="3.2" or attempt==3 or "未应答" not in str(exc):
+                    raise
+                print("等待 VLA 服务就绪，仅重查 /ready",flush=True)
+                time.sleep(2)
         versions = ready.get("versions", [ready.get("ready")])
         if self.worker_version in ("2.1-direct","2.2","2.3","2.31","2.4","2.41","3.0","3.1","3.2") and self.worker_version not in versions:
             raise RuntimeError(f"请在服务终端单独启动 --version {self.worker_version}，原版服务不支持该实验")
@@ -432,14 +440,15 @@ class Trial:
                                f"服务状态 {task['status']}，{task.get('message','未返回原因')}，"
                                f"任务 {task.get('task_id')}，未重发。最近通信错误 {entry.get('service_last_error')}")
         near = purpose == "near_correction"
+        lift32 = purpose=="lift" and self.version=="3.2" and not self.report.get("bottle")
         allowed = {str(j): tolerance for j in targets}
-        if near and "5" in allowed:
+        if (near or lift32) and "5" in allowed:
             overrides = (task.get("acceptance") or {}).get("joint_position_tolerances") or {}
             fifth = overrides.get("5", tolerance)
             if type(fifth) is int and fifth >= 0:
                 allowed["5"] = min(fifth, 15)
         entry["readback_checks"] = []
-        for attempt in range(2 if near else 1):
+        for attempt in range(2 if near or lift32 else 1):
             actual = self.read()
             positions = actual["joint_median"]
             errors = {str(j): positions[str(j)]-v for j,v in targets.items()}
@@ -448,10 +457,20 @@ class Trial:
             self.save()
             failed = [f"{j}号目标 {positions[j]-e}，回读 {positions[j]}，偏差 {e:+}，允许 ±{allowed[j]}"
                       for j,e in errors.items() if abs(e)>allowed[j]]
+            if lift32:
+                rise=float((self.pose(positions)[0][2]-self.pose(state["joint_median"])[0][2])*10)
+                entry["readback_checks"][-1]["rise_mm"]=rise
+                self.save()
+                if rise<5:
+                    failed.append(f"试提回读仅上升 {rise:.2f} mm，未确认明显抬升")
+                if not attempt and abs(errors.get("5",0))>tolerance and not failed:
+                    print("试提 5 号偏差超过常规范围，复读确认上升",flush=True)
+                    time.sleep(.35)
+                    continue
             if not failed:
                 return actual
             reason = "新关节回读未达到下发目标，" + "，".join(failed)
-            if not near or attempt:
+            if not (near or lift32) or attempt:
                 raise RuntimeError(reason)
             print(reason + "，等待稳定后复读一次", flush=True)
             time.sleep(.35)
@@ -697,6 +716,46 @@ class Trial:
                 bias[j]=sign*min(5,a,b)
         return bias
 
+    def compensate32(self,state,delta,plan,height,minimum):
+        """Correct repeatable J5 lag on decreasing targets. Check both possible responses."""
+        commands=self.report["commands"]
+        if not commands or commands[-1]["purpose"] not in ("pre_approach","near_correction"):
+            return plan
+        last=(commands[-1].get("readback_checks") or [None])[-1]
+        j=state["joint_median"]
+        if not last or abs(last["positions"]["5"]-j["5"])>1:
+            return plan
+        lag=last["errors"]["5"]
+        if lag<2 or plan["targets"]["5"]>=j["5"]:
+            return plan
+        start,pitch=self.pose(j)
+        # The approach has a different direction and load. Use a smaller correction there.
+        cap=min(5,lag+2) if commands[-1]["purpose"]=="pre_approach" else min(8,lag)
+        theta=plan["pitch_goal_deg"]
+        for n in range(cap,0,-1):
+            for angle in (theta,theta-1,theta-2,theta-3):
+                if abs(angle-pitch)>6.01 or not pitch_in_profile(angle,self.motion,0):
+                    continue
+                try:
+                    alt=plan_step(self.model,j,delta*plan["requested_step_scale"],angle,
+                                  self.offset,self.limits(state),height,self.up,minimum,joint_bias={"5":n})
+                except ValueError:
+                    continue
+                end,p=self.pose({**j,**alt["targets"]})
+                expected,q=self.pose({**j,**alt["expected_joint_positions"]})
+                if (alt["feedback_detectable"] and alt["expected_joint_positions"]["5"]<j["5"]
+                        and pitch_in_profile(p,self.motion,0) and pitch_in_profile(q,self.motion,0)
+                        and expected[2]<start[2] and expected[2]<end[2]<=start[2]+.35
+                        and np.linalg.norm((end-expected)[:2])<=.3):
+                    alt.update(requested_step_scale=plan["requested_step_scale"],
+                               pitch_selection="j5_readback_reserve",uncompensated_targets=plan["targets"],
+                               zero_bias_height_mm=float((end[2]-self.support)*10),
+                               expected_height_mm=float((expected[2]-self.support)*10))
+                    print(f"5号上步偏高 {lag} 格，本步补偿 {n} 格，预计高度 {alt['expected_height_mm']:.2f} mm，"
+                          f"偏差消失时 {alt['zero_bias_height_mm']:.2f} mm",flush=True)
+                    return alt
+        return plan
+
     def near_motion(self, state, proposal, region):
         joints = state["joint_median"]
         point, _ = self.pose(joints)
@@ -725,7 +784,10 @@ class Trial:
             if height < minimum:
                 raise ValueError(f"TCP 路径起点已低于下限，{detail}，本步未下发") from exc
             raise ValueError(f"近景规划失败，{detail}。{exc}") from exc
-        # Smaller V3.2 requests can still cross the contact height with servo drift.
+        if self.version=="3.2" and delta[2]<0 and not self.report.get("bottle"):
+            adjusted=self.compensate32(state,delta,plan,height,minimum)
+            if adjusted is not plan:
+                return adjusted
         check_z=delta[2]
         if self.version=="3.2" and "original_delta_mm" in proposal:
             check_z=min(check_z,vector(proposal["original_delta_mm"],3)[2]/10)
@@ -923,6 +985,33 @@ class Trial:
                 raise ValueError(f"{exc}。本轮 --vla-support-z-cm {self.support:+g}。"
                                  "请核对台面相对机械臂底座原点的 Z 坐标，低于原点时填负数，单位为厘米。") from exc
             raise
+        if (self.version=="3.2" and self.visual_level and self.reference_z is not None
+                and "support_before_lookup_cm" not in self.report):
+            level=float(reply["scene"]["top"][2])-10*target["dimensions_cm"][2]
+            if 7.000000001<abs(level-10*self.reference_z)<=10 and 0<=reply["scene"]["cost"]<=1.5:
+                self.report["height_retry"]=dict(image=first["image"],level_mm=level,scene=reply["scene"])
+                print("测高接近边界，原位补拍一次，重新选框、核对药名和测高",flush=True)
+                again,current=self.observe(camera,"height_retry")
+                if max(abs(a-b) for a,b in zip(first["state"],again["state"]))>3:
+                    raise ValueError("原位复测时关节位置改变")
+                boxes=self.worker.query("propose",image=again["image"])["boxes"]
+                chosen=grounding.select(again["image"],request,[b["box"] for b in boxes])
+                same=[b for b in boxes if b["profile_id"]==target["id"]
+                      and box_overlap(b["box"],selection["box"])>.75 and box_overlap(b["box"],chosen["box"])>.35]
+                if len(same)!=1 or chosen.get("profile_id") not in (None,target["id"]):
+                    raise ValueError("测高补拍未确认同一药盒")
+                chosen["box"]=same[0]["box"]
+                xyz,pitch=self.pose(current["joint_median"])
+                reply=self.worker.query("hover",**first_values(again),**scene_inputs,box=chosen["box"],
+                                        target=target["id"],start=[*(xyz*10),pitch])
+                other=float(reply["scene"]["top"][2])-10*target["dimensions_cm"][2]
+                self.report["height_retry"]["second_mm"]=other
+                self.save()
+                if abs(other-level)>3:
+                    raise ValueError("两次原位测高相差超过 3 mm，无法确认台面")
+                first,state,selection=again,current,chosen
+                self.first_label=(first["image"],selection["box"])
+                self.report.update(selection=selection,first_frame_proposals=boxes,stage="hover")
         goal = vector(reply["goal"], 4)
         if self.version in ("3.1","3.2"):
             self.report["action31"]=vector(reply["action31"],4).tolist()
@@ -1001,7 +1090,7 @@ class Trial:
         while index <= self.motion["maximum_near_corrections"]:
             frame, state = self.observe(camera, "near")
             self.print_visual_step(frame,index,region)
-            if self.version in ("2.4","2.41","3.0","3.1","3.2") and hasattr(self,"first_label"):
+            if self.version in ("2.4","2.41","3.0","3.1") and hasattr(self,"first_label"):
                 from vla_label21 import label_match
                 frame["print_match"]=label_match(*self.first_label,frame["image"],check_print=True)
                 near_frames.append(frame)
@@ -1047,10 +1136,16 @@ class Trial:
                 lo, hi = region["tcp_height_range_cm"]
                 if not lo <= point[2]-self.support <= hi or not pitch_in_profile(pitch, self.motion):
                     raise ValueError("VLA 建议闭爪时的回读姿态超出接触区间")
-                # Confirm the medicine remains visible at the closing pose.
+                if self.version=="3.2":
+                    frame["closure_basis"]=dict(policy="vla_and_pose",height_mm=float((point[2]-self.support)*10),
+                                                pitch_deg=float(pitch))
+                    self.save()
+                    print("VLA 建议闭爪，高度和俯仰角通过，沿用首图选药结果",flush=True)
+                    return self.lift(camera, target, frame, state)
+                # Earlier versions recheck the package at the closing pose.
                 if self.boardless21:
                     from vla_label21 import label_match, consistent
-                    use_print=self.version in ("2.3","2.31","2.4","2.41","3.0","3.1","3.2")
+                    use_print=self.version in ("2.3","2.31","2.4","2.41","3.0","3.1")
                     selected=(frame["print_match"] if "print_match" in frame else
                               label_match(*self.first_label,frame["image"],check_print=use_print))
                     frame["closure_evidence"]=selected
@@ -1059,8 +1154,8 @@ class Trial:
                         from vla_label21 import tracked_center, print_supported
                         if not print_supported(selected,allow_print=use_print):
                             raise ValueError(f"闭爪前包装匹配证据不足，匹配结果 {selected}")
-                        edges=tracked_center(near_frames) if self.version in ("2.4","2.41","3.0","3.1","3.2") else None
-                        if not edges and self.version in ("3.1","3.2"):
+                        edges=tracked_center(near_frames) if self.version in ("2.4","2.41","3.0","3.1") else None
+                        if not edges and self.version=="3.1":
                             from vla_label21 import visible_sides31
                             edges=visible_sides31(near_frames)
                         offset=selected["center"][0]-320
@@ -1088,7 +1183,12 @@ class Trial:
             plan = self.near_motion(state, proposal, region)
             frame["motion_preview"] = plan
             self.save()
-            self.move(plan["targets"], state, "near_correction")
+            after=self.move(plan["targets"], state, "near_correction")
+            if self.version=="3.2":
+                change=(self.pose(after["joint_median"])[0]-self.pose(state["joint_median"])[0])*10
+                plan["readback_delta_mm"]=change.tolist()
+                print("回读推算 XYZ 位移(mm)",change.round(2).tolist(),flush=True)
+                self.save()
             index += 1
 
     def lift_delta(self, baseline, target):

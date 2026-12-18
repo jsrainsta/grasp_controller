@@ -44,7 +44,7 @@ def medicine_by_id(target_id):
 
 
 def loaded_jaw_band(close_target):
-    return close_target-40,close_target-15
+    return close_target-40,close_target-10
 
 
 def observation_target(observation):
